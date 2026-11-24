@@ -11,7 +11,7 @@ use clap::{Parser, Subcommand};
 const OUTPUT: &str = "overview.html";
 
 #[derive(Debug, Parser)]
-#[command(name = "folio", version, about = "Build a self-contained overview page")]
+#[command(name = "folio", version = concat!(env!("CARGO_PKG_VERSION"), " (", env!("FOLIO_BUILD"), ")"), about = "Build a self-contained overview page")]
 struct Cli {
     #[command(subcommand)]
     command: Command,

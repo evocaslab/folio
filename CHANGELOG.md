@@ -1,0 +1,8 @@
+# Changelog
+
+## Unreleased
+
+- Walking skeleton (slice 1): the workspace (`folio-core`, `folio-render`, `folio-load`, `folio`), the CLI
+  `folio build <dir> [--check]`, the Mentalang fixture with four tabs, the outline test against the Python
+  generator's page, the determinism test, CI (fmt, clippy, docs, tests, cargo-deny, budgets). Spec "schema 0" is
+  provisional.
