@@ -32,6 +32,7 @@ build_s=$(($(date +%s) - start))
 
 bin_kb=$(($(stat -c %s "$CARGO_TARGET_DIR/release/folio" 2>/dev/null || stat -f %z "$CARGO_TARGET_DIR/release/folio") / 1024))
 
+cargo check --quiet --workspace # warm up: dependencies are compiled once, the budget is the check after an edit
 touch crates/folio-core/src/lib.rs
 start=$(date +%s)
 cargo check --quiet --workspace
