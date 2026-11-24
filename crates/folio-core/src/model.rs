@@ -1,0 +1,158 @@
+//! The data model read from `overview.yaml` (provisional "schema 0" of the walking skeleton).
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+use crate::source::MdSource;
+
+/// A text in every content language, keyed by language code.
+pub type Text = BTreeMap<String, String>;
+
+/// A content language of the page.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Language {
+    /// Code such as `uk`, used in `lang` and `data-l` attributes.
+    pub code: String,
+    /// Short label on the language switch button.
+    pub label: String,
+    /// Full name of the language in itself.
+    pub name: String,
+}
+
+/// The two halves of the page wordmark (`Mental` + `ang`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Wordmark {
+    /// The plain first part.
+    pub lead: String,
+    /// The accented tail.
+    pub tail: String,
+}
+
+/// Interface strings of the page chrome.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ui {
+    /// Skip link text.
+    pub skip: Text,
+    /// Label of the tab list.
+    pub tabs: Text,
+    /// Label of the language switch.
+    pub lang: Text,
+    /// Label of the theme button.
+    pub theme: Text,
+    /// Label of the print button.
+    pub print: Text,
+    /// First footer sentence.
+    pub footer: Text,
+    /// The command shown after the footer sentence.
+    pub command: String,
+    /// Second footer line.
+    pub version: Text,
+}
+
+/// One part of a card: a heading with optional text and chips.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CardPart {
+    /// The `h4` heading.
+    pub heading: Text,
+    /// Optional CSS class of the paragraph (`big`, `muted`).
+    #[serde(default)]
+    pub class: Option<String>,
+    /// Optional paragraph.
+    #[serde(default)]
+    pub text: Option<Text>,
+    /// Optional chip list.
+    #[serde(default)]
+    pub chips: Vec<Text>,
+}
+
+/// A card is a list of parts.
+pub type Card = Vec<CardPart>;
+
+/// A block of a tab panel.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "snake_case")]
+pub enum Block {
+    /// Render the inner blocks once per language, each in a `div data-l`.
+    LangSplit(Vec<Self>),
+    /// A heading with its text in every language as inline spans, or in the current language inside a split.
+    Heading {
+        /// Heading level, 2 to 6.
+        level: u8,
+        /// The text.
+        text: Text,
+    },
+    /// The lead card: a heading and the introduction of the language's Markdown source. Only inside a split.
+    Intro(Text),
+    /// One numbered Markdown section of the language's source, as a heading and its body. Only inside a split.
+    Section {
+        /// Section number.
+        n: u32,
+        /// Heading level.
+        level: u8,
+    },
+    /// Several numbered sections in order. Only inside a split.
+    Sections {
+        /// Section numbers.
+        numbers: Vec<u32>,
+        /// Heading level.
+        level: u8,
+    },
+    /// A grid of cards. Only inside a split.
+    Cards(Vec<Card>),
+}
+
+/// One tab and its panel.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Tab {
+    /// Id used for `tab-<id>` and `pan-<id>`.
+    pub id: String,
+    /// Icon name from the built-in sprite.
+    pub icon: String,
+    /// Tab label.
+    pub label: Text,
+    /// Panel content.
+    pub blocks: Vec<Block>,
+}
+
+/// The whole `overview.yaml`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Spec {
+    /// Schema number (0 until slice 2).
+    pub schema: u32,
+    /// Product name, for accessible labels.
+    pub name: String,
+    /// The wordmark of the header.
+    pub wordmark: Wordmark,
+    /// Content languages, in switch order; the first is the page default.
+    pub languages: Vec<Language>,
+    /// Page title per language.
+    pub title: Text,
+    /// Tagline per language.
+    pub tagline: Text,
+    /// Markdown source file per language, relative to the spec.
+    pub sources: BTreeMap<String, String>,
+    /// File with the colour token CSS, relative to the spec.
+    pub tokens: String,
+    /// Interface strings.
+    pub ui: Ui,
+    /// The tabs, in order.
+    pub tabs: Vec<Tab>,
+}
+
+/// Everything `render` needs: the spec plus the files it names, already read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Input {
+    /// The parsed spec.
+    pub spec: Spec,
+    /// Split Markdown per language.
+    pub sources: BTreeMap<String, MdSource>,
+    /// Colour token CSS.
+    pub tokens_css: String,
+}

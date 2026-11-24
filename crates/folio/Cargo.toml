@@ -1,0 +1,22 @@
+[package]
+name = "folio"
+description = "folio command line: build a self-contained overview page"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+folio-core.workspace = true
+folio-render.workspace = true
+folio-load.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+
+[dev-dependencies]
+scraper.workspace = true
+
+[lints]
+workspace = true
