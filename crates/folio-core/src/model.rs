@@ -139,7 +139,7 @@ pub struct Spec {
     /// Markdown source file per language, relative to the spec.
     pub sources: BTreeMap<String, String>,
     /// File with the colour token CSS, relative to the spec.
-    pub tokens: String,
+    pub theme: String,
     /// Interface strings.
     pub ui: Ui,
     /// The tabs, in order.
@@ -154,5 +154,5 @@ pub struct Input {
     /// Split Markdown per language.
     pub sources: BTreeMap<String, MdSource>,
     /// Colour token CSS.
-    pub tokens_css: String,
+    pub theme_css: String,
 }

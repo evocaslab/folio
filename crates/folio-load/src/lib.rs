@@ -86,11 +86,11 @@ pub fn load(dir: &Path) -> Result<Input, LoadError> {
         })?;
         sources.insert(lang.clone(), split);
     }
-    let tokens_css = read_text(&inside(dir, &spec.tokens)?)?;
+    let theme_css = read_text(&inside(dir, &spec.theme)?)?;
     Ok(Input {
         spec,
         sources,
-        tokens_css,
+        theme_css,
     })
 }
 

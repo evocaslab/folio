@@ -21,7 +21,7 @@ sources:
   uk: OVERVIEW.uk.md
   en: OVERVIEW.md
   ru: OVERVIEW.ru.md
-tokens: tokens.css
+theme: tokens.css
 
 ui:
   skip: {uk: Перейти до змісту, en: Skip to content, ru: Перейти к содержимому}
