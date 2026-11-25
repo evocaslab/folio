@@ -35,20 +35,26 @@ pub struct Wordmark {
     pub tail: String,
 }
 
-/// Interface strings of the page chrome.
+/// Strings of the page chrome. The interface labels are built into folio (en, uk, ru); a key given here overrides
+/// them, which a content language without a built-in map needs.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Ui {
-    /// Skip link text.
-    pub skip: Text,
-    /// Label of the tab list.
-    pub tabs: Text,
-    /// Label of the language switch.
-    pub lang: Text,
-    /// Label of the theme button.
-    pub theme: Text,
-    /// Label of the print button.
-    pub print: Text,
+    /// Skip link text. Optional: overrides folio's built-in interface text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skip: Option<Text>,
+    /// Label of the tab list. Optional: overrides folio's built-in interface text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tabs: Option<Text>,
+    /// Label of the language switch. Optional: overrides folio's built-in interface text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lang: Option<Text>,
+    /// Label of the theme button. Optional: overrides folio's built-in interface text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theme: Option<Text>,
+    /// Label of the print button. Optional: overrides folio's built-in interface text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub print: Option<Text>,
     /// First footer sentence.
     pub footer: Text,
     /// The command shown after the footer sentence.

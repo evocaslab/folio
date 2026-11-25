@@ -1,0 +1,6 @@
+# folio interface text, Russian. Every ui.<lang>.yaml has exactly the same keys (a unit test checks it).
+skip: Перейти к содержимому
+tabs: Разделы обзора
+lang: Язык
+theme: Тема
+print: Печать

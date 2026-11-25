@@ -342,7 +342,7 @@
       ]
     },
     "Ui": {
-      "description": "Interface strings of the page chrome.",
+      "description": "Strings of the page chrome. The interface labels are built into folio (en, uk, ru); a key given here overrides\nthem, which a content language without a built-in map needs.",
       "type": "object",
       "properties": {
         "command": {
@@ -357,36 +357,51 @@
           }
         },
         "lang": {
-          "description": "Label of the language switch.",
-          "type": "object",
+          "description": "Label of the language switch. Optional: overrides folio's built-in interface text.",
+          "type": [
+            "object",
+            "null"
+          ],
           "additionalProperties": {
             "type": "string"
           }
         },
         "print": {
-          "description": "Label of the print button.",
-          "type": "object",
+          "description": "Label of the print button. Optional: overrides folio's built-in interface text.",
+          "type": [
+            "object",
+            "null"
+          ],
           "additionalProperties": {
             "type": "string"
           }
         },
         "skip": {
-          "description": "Skip link text.",
-          "type": "object",
+          "description": "Skip link text. Optional: overrides folio's built-in interface text.",
+          "type": [
+            "object",
+            "null"
+          ],
           "additionalProperties": {
             "type": "string"
           }
         },
         "tabs": {
-          "description": "Label of the tab list.",
-          "type": "object",
+          "description": "Label of the tab list. Optional: overrides folio's built-in interface text.",
+          "type": [
+            "object",
+            "null"
+          ],
           "additionalProperties": {
             "type": "string"
           }
         },
         "theme": {
-          "description": "Label of the theme button.",
-          "type": "object",
+          "description": "Label of the theme button. Optional: overrides folio's built-in interface text.",
+          "type": [
+            "object",
+            "null"
+          ],
           "additionalProperties": {
             "type": "string"
           }
@@ -401,11 +416,6 @@
       },
       "additionalProperties": false,
       "required": [
-        "skip",
-        "tabs",
-        "lang",
-        "theme",
-        "print",
         "footer",
         "command",
         "version"

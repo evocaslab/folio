@@ -68,15 +68,17 @@ fn check_header(spec: &Spec, langs: &[&str], out: &mut Vec<Finding>) {
     text(langs, &spec.title, "title", out);
     text(langs, &spec.tagline, "tagline", out);
     for (name, t) in [
-        ("skip", &spec.ui.skip),
-        ("tabs", &spec.ui.tabs),
-        ("lang", &spec.ui.lang),
-        ("theme", &spec.ui.theme),
-        ("print", &spec.ui.print),
-        ("footer", &spec.ui.footer),
-        ("version", &spec.ui.version),
+        ("skip", spec.ui.skip.as_ref()),
+        ("tabs", spec.ui.tabs.as_ref()),
+        ("lang", spec.ui.lang.as_ref()),
+        ("theme", spec.ui.theme.as_ref()),
+        ("print", spec.ui.print.as_ref()),
+        ("footer", Some(&spec.ui.footer)),
+        ("version", Some(&spec.ui.version)),
     ] {
-        text(langs, t, &format!("ui.{name}"), out);
+        if let Some(t) = t {
+            text(langs, t, &format!("ui.{name}"), out);
+        }
     }
 }
 

@@ -7,6 +7,7 @@ mod html;
 mod icons;
 mod markdown;
 mod parts;
+mod ui;
 
 use std::fmt::Write as _;
 
@@ -37,6 +38,9 @@ pub enum RenderError {
         /// Section number.
         number: u32,
     },
+    /// The built-in interface text did not parse (a bug: the unit tests parse it).
+    #[error("interface text: {0}")]
+    Interface(String),
     /// The template failed (a bug: templates are checked at compile time).
     #[error("template error: {0}")]
     Template(String),
@@ -79,6 +83,8 @@ pub fn render(input: &Input) -> Result<String, RenderError> {
     let spec = &input.spec;
     let langs: &[Language] = &spec.languages;
     let default_lang = langs.first().map_or("en", |l| l.code.as_str());
+    let ui = ui::Interface::builtin()?;
+    let chrome = |key: &str, over: Option<&Text>| ui.text(key, over, langs);
 
     let mut tablist = String::new();
     let mut panes = String::new();
@@ -151,18 +157,18 @@ pub fn render(input: &Input) -> Result<String, RenderError> {
         title: text_of(&spec.title, default_lang),
         theme_css: input.theme_css.clone(),
         css: CSS,
-        skip: spans(&spec.ui.skip, langs),
+        skip: spans(&chrome("skip", spec.ui.skip.as_ref()), langs),
         name: esc(&spec.name),
         wordmark_lead: esc(&spec.wordmark.lead),
         wordmark_tail: esc(&spec.wordmark.tail),
         tagline: spans(&spec.tagline, langs),
-        lang_label: slash(&spec.ui.lang, langs),
+        lang_label: slash(&chrome("lang", spec.ui.lang.as_ref()), langs),
         lang_buttons,
-        theme_label: slash(&spec.ui.theme, langs),
+        theme_label: slash(&chrome("theme", spec.ui.theme.as_ref()), langs),
         theme_icons,
-        print_label: slash(&spec.ui.print, langs),
+        print_label: slash(&chrome("print", spec.ui.print.as_ref()), langs),
         print_icon: icons::svg("print"),
-        tabs_label: slash(&spec.ui.tabs, langs),
+        tabs_label: slash(&chrome("tabs", spec.ui.tabs.as_ref()), langs),
         tablist,
         panes,
         footer: spans(&spec.ui.footer, langs),

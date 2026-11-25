@@ -1,0 +1,6 @@
+# folio interface text, English. Every ui.<lang>.yaml has exactly the same keys (a unit test checks it).
+skip: Skip to content
+tabs: Overview sections
+lang: Language
+theme: Theme
+print: Print
