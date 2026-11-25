@@ -17,6 +17,9 @@ check:
     cargo deny check
     cargo run -q -- build --check fixtures/mentalang
 
+# The gate under the name `hq repos-ship` runs.
+q-check: check
+
 # Rebuild the committed fixture page.
 build-fixture:
     cargo run -q -- build fixtures/mentalang
