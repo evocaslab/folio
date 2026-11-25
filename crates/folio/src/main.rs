@@ -27,6 +27,8 @@ enum Command {
         #[arg(long)]
         check: bool,
     },
+    /// Print the JSON Schema of `overview.yaml` to stdout (committed as `schema/overview.schema.json`).
+    Schema,
 }
 
 fn main() -> ExitCode {
@@ -43,6 +45,10 @@ fn main() -> ExitCode {
 fn run(cli: &Cli) -> Result<ExitCode> {
     match &cli.command {
         Command::Build { dir, check } => build(dir, *check),
+        Command::Schema => {
+            let _ = write!(std::io::stdout(), "{}", folio_core::json_schema());
+            Ok(ExitCode::SUCCESS)
+        }
     }
 }
 

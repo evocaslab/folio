@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::model::{Block, Input, Spec, Text};
+use crate::model::{Block, Input, SCHEMA, Spec, Text};
 
 /// One problem found in the input.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,6 +27,12 @@ impl std::fmt::Display for Finding {
 pub fn validate(input: &Input) -> Result<(), Vec<Finding>> {
     let spec = &input.spec;
     let mut out = Vec::new();
+    if spec.schema != SCHEMA {
+        out.push(finding(
+            "schema",
+            format!("schema {} is not supported, expected {SCHEMA}", spec.schema),
+        ));
+    }
     let langs: Vec<&str> = spec.languages.iter().map(|l| l.code.as_str()).collect();
     if langs.is_empty() {
         out.push(finding("languages", "at least one language is required"));
@@ -41,7 +47,7 @@ pub fn validate(input: &Input) -> Result<(), Vec<Finding>> {
 
     let mut tab_ids = BTreeSet::new();
     for (i, tab) in spec.tabs.iter().enumerate() {
-        let at = format!("tabs[{i}]");
+        let at = format!("tabs[{i}] (id {})", tab.id);
         if !tab_ids.insert(tab.id.as_str()) {
             out.push(finding(&at, format!("tab id {} is used twice", tab.id)));
         }
