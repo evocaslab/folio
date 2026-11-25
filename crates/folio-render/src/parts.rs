@@ -1,0 +1,113 @@
+//! Rendering of the blocks of a tab panel.
+
+use std::fmt::Write as _;
+
+use folio_core::{Block, Card, Input, MdSource};
+
+use crate::RenderError;
+use crate::html::{esc, one, spans, split};
+use crate::markdown::to_html;
+
+/// Render one block. `lang` is `Some` inside a `lang_split`, where texts come in the current language only.
+pub(crate) fn block(input: &Input, b: &Block, lang: Option<&str>) -> Result<String, RenderError> {
+    let langs = &input.spec.languages;
+    match b {
+        Block::LangSplit(inner) => {
+            let mut error = None;
+            let out = split(langs, |l| {
+                let mut s = String::new();
+                for child in inner {
+                    match block(input, child, Some(l)) {
+                        Ok(h) => s.push_str(&h),
+                        Err(e) => error = error.take().or(Some(e)),
+                    }
+                }
+                s
+            });
+            error.map_or(Ok(out), Err)
+        }
+        Block::Heading { level, text } => {
+            let inner = lang.map_or_else(|| spans(text, langs), |l| one(text, l));
+            Ok(format!("<h{level}>{inner}</h{level}>"))
+        }
+        Block::Intro(heading) => {
+            let l = in_split(lang, "intro")?;
+            let src = source(input, l)?;
+            Ok(format!(
+                r#"<div class="card lead"><h4>{}</h4>{}</div>"#,
+                one(heading, l),
+                to_html(&src.intro)
+            ))
+        }
+        Block::Section { n, level } => section(input, lang, *n, *level),
+        Block::Sections { numbers, level } => {
+            let mut out = String::new();
+            for n in numbers {
+                out.push_str(&section(input, lang, *n, *level)?);
+            }
+            Ok(out)
+        }
+        Block::Cards(cards) => {
+            let l = in_split(lang, "cards")?;
+            let mut out = String::from(r#"<div class="cards">"#);
+            for card in cards {
+                out.push_str(&render_card(card, l));
+            }
+            out.push_str("</div>");
+            Ok(out)
+        }
+    }
+}
+
+fn section(input: &Input, lang: Option<&str>, n: u32, level: u8) -> Result<String, RenderError> {
+    let l = in_split(lang, "section")?;
+    let sec = source(input, l)?
+        .sections
+        .get(&n)
+        .ok_or_else(|| RenderError::MissingSection {
+            lang: l.to_owned(),
+            number: n,
+        })?;
+    Ok(format!(
+        "<h{level}>{}</h{level}>\n{}",
+        esc(&sec.heading),
+        to_html(&sec.body)
+    ))
+}
+
+fn render_card(card: &Card, lang: &str) -> String {
+    let mut out = String::from(r#"<div class="card">"#);
+    for part in card {
+        let _ = write!(out, "<h4>{}</h4>", one(&part.heading, lang));
+        if let Some(text) = &part.text {
+            match &part.class {
+                Some(c) => {
+                    let _ = write!(out, r#"<p class="{}">{}</p>"#, esc(c), one(text, lang));
+                }
+                None => {
+                    let _ = write!(out, "<p>{}</p>", one(text, lang));
+                }
+            }
+        }
+        if !part.chips.is_empty() {
+            out.push_str(r#"<ul class="chips">"#);
+            for chip in &part.chips {
+                let _ = write!(out, r#"<li class="chip">{}</li>"#, one(chip, lang));
+            }
+            out.push_str("</ul>");
+        }
+    }
+    out.push_str("</div>");
+    out
+}
+
+fn in_split<'a>(lang: Option<&'a str>, kind: &'static str) -> Result<&'a str, RenderError> {
+    lang.ok_or(RenderError::OutsideSplit(kind))
+}
+
+fn source<'a>(input: &'a Input, lang: &str) -> Result<&'a MdSource, RenderError> {
+    input
+        .sources
+        .get(lang)
+        .ok_or_else(|| RenderError::MissingSource(lang.to_owned()))
+}
