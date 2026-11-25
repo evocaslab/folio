@@ -1,0 +1,190 @@
+//! folio-render: the HTML of a page from a loaded [`folio_core::Input`].
+//!
+//! Pure: no file system, no clock, no environment. CSS and JS are embedded with `include_str!`, so the output does not
+//! depend on where the binary runs.
+
+mod html;
+mod icons;
+mod markdown;
+mod parts;
+
+use std::fmt::Write as _;
+
+use askama::Template;
+use folio_core::{Input, Language, Text};
+
+use html::{esc, one, slash, spans};
+
+const CSS: &str = include_str!("../assets/page.css");
+const JS: &str = include_str!("../assets/page.js");
+const CSP: &str = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; \
+                   font-src data:; base-uri 'none'; form-action 'none'";
+
+/// Why a page could not be rendered.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum RenderError {
+    /// A block that needs a language was used outside `lang_split`.
+    #[error("{0} is only allowed inside lang_split")]
+    OutsideSplit(&'static str),
+    /// No Markdown source for a language.
+    #[error("no Markdown source for language {0}")]
+    MissingSource(String),
+    /// A section number is missing in a source.
+    #[error("section {number} is missing in the {lang} source")]
+    MissingSection {
+        /// Language of the source.
+        lang: String,
+        /// Section number.
+        number: u32,
+    },
+    /// The template failed (a bug: templates are checked at compile time).
+    #[error("template error: {0}")]
+    Template(String),
+}
+
+#[derive(Template)]
+#[template(path = "page.html")]
+struct Page {
+    command: String,
+    default_lang: String,
+    csp: &'static str,
+    title: String,
+    theme_css: String,
+    css: &'static str,
+    skip: String,
+    name: String,
+    wordmark_lead: String,
+    wordmark_tail: String,
+    tagline: String,
+    lang_label: String,
+    lang_buttons: String,
+    theme_label: String,
+    theme_icons: String,
+    print_label: String,
+    print_icon: String,
+    tabs_label: String,
+    tablist: String,
+    panes: String,
+    footer: String,
+    version: String,
+    js: String,
+}
+
+/// Render the whole page: one self-contained HTML file, the same bytes for the same input.
+///
+/// # Errors
+///
+/// A [`RenderError`] when a block cannot be rendered (run `folio_core::validate` first for readable findings).
+pub fn render(input: &Input) -> Result<String, RenderError> {
+    let spec = &input.spec;
+    let langs: &[Language] = &spec.languages;
+    let default_lang = langs.first().map_or("en", |l| l.code.as_str());
+
+    let mut tablist = String::new();
+    let mut panes = String::new();
+    for (k, tab) in spec.tabs.iter().enumerate() {
+        let id = esc(&tab.id);
+        let _ = write!(
+            tablist,
+            r#"<button role="tab" type="button" id="tab-{id}" aria-controls="pan-{id}" aria-selected="{sel}" tabindex="{ti}" data-tab="{id}">{icon}<span>{label}</span></button>"#,
+            sel = if k == 0 { "true" } else { "false" },
+            ti = if k == 0 { "0" } else { "-1" },
+            icon = icons::svg(&tab.icon),
+            label = spans(&tab.label, langs),
+        );
+        let mut body = String::new();
+        for b in &tab.blocks {
+            body.push_str(&parts::block(input, b, None)?);
+        }
+        let _ = write!(
+            panes,
+            r#"<section role="tabpanel" id="pan-{id}" aria-labelledby="tab-{id}" data-title="{en}" tabindex="0"><h2>{label}</h2>{body}</section>"#,
+            en = esc(tab
+                .label
+                .get("en")
+                .or_else(|| tab.label.values().next())
+                .map_or("", String::as_str)),
+            label = spans(&tab.label, langs),
+        );
+    }
+
+    let mut lang_buttons = String::new();
+    for l in langs {
+        let _ = write!(
+            lang_buttons,
+            r#"<button type="button" class="tb" data-setlang="{c}" aria-pressed="false" lang="{c}" title="{n}">{lb}</button>"#,
+            c = esc(&l.code),
+            n = esc(&l.name),
+            lb = esc(&l.label),
+        );
+    }
+    let mut theme_icons = String::new();
+    for (k, ic) in [("light", "sun"), ("dark", "moon"), ("system", "auto")] {
+        let _ = write!(theme_icons, r#"<span data-ti="{k}">{}</span>"#, icons::svg(ic));
+    }
+    let tab_ids = format!(
+        "[{}]",
+        spec.tabs
+            .iter()
+            .map(|t| format!("\"{}\"", js_str(&t.id)))
+            .collect::<Vec<_>>()
+            .join(",")
+    );
+    let lang_ids = format!(
+        "[{}]",
+        langs
+            .iter()
+            .map(|l| format!("\"{}\"", js_str(&l.code)))
+            .collect::<Vec<_>>()
+            .join(",")
+    );
+    let key = format!("\"{}-overview\"", js_str(&spec.name.to_lowercase()));
+    let js = JS
+        .replace("%TABS%", &tab_ids)
+        .replace("%LANGS%", &lang_ids)
+        .replace("%KEY%", &key);
+
+    let page = Page {
+        command: esc(&spec.ui.command),
+        default_lang: esc(default_lang),
+        csp: CSP,
+        title: text_of(&spec.title, default_lang),
+        theme_css: input.theme_css.clone(),
+        css: CSS,
+        skip: spans(&spec.ui.skip, langs),
+        name: esc(&spec.name),
+        wordmark_lead: esc(&spec.wordmark.lead),
+        wordmark_tail: esc(&spec.wordmark.tail),
+        tagline: spans(&spec.tagline, langs),
+        lang_label: slash(&spec.ui.lang, langs),
+        lang_buttons,
+        theme_label: slash(&spec.ui.theme, langs),
+        theme_icons,
+        print_label: slash(&spec.ui.print, langs),
+        print_icon: icons::svg("print"),
+        tabs_label: slash(&spec.ui.tabs, langs),
+        tablist,
+        panes,
+        footer: spans(&spec.ui.footer, langs),
+        version: spans(&spec.ui.version, langs),
+        js,
+    };
+    page.render().map_err(|e| RenderError::Template(e.to_string()))
+}
+
+fn text_of(t: &Text, lang: &str) -> String {
+    one(t, lang)
+}
+
+/// Escape for a JS string literal inside `<script>` (also keeps `</script>` out of it).
+fn js_str(s: &str) -> String {
+    s.chars()
+        .flat_map(|c| match c {
+            '"' => vec!['\\', '"'],
+            '\\' => vec!['\\', '\\'],
+            '<' => "\\u003c".chars().collect(),
+            '\n' => vec!['\\', 'n'],
+            _ => vec![c],
+        })
+        .collect()
+}

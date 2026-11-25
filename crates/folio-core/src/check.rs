@@ -1,0 +1,168 @@
+//! Checks of a loaded page: every text has every language, every referenced section exists, ids are unique.
+
+use std::collections::BTreeSet;
+
+use crate::model::{Block, Input, Spec, Text};
+
+/// One problem found in the input.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Finding {
+    /// Where, as a dotted path into the spec (`tabs[1].blocks[0]`).
+    pub path: String,
+    /// What is wrong.
+    pub message: String,
+}
+
+impl std::fmt::Display for Finding {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.path, self.message)
+    }
+}
+
+/// Check the whole input; returns every finding, not only the first.
+///
+/// # Errors
+///
+/// A non-empty list of findings when the input breaks a rule.
+pub fn validate(input: &Input) -> Result<(), Vec<Finding>> {
+    let spec = &input.spec;
+    let mut out = Vec::new();
+    let langs: Vec<&str> = spec.languages.iter().map(|l| l.code.as_str()).collect();
+    if langs.is_empty() {
+        out.push(finding("languages", "at least one language is required"));
+    }
+    let mut seen = BTreeSet::new();
+    for l in &langs {
+        if !seen.insert(*l) {
+            out.push(finding("languages", format!("language {l} is listed twice")));
+        }
+    }
+    check_header(spec, &langs, &mut out);
+
+    let mut tab_ids = BTreeSet::new();
+    for (i, tab) in spec.tabs.iter().enumerate() {
+        let at = format!("tabs[{i}]");
+        if !tab_ids.insert(tab.id.as_str()) {
+            out.push(finding(&at, format!("tab id {} is used twice", tab.id)));
+        }
+        text(&langs, &tab.label, &format!("{at}.label"), &mut out);
+        for (j, block) in tab.blocks.iter().enumerate() {
+            check_block(input, &langs, block, false, &format!("{at}.blocks[{j}]"), &mut out);
+        }
+    }
+    for lang in &langs {
+        if !input.sources.contains_key(*lang) {
+            out.push(finding("sources", format!("no Markdown source for language {lang}")));
+        }
+    }
+    if out.is_empty() { Ok(()) } else { Err(out) }
+}
+
+fn check_header(spec: &Spec, langs: &[&str], out: &mut Vec<Finding>) {
+    text(langs, &spec.title, "title", out);
+    text(langs, &spec.tagline, "tagline", out);
+    for (name, t) in [
+        ("skip", &spec.ui.skip),
+        ("tabs", &spec.ui.tabs),
+        ("lang", &spec.ui.lang),
+        ("theme", &spec.ui.theme),
+        ("print", &spec.ui.print),
+        ("footer", &spec.ui.footer),
+        ("version", &spec.ui.version),
+    ] {
+        text(langs, t, &format!("ui.{name}"), out);
+    }
+}
+
+fn check_block(input: &Input, langs: &[&str], block: &Block, split: bool, at: &str, out: &mut Vec<Finding>) {
+    match block {
+        Block::LangSplit(inner) => {
+            if split {
+                out.push(finding(at, "lang_split cannot be nested"));
+            }
+            for (k, b) in inner.iter().enumerate() {
+                check_block(input, langs, b, true, &format!("{at}.lang_split[{k}]"), out);
+            }
+        }
+        Block::Heading { level, text: t } => {
+            level_ok(*level, at, out);
+            text(langs, t, at, out);
+        }
+        Block::Intro(t) => {
+            needs_split(split, "intro", at, out);
+            text(langs, t, at, out);
+        }
+        Block::Section { n, level } => {
+            needs_split(split, "section", at, out);
+            level_ok(*level, at, out);
+            section_exists(input, langs, *n, at, out);
+        }
+        Block::Sections { numbers, level } => {
+            needs_split(split, "sections", at, out);
+            level_ok(*level, at, out);
+            for n in numbers {
+                section_exists(input, langs, *n, at, out);
+            }
+        }
+        Block::Cards(cards) => {
+            needs_split(split, "cards", at, out);
+            for (c, card) in cards.iter().enumerate() {
+                for (p, part) in card.iter().enumerate() {
+                    let pat = format!("{at}.cards[{c}][{p}]");
+                    text(langs, &part.heading, &format!("{pat}.heading"), out);
+                    if let Some(t) = &part.text {
+                        text(langs, t, &format!("{pat}.text"), out);
+                    }
+                    for (k, chip) in part.chips.iter().enumerate() {
+                        text(langs, chip, &format!("{pat}.chips[{k}]"), out);
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn needs_split(split: bool, kind: &str, at: &str, out: &mut Vec<Finding>) {
+    if !split {
+        out.push(finding(at, format!("{kind} is only allowed inside lang_split")));
+    }
+}
+
+fn level_ok(level: u8, at: &str, out: &mut Vec<Finding>) {
+    if !(2..=6).contains(&level) {
+        out.push(finding(at, format!("heading level {level} is outside 2..=6")));
+    }
+}
+
+fn section_exists(input: &Input, langs: &[&str], n: u32, at: &str, out: &mut Vec<Finding>) {
+    for lang in langs {
+        if let Some(src) = input.sources.get(*lang)
+            && !src.sections.contains_key(&n)
+        {
+            out.push(finding(at, format!("section {n} is missing in the {lang} source")));
+        }
+    }
+}
+
+fn text(langs: &[&str], t: &Text, at: &str, out: &mut Vec<Finding>) {
+    for lang in langs {
+        if t.get(*lang).is_none_or(|s| s.trim().is_empty()) {
+            out.push(finding(at, format!("text is missing for language {lang}")));
+        }
+    }
+    for key in t.keys() {
+        if !langs.contains(&key.as_str()) {
+            out.push(finding(
+                at,
+                format!("text has language {key}, which the page does not list"),
+            ));
+        }
+    }
+}
+
+fn finding(path: &str, message: impl Into<String>) -> Finding {
+    Finding {
+        path: path.to_owned(),
+        message: message.into(),
+    }
+}

@@ -1,0 +1,43 @@
+[graph]
+all-features = true
+
+[advisories]
+yanked = "deny"
+ignore = [
+    # basic-toml is unmaintained; it is only askama's compile-time (proc-macro) parser for `askama.toml`, never part
+    # of the binary. Re-check when askama drops it.
+    { id = "RUSTSEC-2026-0374", reason = "build-time only dependency of askama_derive; no runtime code" },
+]
+
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "CC0-1.0",
+    "0BSD",
+]
+confidence-threshold = 0.8
+
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+# No network at build or run time (design: folio-engine.md, "Single binary, no network").
+deny = [
+    { crate = "reqwest" },
+    { crate = "hyper" },
+    { crate = "ureq" },
+    { crate = "curl" },
+    { crate = "isahc" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
