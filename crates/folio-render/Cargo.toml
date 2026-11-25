@@ -12,6 +12,7 @@ publish.workspace = true
 folio-core.workspace = true
 askama.workspace = true
 pulldown-cmark.workspace = true
+serde-saphyr.workspace = true
 thiserror.workspace = true
 
 [lints]
