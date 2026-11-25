@@ -2,7 +2,11 @@
 
 use std::collections::BTreeMap;
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+
+/// The `overview.yaml` schema number this folio reads.
+pub const SCHEMA: u32 = 1;
 
 use crate::source::MdSource;
 
@@ -10,7 +14,7 @@ use crate::source::MdSource;
 pub type Text = BTreeMap<String, String>;
 
 /// A content language of the page.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Language {
     /// Code such as `uk`, used in `lang` and `data-l` attributes.
@@ -22,7 +26,7 @@ pub struct Language {
 }
 
 /// The two halves of the page wordmark (`Mental` + `ang`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Wordmark {
     /// The plain first part.
@@ -32,7 +36,7 @@ pub struct Wordmark {
 }
 
 /// Interface strings of the page chrome.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Ui {
     /// Skip link text.
@@ -54,7 +58,7 @@ pub struct Ui {
 }
 
 /// One part of a card: a heading with optional text and chips.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CardPart {
     /// The `h4` heading.
@@ -74,7 +78,7 @@ pub struct CardPart {
 pub type Card = Vec<CardPart>;
 
 /// A block of a tab panel.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "snake_case")]
 pub enum Block {
     /// Render the inner blocks once per language, each in a `div data-l`.
@@ -107,7 +111,7 @@ pub enum Block {
 }
 
 /// One tab and its panel.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Tab {
     /// Id used for `tab-<id>` and `pan-<id>`.
@@ -121,10 +125,10 @@ pub struct Tab {
 }
 
 /// The whole `overview.yaml`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Spec {
-    /// Schema number (0 until slice 2).
+    /// Schema number; must be [`SCHEMA`].
     pub schema: u32,
     /// Product name, for accessible labels.
     pub name: String,

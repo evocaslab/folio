@@ -5,8 +5,10 @@
 
 pub mod check;
 pub mod model;
+pub mod schema;
 pub mod source;
 
 pub use check::{Finding, validate};
-pub use model::{Block, Card, CardPart, Input, Language, Spec, Tab, Text, Ui, Wordmark};
+pub use model::{Block, Card, CardPart, Input, Language, SCHEMA, Spec, Tab, Text, Ui, Wordmark};
+pub use schema::json_schema;
 pub use source::{MdSource, Section, SourceError, split_sections};

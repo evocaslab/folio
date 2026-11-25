@@ -1,5 +1,5 @@
-# Mentalang overview fixture for folio slice 1 (walking skeleton). The shape is provisional until slice 2 fixes schema 1.
-schema: 0
+# Mentalang overview fixture for folio slice 1 (walking skeleton). Schema 1: see schema/overview.schema.json.
+schema: 1
 
 name: Mentalang
 wordmark: {lead: Mental, tail: ang}
