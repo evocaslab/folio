@@ -16,6 +16,10 @@ cargo run -- build --check fixtures/mentalang  # exit 1 when the committed page 
 
 - `crates/folio-core`: the data model, section splitting, validation. Pure: no file system, clock or environment.
 - `crates/folio-render`: HTML from the model (askama templates, `pulldown-cmark`, embedded `page.css` / `page.js`).
+  Table body cells carry their column head as `data-label` (stacked cells on narrow screens). The interface text of
+  the page chrome (skip link, tab list, language, theme and print labels) is built in, one key map per language in
+  `assets/ui.{en,uk,ru}.yaml`; `ui:` in `overview.yaml` may override a key, and a content language without a map
+  falls back to English.
 - `crates/folio-load`: the only crate that reads files (bounded reads, no paths outside the folder).
 - `crates/folio`: the `folio` command.
 - `fixtures/mentalang`: the first fixture, with `oracle/overview.html` (the Python generator's page, kept as the
@@ -45,3 +49,8 @@ The page size is also a test (`page_stays_within_its_size_budget`); CI enforces 
   levels and texts per language) of the fixture output equals the oracle's.
 - `two_builds_give_the_same_bytes`, `committed_fixture_output_is_current`, and checks that the page holds no network
   references or external resources.
+- Page goldens (`crates/folio/tests/page.rs`, insta): the fixture page's head and body, one block element per line, in
+  `crates/folio/tests/snapshots/`. A text change fails the test with a line diff; after checking it, accept it with
+  `INSTA_UPDATE=always cargo test -p folio --test page` (or `cargo insta review`) and commit the snapshot.
+- `ui::tests::every_language_has_exactly_the_keys`: fails when an interface key is missing (or unknown) in en, uk or
+  ru.

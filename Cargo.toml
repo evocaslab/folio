@@ -15,6 +15,7 @@ folio-core = { version = "0.1.0", path = "crates/folio-core" }
 folio-render = { version = "0.1.0", path = "crates/folio-render" }
 folio-load = { version = "0.1.0", path = "crates/folio-load" }
 anyhow = "1"
+insta = { version = "1", default-features = false }
 askama = "0.16"
 clap = { version = "4", features = ["derive"] }
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
