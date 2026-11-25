@@ -1,0 +1,434 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spec",
+  "description": "The whole `overview.yaml`.",
+  "type": "object",
+  "properties": {
+    "languages": {
+      "description": "Content languages, in switch order; the first is the page default.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Language"
+      }
+    },
+    "name": {
+      "description": "Product name, for accessible labels.",
+      "type": "string"
+    },
+    "schema": {
+      "description": "Schema number; must be [`SCHEMA`].",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "sources": {
+      "description": "Markdown source file per language, relative to the spec.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "tabs": {
+      "description": "The tabs, in order.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Tab"
+      }
+    },
+    "tagline": {
+      "description": "Tagline per language.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "theme": {
+      "description": "File with the colour token CSS, relative to the spec.",
+      "type": "string"
+    },
+    "title": {
+      "description": "Page title per language.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "ui": {
+      "description": "Interface strings.",
+      "$ref": "#/$defs/Ui"
+    },
+    "wordmark": {
+      "description": "The wordmark of the header.",
+      "$ref": "#/$defs/Wordmark"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "name",
+    "wordmark",
+    "languages",
+    "title",
+    "tagline",
+    "sources",
+    "theme",
+    "ui",
+    "tabs"
+  ],
+  "$defs": {
+    "Block": {
+      "description": "A block of a tab panel.",
+      "oneOf": [
+        {
+          "description": "Render the inner blocks once per language, each in a `div data-l`.",
+          "type": "object",
+          "properties": {
+            "lang_split": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Block"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "lang_split"
+          ]
+        },
+        {
+          "description": "A heading with its text in every language as inline spans, or in the current language inside a split.",
+          "type": "object",
+          "properties": {
+            "heading": {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "Heading level, 2 to 6.",
+                  "type": "integer",
+                  "format": "uint8",
+                  "maximum": 255,
+                  "minimum": 0
+                },
+                "text": {
+                  "description": "The text.",
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "level",
+                "text"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "heading"
+          ]
+        },
+        {
+          "description": "The lead card: a heading and the introduction of the language's Markdown source. Only inside a split.",
+          "type": "object",
+          "properties": {
+            "intro": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "intro"
+          ]
+        },
+        {
+          "description": "One numbered Markdown section of the language's source, as a heading and its body. Only inside a split.",
+          "type": "object",
+          "properties": {
+            "section": {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "Heading level.",
+                  "type": "integer",
+                  "format": "uint8",
+                  "maximum": 255,
+                  "minimum": 0
+                },
+                "n": {
+                  "description": "Section number.",
+                  "type": "integer",
+                  "format": "uint32",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "n",
+                "level"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "section"
+          ]
+        },
+        {
+          "description": "Several numbered sections in order. Only inside a split.",
+          "type": "object",
+          "properties": {
+            "sections": {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "Heading level.",
+                  "type": "integer",
+                  "format": "uint8",
+                  "maximum": 255,
+                  "minimum": 0
+                },
+                "numbers": {
+                  "description": "Section numbers.",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "uint32",
+                    "minimum": 0
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "numbers",
+                "level"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "sections"
+          ]
+        },
+        {
+          "description": "A grid of cards. Only inside a split.",
+          "type": "object",
+          "properties": {
+            "cards": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/CardPart"
+                }
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "cards"
+          ]
+        }
+      ]
+    },
+    "CardPart": {
+      "description": "One part of a card: a heading with optional text and chips.",
+      "type": "object",
+      "properties": {
+        "chips": {
+          "description": "Optional chip list.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "class": {
+          "description": "Optional CSS class of the paragraph (`big`, `muted`).",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "heading": {
+          "description": "The `h4` heading.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "text": {
+          "description": "Optional paragraph.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "heading"
+      ]
+    },
+    "Language": {
+      "description": "A content language of the page.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "description": "Code such as `uk`, used in `lang` and `data-l` attributes.",
+          "type": "string"
+        },
+        "label": {
+          "description": "Short label on the language switch button.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Full name of the language in itself.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "label",
+        "name"
+      ]
+    },
+    "Tab": {
+      "description": "One tab and its panel.",
+      "type": "object",
+      "properties": {
+        "blocks": {
+          "description": "Panel content.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Block"
+          }
+        },
+        "icon": {
+          "description": "Icon name from the built-in sprite.",
+          "type": "string"
+        },
+        "id": {
+          "description": "Id used for `tab-<id>` and `pan-<id>`.",
+          "type": "string"
+        },
+        "label": {
+          "description": "Tab label.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "icon",
+        "label",
+        "blocks"
+      ]
+    },
+    "Ui": {
+      "description": "Interface strings of the page chrome.",
+      "type": "object",
+      "properties": {
+        "command": {
+          "description": "The command shown after the footer sentence.",
+          "type": "string"
+        },
+        "footer": {
+          "description": "First footer sentence.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "lang": {
+          "description": "Label of the language switch.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "print": {
+          "description": "Label of the print button.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "skip": {
+          "description": "Skip link text.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "tabs": {
+          "description": "Label of the tab list.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "theme": {
+          "description": "Label of the theme button.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "version": {
+          "description": "Second footer line.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "skip",
+        "tabs",
+        "lang",
+        "theme",
+        "print",
+        "footer",
+        "command",
+        "version"
+      ]
+    },
+    "Wordmark": {
+      "description": "The two halves of the page wordmark (`Mental` + `ang`).",
+      "type": "object",
+      "properties": {
+        "lead": {
+          "description": "The plain first part.",
+          "type": "string"
+        },
+        "tail": {
+          "description": "The accented tail.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "lead",
+        "tail"
+      ]
+    }
+  }
+}
