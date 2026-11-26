@@ -36,6 +36,13 @@ main{max-width:60rem;margin:0 auto;padding:16px 16px 48px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:12px;margin:16px 0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
 .card p{margin:.2em 0}
+.items{display:grid;gap:12px;margin:16px 0}
+.item{scroll-margin-top:4rem;min-width:0;overflow-wrap:anywhere}
+.item h3{margin:.1em 0 .3em}
+.item h4{margin:.6em 0 .1em;font-size:.95rem}
+.item ul{margin:.2em 0;padding-left:1.2em}
+.item .meta{color:var(--muted);font-size:.9rem}
+.iid{font-family:ui-monospace,monospace;font-weight:400;color:var(--muted)}
 .big{font-size:1.25rem;font-weight:700;color:var(--primary)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
 .chips.col{flex-direction:column}

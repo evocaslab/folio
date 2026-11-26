@@ -5,3 +5,17 @@ lang: Язык
 theme: Тема
 print: Печать
 contents: Содержание
+why: Почему
+alternatives: Рассмотренные варианты
+supersedes: Заменяет
+evidence: Основания
+default: По умолчанию, пока ответа нет
+answer: Ответ
+blocks: Блокирует
+status-proposed: Предложено
+status-accepted: Принято
+status-superseded: Заменено
+status-rejected: Отклонено
+status-open: Открыт
+status-answered: С ответом
+status-dropped: Снят

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Decisions and questions: new `decisions` and `questions` blocks (schema stays 1) render one card per item, with its
+  `D-<n>` / `Q-<n>` id as the HTML id, status, date or issue, why, options considered, and links for `supersedes`,
+  `evidence` and `blocks`; a `D-<n>` / `Q-<n>` in an item text links to its card. `folio check` gained
+  `item-id-form`, `item-id-duplicate`, `item-ref-unresolved`, `question-answer` and `text-ref-unresolved` (also over
+  the Markdown sources); the contract checks the date and every language. New interface keys (why, alternatives,
+  supersedes, evidence, default, answer, blocks, `status-*`) in en, uk and ru. The composite fixture has both tabs.
+
 - Removed the dead `td.when` CSS rule: the Python generator gave a "Takes effect" column cell the class `when` by
   matching hard-coded head words; folio never wrote that class. Emphasis in such a column now comes from the Markdown
   (`**2026-12-01**`), as the Mentalang fixture already does.
