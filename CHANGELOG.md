@@ -9,6 +9,10 @@
   the Markdown sources); the contract checks the date and every language. New interface keys (why, alternatives,
   supersedes, evidence, default, answer, blocks, `status-*`) in en, uk and ru. The composite fixture has both tabs.
 
+- Removed the dead `td.when` CSS rule: the Python generator gave a "Takes effect" column cell the class `when` by
+  matching hard-coded head words; folio never wrote that class. Emphasis in such a column now comes from the Markdown
+  (`**2026-12-01**`), as the Mentalang fixture already does.
+
 - Browser tests (slice 6): a CI job opens every fixture page in Chromium (Playwright) and checks reflow at 320 px per
   language, theme and tab, axe with zero violations, the tabs keyboard pattern, print shows every panel, and no console
   errors. Fixes from axe: the wordmark is now the page's `h1`, and the lead card heading is an `h3` (was `h4` under
