@@ -5,3 +5,17 @@ lang: Мова
 theme: Тема
 print: Друк
 contents: Зміст
+why: Чому
+alternatives: Розглянуті варіанти
+supersedes: Замінює
+evidence: Підстави
+default: Типово, поки відповіді немає
+answer: Відповідь
+blocks: Блокує
+status-proposed: Запропоноване
+status-accepted: Прийняте
+status-superseded: Замінене
+status-rejected: Відхилене
+status-open: Відкрите
+status-answered: З відповіддю
+status-dropped: Зняте

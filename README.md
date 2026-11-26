@@ -35,6 +35,11 @@ error is a `load` finding, so the stream is always complete.
 | `network-ref` | no `http://` or `https://` outside a link's `href` (or an `xmlns` name): the page works offline | `overview.html:<line>` |
 | `size-budget` | the page is at most `check.max_bytes` (default 400 KiB) | `overview.html` |
 | `deny-pattern` | no line of a spec text or a Markdown source matches `check.deny_patterns` | spec path or `<source>:<line>` |
+| `item-id-form` | a decision id is `D-<n>` and a question id `Q-<n>` (`n` from 1, no leading zero) | dotted spec path |
+| `item-id-duplicate` | every decision and question id is unique on the page | dotted spec path |
+| `item-ref-unresolved` | `supersedes` and `blocks` name another item; a superseded decision is named by a later one's `supersedes` | dotted spec path |
+| `question-answer` | an `answered` question has an `answer`; an `open` or `dropped` one has none | dotted spec path |
+| `text-ref-unresolved` | every `D-<n>` / `Q-<n>` word in an item text or a Markdown source names an item of the page | spec path or `<source>:<line>` |
 | `output-stale` | the committed `overview.html` equals what the sources build | `overview.html` |
 
 The repo's settings, all optional, in `overview.yaml`:
@@ -46,7 +51,18 @@ check:
     - {pattern: "[Пп]роект(?!ув)", why: "spelling: 'проєкт' (2019 orthography)"}
 ```
 
-Decision and question ids (D-N, Q-N) are checked once the spec has decision and question items (not in schema 1).
+Decisions and questions are blocks of their own (outside `lang_split`; every text carries every language); each
+item renders as a card whose HTML id is its own id, and a `D-<n>` / `Q-<n>` in an item text links to that card:
+
+```yaml
+- decisions:
+    - {id: D-1, status: accepted, date: 2026-11, title: {en: …}, text: {en: …}, why: {en: …},
+       alternatives: [{en: …}], supersedes: D-2, evidence: [logo-lockup]}   # status: proposed|accepted|superseded|rejected
+- questions:
+    - {id: Q-1, status: open, text: {en: …}, default: {en: …}, blocks: [D-3], issue: "hq#190"}   # open|answered|dropped; answer: {…}
+```
+
+`date` is `YYYY-MM` or `YYYY-MM-DD`; `evidence` lists in-page ids (a fragment section, another item).
 
 ## Layout
 
