@@ -2,21 +2,40 @@
 
 use std::collections::BTreeSet;
 
+use serde::Serialize;
+
 use crate::fragment::fragment_problems;
 use crate::model::{Block, Include, Input, SCHEMA, Spec, Text};
 
-/// One problem found in the input.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Code of a finding of the spec contract ([`validate`]).
+pub const CONTRACT: &str = "contract";
+
+/// One problem found in the input. `folio check --format json` prints it as one `{code, path, message}` line.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Finding {
-    /// Where, as a dotted path into the spec (`tabs[1].blocks[0]`).
+    /// The rule that found it (`contract`, `id-duplicate`, `link-unresolved`, ...; see [`crate::rules`]).
+    pub code: &'static str,
+    /// Where: a dotted path into the spec (`tabs[1].blocks[0]`), or a file with a line (`OVERVIEW.md:12`).
     pub path: String,
     /// What is wrong.
     pub message: String,
 }
 
+impl Finding {
+    /// A finding of rule `code` at `path`.
+    #[must_use]
+    pub fn new(code: &'static str, path: impl Into<String>, message: impl Into<String>) -> Self {
+        Self {
+            code,
+            path: path.into(),
+            message: message.into(),
+        }
+    }
+}
+
 impl std::fmt::Display for Finding {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}: {}", self.path, self.message)
+        write!(f, "{} {}: {}", self.code, self.path, self.message)
     }
 }
 
@@ -199,8 +218,5 @@ fn text(langs: &[&str], t: &Text, at: &str, out: &mut Vec<Finding>) {
 }
 
 fn finding(path: &str, message: impl Into<String>) -> Finding {
-    Finding {
-        path: path.to_owned(),
-        message: message.into(),
-    }
+    Finding::new(CONTRACT, path, message)
 }
