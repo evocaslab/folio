@@ -1,13 +1,13 @@
 ---
 source: crates/folio/tests/page.rs
-expression: "lines(between(&html, \"<body>\", \"<script>\"))"
+expression: "lines(&between(&html, \"<body>\", \"<script>\"))"
 ---
 <body>
 <a class="skip" href="#main"><span data-l="uk" lang="uk">Перейти до змісту</span><span data-l="en" lang="en">Skip to content</span><span data-l="ru" lang="ru">Перейти к содержимому</span></a>
 <header class="top">
 <div class="id">
 <div>
-<p class="wm" aria-label="Mentalang"><span>Mental</span><span class="lg">ang</span></p>
+<h1 class="wm" aria-label="Mentalang"><span>Mental</span><span class="lg">ang</span></h1>
 <p class="sub"><span data-l="uk" lang="uk">Думайте мовою.</span><span data-l="en" lang="en">Think in the language.</span><span data-l="ru" lang="ru">Думайте на языке.</span></p></div></div>
 <div class="tools">
 <div class="seg" role="group" aria-label="Мова / Language / Язык">
@@ -28,7 +28,7 @@ expression: "lines(between(&html, \"<body>\", \"<script>\"))"
 <h2><span data-l="uk" lang="uk">Огляд</span><span data-l="en" lang="en">Overview</span><span data-l="ru" lang="ru">Обзор</span></h2>
 <div data-l="uk" lang="uk">
 <div class="card lead">
-<h4>Коротко, у п&#x27;яти рядках</h4>
+<h3>Коротко, у п&#x27;яти рядках</h3>
 <ul>
 <li><strong>Що це:</strong> вебзастосунок для телефона, що допомагає думати новою мовою через короткі щоденні сесії по 5–15 хвилин.</li>
 <li><strong>Для кого:</strong> російсько- й україномовні підлітки (14+) та дорослі, обидві мови першорядні й рівні; інтерфейс українською, російською та англійською.</li>
@@ -69,7 +69,7 @@ expression: "lines(between(&html, \"<body>\", \"<script>\"))"
 <li class="chip">Набір бренду: чернетка</li></ul></div></div></div>
 <div data-l="en" lang="en">
 <div class="card lead">
-<h4>In five lines</h4>
+<h3>In five lines</h3>
 <ul>
 <li><strong>What:</strong> a phone-first web app that helps people think in a new language through short daily sessions of 5 to 15 minutes.</li>
 <li><strong>For whom:</strong> Russian- and Ukrainian-speaking teenagers (14+) and adults, both first and equal; the interface ships in Ukrainian, Russian and English.</li>
@@ -111,7 +111,7 @@ learner's language, small and steady.</p>
 <li class="chip">Brand kit: draft</li></ul></div></div></div>
 <div data-l="ru" lang="ru">
 <div class="card lead">
-<h4>Коротко, в пяти строках</h4>
+<h3>Коротко, в пяти строках</h3>
 <ul>
 <li><strong>Что это:</strong> веб-приложение для телефона, которое помогает думать на новом языке через короткие ежедневные сессии по 5–15 минут.</li>
 <li><strong>Для кого:</strong> русско- и украиноязычные подростки (14+) и взрослые, оба языка первые и равные; интерфейс на украинском, русском и английском.</li>

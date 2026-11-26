@@ -12,9 +12,11 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
 
+# Runner: the repository variable RUNNER (e.g. ["self-hosted","hq-ci"], HQ's runners) or a hosted one when it is
+# unset (HQ practices/github-actions-runners.md, "Fallback").
 jobs:
   gate:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.RUNNER && fromJSON(vars.RUNNER) || 'ubuntu-24.04' }}
     steps:
       - uses: actions/checkout@v7
       - name: Toolchain (pinned by rust-toolchain.toml)
@@ -42,3 +44,28 @@ jobs:
         run: |
           chmod +x scripts/budgets.sh
           scripts/budgets.sh --enforce
+
+  # The committed fixture pages in a real browser: reflow at 320 px per language, theme and tab, axe (zero
+  # violations), tabs keyboard pattern, print shows every panel, no console errors. Node is needed only here.
+  browser:
+    runs-on: ${{ vars.RUNNER && fromJSON(vars.RUNNER) || 'ubuntu-24.04' }}
+    defaults:
+      run:
+        working-directory: tests/browser
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          package_json_file: tests/browser/package.json
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: lts/*
+          cache: pnpm
+          cache-dependency-path: tests/browser/pnpm-lock.yaml
+      - name: install
+        run: pnpm install --frozen-lockfile
+      # The system libraries come with apt on a hosted runner; HQ's runner image already has them (and no root).
+      - name: chromium
+        run: pnpm exec playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} chromium
+      - name: browser tests
+        run: pnpm test

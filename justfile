@@ -23,6 +23,10 @@ check:
 # The gate under the name `hq repos-ship` runs.
 q-check: check
 
+# Browser tests of the fixture pages (Playwright, axe); needs Node and pnpm, CI runs them as the `browser` job.
+browser:
+    cd tests/browser && pnpm install --frozen-lockfile && pnpm exec playwright install chromium && pnpm test
+
 # Rebuild the committed fixture page.
 build-fixture:
     cargo run -q -- build fixtures/mentalang

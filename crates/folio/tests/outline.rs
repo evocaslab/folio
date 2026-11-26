@@ -81,10 +81,30 @@ fn outline(html: &str) -> Vec<String> {
     out
 }
 
+/// Where folio deliberately differs from the Python page, found by axe in the browser tests (slice 6): the wordmark is
+/// the page's `h1` (best-practice `page-has-heading-one`), and the lead card heading under a panel's `h2` is an `h3`,
+/// not an `h4` (`heading-order`).
+fn with_accessibility_fixes(oracle: Vec<String>) -> Vec<String> {
+    const LEAD_HEADINGS: [&str; 3] = [
+        "uk: Коротко, у п'яти рядках",
+        "en: In five lines",
+        "ru: Коротко, в пяти строках",
+    ];
+    let mut out = Vec::with_capacity(oracle.len() + 1);
+    for line in oracle {
+        let lead = line.strip_prefix("h4 ").filter(|rest| LEAD_HEADINGS.contains(rest));
+        out.push(lead.map_or_else(|| line.clone(), |rest| format!("h3 {rest}")));
+        if line == "landmark header" {
+            out.push("h1 -: Mentalang".to_owned());
+        }
+    }
+    out
+}
+
 #[test]
 fn outline_equals_the_python_generators_page() {
     let oracle = std::fs::read_to_string(fixture().join("oracle/overview.html")).unwrap();
-    let expected = outline(&oracle);
+    let expected = with_accessibility_fixes(outline(&oracle));
     assert!(
         expected.len() > 60,
         "the oracle outline looks empty: {} lines",
