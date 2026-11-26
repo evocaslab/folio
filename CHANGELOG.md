@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A Markdown block or section heading that falls back to English (a stale or missing unit) is marked on the page:
+  `lang="en"`, a dashed rule and a "not translated yet" note in the page language (new interface key
+  `untranslated` in en, uk and ru). Spec texts still fall back unmarked.
+
 - Translation units (schema 2): a spec may write every text and its Markdown source in English only; the other
   languages come from `i18n/<lang>/*.yaml` units keyed by spec path or Markdown block and pinned to a hash of the
   English. New `folio i18n import|update|todo|set`, check codes `i18n-stale` (a warning for a `draft` language) and
