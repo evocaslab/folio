@@ -34,6 +34,10 @@ jobs:
         uses: EmbarkStudios/cargo-deny-action@v2
       - name: fixture page is current
         run: cargo run -q -- build --check fixtures/mentalang
+      - name: folio check on the fixtures
+        run: |
+          cargo run -q -- check fixtures/mentalang
+          cargo run -q -- check fixtures/composite
       - name: budgets
         run: |
           chmod +x scripts/budgets.sh

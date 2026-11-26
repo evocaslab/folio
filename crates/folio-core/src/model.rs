@@ -169,6 +169,43 @@ pub struct Spec {
     pub ui: Ui,
     /// The tabs, in order.
     pub tabs: Vec<Tab>,
+    /// Settings of `folio check`. Optional: every key has a default.
+    #[serde(default, skip_serializing_if = "CheckConfig::is_default")]
+    pub check: CheckConfig,
+}
+
+/// Default page size budget of `folio check` (400 KiB).
+pub const DEFAULT_MAX_BYTES: u64 = 400 * 1024;
+
+/// Settings of `folio check` (the `check:` key of `overview.yaml`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CheckConfig {
+    /// Text patterns the repo forbids in its sources (spelling, terms, internal ids): each a regular expression
+    /// (look-around allowed) with the reason shown in the finding.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub deny_patterns: Vec<DenyPattern>,
+    /// Largest allowed page in bytes; [`DEFAULT_MAX_BYTES`] when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_bytes: Option<u64>,
+}
+
+impl CheckConfig {
+    /// True when nothing is set (the key is then left out when written).
+    #[must_use]
+    pub fn is_default(&self) -> bool {
+        self.deny_patterns.is_empty() && self.max_bytes.is_none()
+    }
+}
+
+/// One forbidden text pattern.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DenyPattern {
+    /// Regular expression, matched per line of each source (YAML comment lines are skipped).
+    pub pattern: String,
+    /// Why it is forbidden and what to write instead.
+    pub why: String,
 }
 
 /// Everything `render` needs: the spec plus the files it names, already read.

@@ -8,7 +8,7 @@ default:
 fmt:
     cargo fmt --all
 
-# The full gate: format check, clippy, docs, tests, cargo-deny, and the fixture page is current.
+# The full gate: format check, clippy, docs, tests, cargo-deny, the fixture pages are current and pass folio check.
 check:
     cargo fmt --all --check
     cargo clippy --workspace --all-targets --all-features -- -D warnings
@@ -17,6 +17,8 @@ check:
     cargo deny check
     cargo run -q -- build --check fixtures/mentalang
     cargo run -q -- build --check fixtures/composite
+    cargo run -q -- check fixtures/mentalang
+    cargo run -q -- check fixtures/composite
 
 # The gate under the name `hq repos-ship` runs.
 q-check: check

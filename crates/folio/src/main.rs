@@ -6,6 +6,7 @@ use std::process::ExitCode;
 
 use anyhow::{Context as _, Result, bail};
 use clap::{Parser, Subcommand};
+use folio_core::{Finding, rules};
 
 /// Output file name inside the page folder.
 const OUTPUT: &str = "overview.html";
@@ -27,8 +28,26 @@ enum Command {
         #[arg(long)]
         check: bool,
     },
+    /// Check a page folder: the spec contract and the page rules (ids, links, network, size, deny list, current
+    /// output). Exit 1 when anything is found.
+    Check {
+        /// Folder with `overview.yaml` and the files it names.
+        dir: PathBuf,
+        /// `text`: one `code path: message` line per finding; `json`: one `{code, path, message}` object per line.
+        #[arg(long, value_enum, default_value_t = Format::Text)]
+        format: Format,
+    },
     /// Print the JSON Schema of `overview.yaml` to stdout (committed as `schema/overview.schema.json`).
     Schema,
+}
+
+/// Output format of `folio check`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+enum Format {
+    /// Human-readable lines.
+    Text,
+    /// JSON Lines, one finding per line (read by dossier).
+    Json,
 }
 
 fn main() -> ExitCode {
@@ -45,10 +64,80 @@ fn main() -> ExitCode {
 fn run(cli: &Cli) -> Result<ExitCode> {
     match &cli.command {
         Command::Build { dir, check } => build(dir, *check),
+        Command::Check { dir, format } => Ok(check(dir, *format)),
         Command::Schema => {
             let _ = write!(std::io::stdout(), "{}", folio_core::json_schema());
             Ok(ExitCode::SUCCESS)
         }
+    }
+}
+
+/// Every finding of `folio check` for `dir`: a load or render failure is one `load` finding, not an error exit, so
+/// the JSON stream is always complete.
+fn findings(dir: &std::path::Path) -> Vec<Finding> {
+    let load = |e: &dyn std::fmt::Display| vec![Finding::new(rules::LOAD, dir.display().to_string(), e.to_string())];
+    let input = match folio_load::load(dir) {
+        Ok(input) => input,
+        Err(e) => return load(&format!("{:#}", anyhow::Error::from(e))),
+    };
+    let mut out = match folio_load::source_texts(dir, &input.spec) {
+        Ok(texts) => folio_core::deny_findings(&input.spec, &texts),
+        Err(e) => return load(&format!("{:#}", anyhow::Error::from(e))),
+    };
+    if let Err(contract) = folio_core::validate(&input) {
+        // the page rules need a valid spec to render; the contract findings come first
+        let mut all = contract;
+        all.append(&mut out);
+        return all;
+    }
+    let html = match folio_render::render(&input) {
+        Ok(html) => html,
+        Err(e) => return load(&format!("rendering the page: {e}")),
+    };
+    out.extend(folio_core::page_findings(OUTPUT, &html, &input.spec));
+    match folio_load::read_page(&dir.join(OUTPUT)) {
+        Ok(Some(committed)) if committed == html => {}
+        Ok(Some(_)) => out.push(Finding::new(
+            rules::OUTPUT_STALE,
+            OUTPUT,
+            "differs from what its sources build (run `folio build`)",
+        )),
+        Ok(None) => out.push(Finding::new(
+            rules::OUTPUT_STALE,
+            OUTPUT,
+            "is missing (run `folio build`)",
+        )),
+        Err(e) => out.push(Finding::new(
+            rules::LOAD,
+            OUTPUT,
+            format!("{:#}", anyhow::Error::from(e)),
+        )),
+    }
+    out
+}
+
+fn check(dir: &std::path::Path, format: Format) -> ExitCode {
+    let found = findings(dir);
+    let mut stdout = std::io::stdout();
+    for f in &found {
+        let line = match format {
+            Format::Text => f.to_string(),
+            // the json! value cannot fail to print, unlike to_string of a Serialize type
+            Format::Json => serde_json::json!({"code": f.code, "path": f.path, "message": f.message}).to_string(),
+        };
+        let _ = writeln!(stdout, "{line}");
+    }
+    if format == Format::Text {
+        if found.is_empty() {
+            let _ = writeln!(stdout, "ok: {} passes every check", dir.display());
+        } else {
+            let _ = writeln!(std::io::stderr(), "{} finding(s) in {}", found.len(), dir.display());
+        }
+    }
+    if found.is_empty() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
     }
 }
 
