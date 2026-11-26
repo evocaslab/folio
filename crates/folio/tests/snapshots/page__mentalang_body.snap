@@ -66,7 +66,17 @@ expression: "lines(&between(&html, \"<body>\", \"<script>\"))"
 <h4>Стан</h4>
 <ul class="chips">
 <li class="chip">Доступність назви: невідома</li>
-<li class="chip">Набір бренду: чернетка</li></ul></div></div></div>
+<li class="chip">Набір бренду: чернетка</li></ul></div></div>
+<ul class="cards features">
+<li class="card">
+<p class="feature"><b>Щоденна практика</b> <span class="chip st-built">Готово</span></p>
+<p>Короткі заняття по 5–15 хвилин на телефоні, що тренують пригадування й розуміння.</p></li>
+<li class="card">
+<p class="feature"><b>Інтерфейс трьома мовами</b> <span class="chip st-partial">Частково готово</span></p>
+<p>Українська й російська на рівних, а також англійська.</p></li>
+<li class="card">
+<p class="feature"><b>Чесний прогрес</b> <span class="chip st-planned">Заплановано</span></p>
+<p>Що учень уже може пригадати й зрозуміти, а не серії днів заради серій.</p></li></ul></div>
 <div data-l="en" lang="en">
 <div class="card lead">
 <h3>In five lines</h3>
@@ -108,7 +118,17 @@ learner's language, small and steady.</p>
 <h4>Status</h4>
 <ul class="chips">
 <li class="chip">Name availability: unknown</li>
-<li class="chip">Brand kit: draft</li></ul></div></div></div>
+<li class="chip">Brand kit: draft</li></ul></div></div>
+<ul class="cards features">
+<li class="card">
+<p class="feature"><b>Daily practice</b> <span class="chip st-built">Built</span></p>
+<p>Short sessions of 5 to 15 minutes on a phone that build recall and understanding.</p></li>
+<li class="card">
+<p class="feature"><b>Interface in three languages</b> <span class="chip st-partial">Partly built</span></p>
+<p>Ukrainian and Russian as equals, plus English.</p></li>
+<li class="card">
+<p class="feature"><b>Honest progress</b> <span class="chip st-planned">Planned</span></p>
+<p>What the learner can recall and understand now, not streaks for their own sake.</p></li></ul></div>
 <div data-l="ru" lang="ru">
 <div class="card lead">
 <h3>Коротко, в пяти строках</h3>
@@ -150,7 +170,17 @@ learner's language, small and steady.</p>
 <h4>Состояние</h4>
 <ul class="chips">
 <li class="chip">Доступность названия: неизвестна</li>
-<li class="chip">Набор бренда: черновик</li></ul></div></div></div></section>
+<li class="chip">Набор бренда: черновик</li></ul></div></div>
+<ul class="cards features">
+<li class="card">
+<p class="feature"><b>Ежедневная практика</b> <span class="chip st-built">Готово</span></p>
+<p>Короткие занятия по 5–15 минут на телефоне, которые тренируют припоминание и понимание.</p></li>
+<li class="card">
+<p class="feature"><b>Интерфейс на трёх языках</b> <span class="chip st-partial">Частично готово</span></p>
+<p>Украинский и русский на равных, а также английский.</p></li>
+<li class="card">
+<p class="feature"><b>Честный прогресс</b> <span class="chip st-planned">Запланировано</span></p>
+<p>Что ученик уже может вспомнить и понять, а не серии дней ради серий.</p></li></ul></div></section>
 <section role="tabpanel" id="pan-brand" aria-labelledby="tab-brand" data-title="Brand" tabindex="0">
 <h2><span data-l="uk" lang="uk">Бренд</span><span data-l="en" lang="en">Brand</span><span data-l="ru" lang="ru">Бренд</span></h2>
 <h3><span data-l="uk" lang="uk">Логотип</span><span data-l="en" lang="en">Logo</span><span data-l="ru" lang="ru">Логотип</span></h3>

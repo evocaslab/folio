@@ -266,6 +266,19 @@
           "required": [
             "questions"
           ]
+        },
+        {
+          "description": "The repo's features with their status, read from a features file (see [`Features`]). Only inside a split.",
+          "type": "object",
+          "properties": {
+            "features": {
+              "$ref": "#/$defs/Features"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "features"
+          ]
         }
       ]
     },
@@ -433,6 +446,20 @@
       "required": [
         "pattern",
         "why"
+      ]
+    },
+    "Features": {
+      "description": "A `features` block: `from` names the JSON written by HQ's `docs-features list --json` (schema\n[`FEATURES_SCHEMA`]), read by the loader into `items`.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "description": "Path of the features file, inside the page folder (`docs/features.json`).",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "from"
       ]
     },
     "Include": {

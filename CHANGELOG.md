@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Features block: `features: {from: docs/features.json}` inside a split renders one card per feature (name, status
+  chip, summary) from the JSON of HQ's `docs-features list --json` (schema 1); a missing file or another schema fails
+  the load. Schema 2 translates names and summaries through units `features.<id>.name|summary`. New interface keys
+  `feature-built|partial|planned` in en, uk and ru. The Mentalang fixture shows three features.
+
 - A Markdown block or section heading that falls back to English (a stale or missing unit) is marked on the page:
   `lang="en"`, a dashed rule and a "not translated yet" note in the page language (new interface key
   `untranslated` in en, uk and ru). Spec texts still fall back unmarked.

@@ -11,7 +11,7 @@ use crate::RenderError;
 
 /// The keys every `ui.<lang>.yaml` has, in a fixed order (the ones `render` asks for).
 #[cfg(test)]
-const KEYS: [&str; 21] = [
+const KEYS: [&str; 24] = [
     "skip",
     "tabs",
     "lang",
@@ -33,6 +33,9 @@ const KEYS: [&str; 21] = [
     "status-answered",
     "status-dropped",
     "untranslated",
+    "feature-built",
+    "feature-partial",
+    "feature-planned",
 ];
 
 /// The language used when a content language has no built-in map.

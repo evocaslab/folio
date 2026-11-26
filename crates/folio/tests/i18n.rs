@@ -1,6 +1,6 @@
 //! Translation units (schema 2): the Mentalang fixture is English-only plus units and builds the same page; an edit
 //! of one English paragraph makes exactly its units stale; `todo` and `set` round-trip; `update` follows moved blocks;
-//! a `draft` language only warns.
+//! a `draft` language only warns; the features block translates through units and fails on a bad file.
 
 #![allow(clippy::unwrap_used, reason = "test code: a panic is the failure report")]
 
@@ -178,6 +178,79 @@ fn a_draft_language_only_warns_and_shows_english() {
         assert!(html.contains(&marked), "no marked {lang} fallback");
     }
     assert!(!html.contains("folio-fallback"), "a fallback mark leaked into the page");
+}
+
+const SUMMARY: &str = "Ukrainian and Russian as equals, plus English.";
+
+#[test]
+fn the_features_block_shows_every_feature_in_every_language() {
+    let html = folio_render::render(&folio_load::load(&fixture()).unwrap()).unwrap();
+    for (lang, name, status) in [
+        ("uk", "Інтерфейс трьома мовами", "Частково готово"),
+        ("en", "Interface in three languages", "Partly built"),
+        ("ru", "Интерфейс на трёх языках", "Частично готово"),
+    ] {
+        let card = format!("<b>{name}</b> <span class=\"chip st-partial\">{status}</span>");
+        assert!(html.contains(&card), "no {lang} feature card {card:?}");
+    }
+    assert_eq!(
+        html.matches(r#"<ul class="cards features">"#).count(),
+        3,
+        "one list per language"
+    );
+}
+
+#[test]
+fn a_changed_feature_summary_makes_its_units_stale() {
+    let dir = variant(
+        "feature-edit",
+        "docs/features.json",
+        SUMMARY,
+        "Ukrainian, Russian and English.",
+    );
+    assert_eq!(
+        i18n_findings(&dir),
+        [
+            (
+                "i18n-stale".to_owned(),
+                "i18n/uk/spec.yaml:features.f.interface-languages.summary".to_owned(),
+                false
+            ),
+            (
+                "i18n-stale".to_owned(),
+                "i18n/ru/spec.yaml:features.f.interface-languages.summary".to_owned(),
+                false
+            ),
+        ]
+    );
+}
+
+#[test]
+fn a_missing_features_file_or_another_schema_fails_the_check() {
+    for (name, file, from, to, says) in [
+        (
+            "feature-file",
+            "overview.yaml",
+            "docs/features.json",
+            "docs/nofeatures.json",
+            "nofeatures.json",
+        ),
+        (
+            "feature-schema",
+            "docs/features.json",
+            "\"schema\": 1",
+            "\"schema\": 2",
+            "features schema 2",
+        ),
+    ] {
+        let dir = variant(name, file, from, to);
+        let out = folio(&["check", "--format", "json", dir.to_str().unwrap()]);
+        assert!(!out.status.success(), "{name}: the check passed");
+        let stdout = String::from_utf8(out.stdout).unwrap();
+        let load: Value = serde_json::from_str(stdout.lines().next().unwrap()).unwrap();
+        assert_eq!(load["code"], "load", "{name}: {stdout}");
+        assert!(load["message"].as_str().unwrap().contains(says), "{name}: {stdout}");
+    }
 }
 
 #[test]
