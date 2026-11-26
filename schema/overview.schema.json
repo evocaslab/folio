@@ -26,11 +26,8 @@
       "minimum": 0
     },
     "sources": {
-      "description": "Markdown source file per language, relative to the spec.",
-      "type": "object",
-      "additionalProperties": {
-        "type": "string"
-      }
+      "description": "Markdown source file per language, relative to the spec; in schema 2 the one English file.",
+      "$ref": "#/$defs/Text"
     },
     "tabs": {
       "description": "The tabs, in order.",
@@ -41,10 +38,7 @@
     },
     "tagline": {
       "description": "Tagline per language.",
-      "type": "object",
-      "additionalProperties": {
-        "type": "string"
-      }
+      "$ref": "#/$defs/Text"
     },
     "theme": {
       "description": "File with the colour token CSS, relative to the spec.",
@@ -52,10 +46,7 @@
     },
     "title": {
       "description": "Page title per language.",
-      "type": "object",
-      "additionalProperties": {
-        "type": "string"
-      }
+      "$ref": "#/$defs/Text"
     },
     "ui": {
       "description": "Interface strings.",
@@ -115,10 +106,7 @@
                 },
                 "text": {
                   "description": "The text.",
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  }
+                  "$ref": "#/$defs/Text"
                 }
               },
               "additionalProperties": false,
@@ -138,10 +126,7 @@
           "type": "object",
           "properties": {
             "intro": {
-              "type": "object",
-              "additionalProperties": {
-                "type": "string"
-              }
+              "$ref": "#/$defs/Text"
             }
           },
           "additionalProperties": false,
@@ -291,12 +276,8 @@
         "chips": {
           "description": "Optional chip list.",
           "type": "array",
-          "default": [],
           "items": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            }
+            "$ref": "#/$defs/Text"
           }
         },
         "class": {
@@ -304,26 +285,22 @@
           "type": [
             "string",
             "null"
-          ],
-          "default": null
+          ]
         },
         "heading": {
           "description": "The `h4` heading.",
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
+          "$ref": "#/$defs/Text"
         },
         "text": {
           "description": "Optional paragraph.",
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": {
-            "type": "string"
-          },
-          "default": null
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -362,10 +339,7 @@
           "description": "The options that were considered and not taken.",
           "type": "array",
           "items": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            }
+            "$ref": "#/$defs/Text"
           }
         },
         "date": {
@@ -396,24 +370,15 @@
         },
         "text": {
           "description": "What was decided.",
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
+          "$ref": "#/$defs/Text"
         },
         "title": {
           "description": "Short name.",
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
+          "$ref": "#/$defs/Text"
         },
         "why": {
           "description": "Why.",
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
+          "$ref": "#/$defs/Text"
         }
       },
       "additionalProperties": false,
@@ -494,6 +459,21 @@
         "id"
       ]
     },
+    "LangStatus": {
+      "description": "Whether a content language must be complete.",
+      "oneOf": [
+        {
+          "description": "Every unit must be translated and current: a stale or missing unit fails `folio check`.",
+          "type": "string",
+          "const": "required"
+        },
+        {
+          "description": "Work in progress: a stale or missing unit is a warning and the page shows the English text there.",
+          "type": "string",
+          "const": "draft"
+        }
+      ]
+    },
     "Language": {
       "description": "A content language of the page.",
       "type": "object",
@@ -509,6 +489,10 @@
         "name": {
           "description": "Full name of the language in itself.",
           "type": "string"
+        },
+        "status": {
+          "description": "Schema 2: whether its translation must be complete (`required`, the default) or may lag (`draft`).",
+          "$ref": "#/$defs/LangStatus"
         }
       },
       "additionalProperties": false,
@@ -524,13 +508,14 @@
       "properties": {
         "answer": {
           "description": "The answer; required when `status` is `answered`, absent otherwise.",
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": {
-            "type": "string"
-          }
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "blocks": {
           "description": "Ids of the decisions and questions that wait on this one.",
@@ -541,13 +526,14 @@
         },
         "default": {
           "description": "What holds while there is no answer.",
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": {
-            "type": "string"
-          }
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "id": {
           "description": "`Q-<n>`: unique on the page, also the card's HTML id.",
@@ -566,10 +552,7 @@
         },
         "text": {
           "description": "The question.",
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
+          "$ref": "#/$defs/Text"
         }
       },
       "additionalProperties": false,
@@ -620,10 +603,7 @@
         },
         "label": {
           "description": "Tab label.",
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
+          "$ref": "#/$defs/Text"
         }
       },
       "additionalProperties": false,
@@ -632,6 +612,22 @@
         "icon",
         "label",
         "blocks"
+      ]
+    },
+    "Text": {
+      "description": "How a text may be written: the schema of [`Text`] (and of a one-file `sources`).",
+      "anyOf": [
+        {
+          "description": "The English text (schema 2).",
+          "type": "string"
+        },
+        {
+          "description": "The text per language code (schema 1).",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
       ]
     },
     "Ui": {
@@ -644,67 +640,66 @@
         },
         "footer": {
           "description": "First footer sentence.",
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
+          "$ref": "#/$defs/Text"
         },
         "lang": {
           "description": "Label of the language switch. Optional: overrides folio's built-in interface text.",
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": {
-            "type": "string"
-          }
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "print": {
           "description": "Label of the print button. Optional: overrides folio's built-in interface text.",
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": {
-            "type": "string"
-          }
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "skip": {
           "description": "Skip link text. Optional: overrides folio's built-in interface text.",
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": {
-            "type": "string"
-          }
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "tabs": {
           "description": "Label of the tab list. Optional: overrides folio's built-in interface text.",
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": {
-            "type": "string"
-          }
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "theme": {
           "description": "Label of the theme button. Optional: overrides folio's built-in interface text.",
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": {
-            "type": "string"
-          }
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "version": {
           "description": "Second footer line.",
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
+          "$ref": "#/$defs/Text"
         }
       },
       "additionalProperties": false,

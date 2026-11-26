@@ -413,6 +413,7 @@ dependencies = [
  "folio-render",
  "insta",
  "scraper",
+ "serde",
  "serde_json",
 ]
 
@@ -424,6 +425,7 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+ "sha2",
  "thiserror",
 ]
 

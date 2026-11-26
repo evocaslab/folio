@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use serde::Serialize;
 
 use crate::fragment::fragment_problems;
-use crate::model::{Block, Include, Input, SCHEMA, Spec, Text};
+use crate::model::{Block, Include, Input, SCHEMA, SCHEMA_I18N, Spec, Text};
 
 /// Code of a finding of the spec contract ([`validate`]).
 pub const CONTRACT: &str = "contract";
@@ -19,6 +19,9 @@ pub struct Finding {
     pub path: String,
     /// What is wrong.
     pub message: String,
+    /// A warning is printed but does not fail `folio check` (a `draft` language's open translation).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub warning: bool,
 }
 
 impl Finding {
@@ -29,13 +32,24 @@ impl Finding {
             code,
             path: path.into(),
             message: message.into(),
+            warning: false,
+        }
+    }
+
+    /// A warning of rule `code` at `path`: shown, but `folio check` still passes.
+    #[must_use]
+    pub fn warning(code: &'static str, path: impl Into<String>, message: impl Into<String>) -> Self {
+        Self {
+            warning: true,
+            ..Self::new(code, path, message)
         }
     }
 }
 
 impl std::fmt::Display for Finding {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} {}: {}", self.code, self.path, self.message)
+        let tag = if self.warning { " (warning)" } else { "" };
+        write!(f, "{}{tag} {}: {}", self.code, self.path, self.message)
     }
 }
 
@@ -47,10 +61,13 @@ impl std::fmt::Display for Finding {
 pub fn validate(input: &Input) -> Result<(), Vec<Finding>> {
     let spec = &input.spec;
     let mut out = Vec::new();
-    if spec.schema != SCHEMA {
+    if spec.schema != SCHEMA && spec.schema != SCHEMA_I18N {
         out.push(finding(
             "schema",
-            format!("schema {} is not supported, expected {SCHEMA}", spec.schema),
+            format!(
+                "schema {} is not supported, expected {SCHEMA} or {SCHEMA_I18N}",
+                spec.schema
+            ),
         ));
     }
     let langs: Vec<&str> = spec.languages.iter().map(|l| l.code.as_str()).collect();

@@ -9,7 +9,10 @@ use std::fs::File;
 use std::io::Read as _;
 use std::path::{Component, Path, PathBuf};
 
-use folio_core::{Fragment, Input, Manifest, SourceError, Spec, split_sections};
+use folio_core::i18n::{self, Unit, UnitFile};
+use folio_core::{
+    Finding, Fragment, Input, Language, Manifest, MdSource, SCHEMA_I18N, SOURCE_LANG, SourceError, Spec, split_sections,
+};
 use sha2::{Digest as _, Sha256};
 
 /// Name of the spec file inside a page folder.
@@ -52,6 +55,18 @@ pub enum LoadError {
         /// The parser's message.
         message: String,
     },
+    /// A file could not be written.
+    #[error("writing {path}")]
+    Write {
+        /// The file.
+        path: PathBuf,
+        /// The cause.
+        #[source]
+        source: std::io::Error,
+    },
+    /// A schema-2 spec must name exactly one source, the English one.
+    #[error("schema 2: sources must be the one English Markdown file (`sources: OVERVIEW.md`)")]
+    Schema2Sources,
     /// A path named in the spec leaves the page folder.
     #[error("path {0:?} must be relative and stay inside the page folder")]
     PathEscapes(String),
@@ -85,41 +100,226 @@ pub enum LoadError {
     },
 }
 
+/// A loaded page with the findings of its translation units.
+#[derive(Debug, Clone)]
+pub struct Page {
+    /// The page, every text in every language.
+    pub input: Input,
+    /// Schema 2: stale, missing and orphan units (see [`folio_core::i18n`]); empty for schema 1.
+    pub i18n: Vec<Finding>,
+}
+
+/// One unit document of a schema-2 page: its name and the English texts to translate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Doc {
+    /// `spec`, or the stem of the Markdown source.
+    pub name: String,
+    /// The English texts, keyed.
+    pub sources: Vec<i18n::Source>,
+}
+
 /// Load a page folder: `overview.yaml`, its Markdown sources and its token CSS.
 ///
 /// # Errors
 ///
 /// A [`LoadError`] for a missing, oversized or malformed file, or a path that leaves the folder.
 pub fn load(dir: &Path) -> Result<Input, LoadError> {
+    load_page(dir).map(|p| p.input)
+}
+
+/// Read and parse `overview.yaml`.
+///
+/// # Errors
+///
+/// A [`LoadError`] for a missing, oversized or malformed spec.
+pub fn read_spec(dir: &Path) -> Result<Spec, LoadError> {
     let spec_path = dir.join(SPEC_FILE);
     let spec_text = read_text(&spec_path)?;
-    let spec: Spec = serde_saphyr::from_str(&spec_text).map_err(|e| LoadError::Parse {
+    serde_saphyr::from_str(&spec_text).map_err(|e| LoadError::Parse {
         path: spec_path.clone(),
         message: e.to_string(),
-    })?;
+    })
+}
 
-    let mut sources = BTreeMap::new();
-    for (lang, name) in &spec.sources {
-        let path = inside(dir, name)?;
-        let md = read_text(&path)?;
-        let split = split_sections(&md).map_err(|source| LoadError::Split {
-            path: path.clone(),
-            source,
-        })?;
-        sources.insert(lang.clone(), split);
-    }
+/// Write `spec` as `overview.yaml` (comments of the old file are not kept).
+///
+/// # Errors
+///
+/// A [`LoadError`] when the spec cannot be serialized or written.
+pub fn write_spec(dir: &Path, spec: &Spec) -> Result<(), LoadError> {
+    let path = dir.join(SPEC_FILE);
+    let text = serde_saphyr::to_string(spec).map_err(|e| LoadError::Parse {
+        path: path.clone(),
+        message: e.to_string(),
+    })?;
+    std::fs::write(&path, text).map_err(|source| LoadError::Write { path, source })
+}
+
+/// [`load`], and for schema 2 the other languages filled from the i18n units, with their findings.
+///
+/// # Errors
+///
+/// A [`LoadError`] for a missing, oversized or malformed file, or a path that leaves the folder.
+pub fn load_page(dir: &Path) -> Result<Page, LoadError> {
+    let mut spec = read_spec(dir)?;
+    let (sources, found) = if spec.schema == SCHEMA_I18N {
+        resolve(dir, &mut spec)?
+    } else {
+        let mut sources = BTreeMap::new();
+        for (lang, name) in &*spec.sources {
+            let path = inside(dir, name)?;
+            sources.insert(lang.clone(), split(&path, &read_text(&path)?)?);
+        }
+        (sources, Vec::new())
+    };
     let theme_css = read_text(&inside(dir, &spec.theme)?)?;
     let mut fragments = BTreeMap::new();
     for id in spec.included_fragments() {
         let frag = load_fragment(dir, &id)?;
         fragments.insert(id, frag);
     }
-    Ok(Input {
-        spec,
-        sources,
-        theme_css,
-        fragments,
+    Ok(Page {
+        input: Input {
+            spec,
+            sources,
+            theme_css,
+            fragments,
+        },
+        i18n: found,
     })
+}
+
+fn split(path: &Path, md: &str) -> Result<MdSource, LoadError> {
+    split_sections(md).map_err(|source| LoadError::Split {
+        path: path.to_path_buf(),
+        source,
+    })
+}
+
+/// The English Markdown file of a schema-2 spec.
+fn english_md(spec: &Spec) -> Result<&str, LoadError> {
+    match (spec.sources.get(SOURCE_LANG), spec.sources.len()) {
+        (Some(name), 1) => Ok(name),
+        _ => Err(LoadError::Schema2Sources),
+    }
+}
+
+/// The unit documents of a schema-2 page: the spec's texts, then the English Markdown's blocks.
+///
+/// # Errors
+///
+/// A [`LoadError`] for a spec without exactly one English source, or a source that cannot be read.
+pub fn i18n_docs(dir: &Path, spec: &Spec) -> Result<Vec<Doc>, LoadError> {
+    let name = english_md(spec)?;
+    let md = read_text(&inside(dir, name)?)?;
+    Ok(vec![
+        Doc {
+            name: i18n::SPEC_DOC.to_owned(),
+            sources: i18n::spec_sources(spec, SOURCE_LANG),
+        },
+        Doc {
+            name: md_doc(name),
+            sources: i18n::md_blocks(&md),
+        },
+    ])
+}
+
+/// The text of `name`, a file the spec names (bounded read, inside the page folder).
+///
+/// # Errors
+///
+/// A [`LoadError`] for a path that leaves the folder or a file that cannot be read.
+pub fn read_source(dir: &Path, name: &str) -> Result<String, LoadError> {
+    read_text(&inside(dir, name)?)
+}
+
+/// Unit document name of a Markdown source: its file stem.
+#[must_use]
+pub fn md_doc(name: &str) -> String {
+    Path::new(name)
+        .file_stem()
+        .map_or_else(|| name.to_owned(), |s| s.to_string_lossy().into_owned())
+}
+
+/// Path of a unit file relative to the page folder: `i18n/<lang>/<doc>.yaml`.
+#[must_use]
+pub fn unit_path(lang: &str, doc: &str) -> String {
+    format!("{}/{lang}/{doc}.yaml", i18n::I18N_DIR)
+}
+
+/// The units of `doc` in `lang`; none when the file does not exist yet.
+///
+/// # Errors
+///
+/// A [`LoadError`] for a unit file that cannot be read or parsed, or a language code that is not a plain name.
+pub fn read_units(dir: &Path, lang: &str, doc: &str) -> Result<UnitFile, LoadError> {
+    let rel = unit_path(lang, doc);
+    let path = inside(dir, &rel)?;
+    let units = match read_page(&path)? {
+        None => Vec::new(),
+        Some(text) => serde_saphyr::from_str(&text).map_err(|e| LoadError::Parse {
+            path: path.clone(),
+            message: e.to_string(),
+        })?,
+    };
+    Ok(UnitFile { path: rel, units })
+}
+
+/// Write the units of `doc` in `lang`, creating the folder; no units removes the file.
+///
+/// # Errors
+///
+/// A [`LoadError`] when the file cannot be written.
+pub fn write_units(dir: &Path, lang: &str, doc: &str, units: &[Unit]) -> Result<(), LoadError> {
+    let path = inside(dir, &unit_path(lang, doc))?;
+    let io = |source| LoadError::Write {
+        path: path.clone(),
+        source,
+    };
+    if units.is_empty() {
+        return match std::fs::remove_file(&path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(io(e)),
+            _ => Ok(()),
+        };
+    }
+    let text = serde_saphyr::to_string(&units).map_err(|e| LoadError::Parse {
+        path: path.clone(),
+        message: e.to_string(),
+    })?;
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(io)?;
+    }
+    std::fs::write(&path, text).map_err(io)
+}
+
+/// Fill every language but English from the units: the spec's texts in place, the Markdown rebuilt block by block.
+fn resolve(dir: &Path, spec: &mut Spec) -> Result<(BTreeMap<String, MdSource>, Vec<Finding>), LoadError> {
+    let name = english_md(spec)?.to_owned();
+    let en_path = inside(dir, &name)?;
+    let en_md = read_text(&en_path)?;
+    let blocks = i18n::md_blocks(&en_md);
+    let doc = md_doc(&name);
+    let spec_src = i18n::spec_sources(spec, SOURCE_LANG);
+    let mut sources = BTreeMap::from([(SOURCE_LANG.to_owned(), split(&en_path, &en_md)?)]);
+    let mut found = Vec::new();
+    let langs: Vec<Language> = spec
+        .languages
+        .iter()
+        .filter(|l| l.code != SOURCE_LANG)
+        .cloned()
+        .collect();
+    for l in &langs {
+        let file = read_units(dir, &l.code, i18n::SPEC_DOC)?;
+        let (texts, f) = i18n::translate(&spec_src, &file, l.status, &l.code);
+        i18n::fill_spec(spec, &l.code, &texts);
+        found.extend(f);
+        let file = read_units(dir, &l.code, &doc)?;
+        let (texts, f) = i18n::translate(&blocks, &file, l.status, &l.code);
+        found.extend(f);
+        let md = i18n::md_rebuild(&blocks, &texts);
+        sources.insert(l.code.clone(), split(&dir.join(&file.path), &md)?);
+    }
+    Ok((sources, found))
 }
 
 /// Read `<id>.fragment.json` and `<id>.fragment.html`, check the source and font hashes, read the tokens CSS.
@@ -180,10 +380,24 @@ pub fn load_fragment(dir: &Path, id: &str) -> Result<Fragment, LoadError> {
 ///
 /// A [`LoadError`] for a path that leaves the folder or a file that cannot be read.
 pub fn source_texts(dir: &Path, spec: &Spec) -> Result<Vec<(String, String)>, LoadError> {
-    spec.sources
+    let mut out: Vec<(String, String)> = spec
+        .sources
         .values()
         .map(|name| Ok((name.clone(), read_text(&inside(dir, name)?)?)))
-        .collect()
+        .collect::<Result<_, LoadError>>()?;
+    if spec.schema == SCHEMA_I18N {
+        // the unit files as written, so a line number points into the file to fix
+        let docs = [i18n::SPEC_DOC.to_owned(), md_doc(english_md(spec)?)];
+        for l in spec.languages.iter().filter(|l| l.code != SOURCE_LANG) {
+            for doc in &docs {
+                let rel = unit_path(&l.code, doc);
+                if let Some(text) = read_page(&inside(dir, &rel)?)? {
+                    out.push((rel, text));
+                }
+            }
+        }
+    }
+    Ok(out)
 }
 
 /// The committed page at `path` (bounded read), or `None` when there is no such file.
