@@ -179,7 +179,15 @@ fn todo(dir: &Path, lang: &str, json: bool) -> Result<ExitCode> {
     }
     let mut out = std::io::stdout();
     if json {
-        let _ = writeln!(out, "{}", serde_json::to_string_pretty(&all)?);
+        let mut entries = Vec::with_capacity(all.len());
+        for t in &all {
+            let mut v = serde_json::to_value(t)?;
+            if let Some(map) = v.as_object_mut() {
+                map.insert("schema_version".to_owned(), crate::JSON_SCHEMA_VERSION.into());
+            }
+            entries.push(v);
+        }
+        let _ = writeln!(out, "{}", serde_json::to_string_pretty(&entries)?);
     } else {
         for t in &all {
             let first = t.en.lines().next().unwrap_or_default();

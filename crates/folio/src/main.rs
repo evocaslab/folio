@@ -44,9 +44,18 @@ enum Command {
         #[command(subcommand)]
         command: i18n_cmd::I18nCommand,
     },
+    /// Print a plain-text page for AI agents: commands, flags, exit codes, JSON shapes.
+    AgentHelp,
 }
 
 mod i18n_cmd;
+
+/// Version of every JSON object folio prints (`check --format json` lines, `i18n todo --json` entries); bumped on a
+/// breaking change of their shape.
+pub const JSON_SCHEMA_VERSION: u32 = 1;
+
+/// The `folio agent-help` page.
+const AGENT_HELP: &str = include_str!("agent_help.txt");
 
 /// Output format of `folio check`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
@@ -77,6 +86,10 @@ fn run(cli: &Cli) -> Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
         Command::I18n { command } => i18n_cmd::run(command),
+        Command::AgentHelp => {
+            let _ = write!(std::io::stdout(), "{AGENT_HELP}");
+            Ok(ExitCode::SUCCESS)
+        }
     }
 }
 
@@ -137,7 +150,12 @@ fn check(dir: &std::path::Path, format: Format) -> ExitCode {
             Format::Text => f.to_string(),
             // the json! value cannot fail to print, unlike to_string of a Serialize type
             Format::Json => {
-                let mut v = serde_json::json!({"code": f.code, "path": f.path, "message": f.message});
+                let mut v = serde_json::json!({
+                    "schema_version": JSON_SCHEMA_VERSION,
+                    "code": f.code,
+                    "path": f.path,
+                    "message": f.message,
+                });
                 if f.warning {
                     v["warning"] = serde_json::Value::Bool(true);
                 }

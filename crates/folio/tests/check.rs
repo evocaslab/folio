@@ -1,5 +1,6 @@
 //! Slice 5 acceptance tests: `folio check` on the committed fixtures finds nothing, and each rule has a fixture
-//! variant that fails it and one that passes; `--format json` prints one `{code, path, message}` object per line.
+//! variant that fails it and one that passes; `--format json` prints one `{code, path, message, schema_version}`
+//! object per line; `agent-help` names the commands and the JSON contract.
 
 #![allow(clippy::unwrap_used, reason = "test code: a panic is the failure report")]
 
@@ -47,7 +48,8 @@ fn run(dir: &Path, json: bool) -> Output {
     cmd.arg(dir).output().unwrap()
 }
 
-/// The findings as JSON objects; asserts every line is one `{code, path, message}` object and the exit code fits.
+/// The findings as JSON objects; asserts every line is one `{code, path, message, schema_version}` object and the
+/// exit code fits.
 fn findings(dir: &Path) -> Vec<Value> {
     let out = run(dir, true);
     let lines: Vec<Value> = String::from_utf8(out.stdout)
@@ -56,9 +58,16 @@ fn findings(dir: &Path) -> Vec<Value> {
         .map(|l| serde_json::from_str(l).unwrap())
         .collect();
     for f in &lines {
-        let keys: Vec<&str> = f.as_object().unwrap().keys().map(String::as_str).collect();
-        assert_eq!(keys, ["code", "message", "path"], "{f}");
-        assert!(f.as_object().unwrap().values().all(Value::is_string), "{f}");
+        let obj = f.as_object().unwrap();
+        let keys: Vec<&str> = obj.keys().map(String::as_str).collect();
+        assert_eq!(keys, ["code", "message", "path", "schema_version"], "{f}");
+        assert_eq!(f["schema_version"], 1, "{f}");
+        assert!(
+            obj.iter()
+                .filter(|(k, _)| *k != "schema_version")
+                .all(|(_, v)| v.is_string()),
+            "{f}"
+        );
     }
     assert_eq!(
         out.status.success(),
@@ -311,4 +320,26 @@ fn text_format_prints_code_path_and_message() {
         String::from_utf8(out.stdout).unwrap(),
         "output-stale overview.html: differs from what its sources build (run `folio build`)\n"
     );
+}
+
+#[test]
+fn agent_help_names_every_command_and_the_json_contract() {
+    let out = Command::new(env!("CARGO_BIN_EXE_folio"))
+        .arg("agent-help")
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let page = String::from_utf8(out.stdout).unwrap();
+    assert!(page.lines().count() < 150, "agent-help is over 150 lines");
+    for word in [
+        "folio build",
+        "folio check",
+        "folio schema",
+        "folio i18n todo",
+        "folio i18n set",
+        "EXIT CODES",
+        "schema_version",
+    ] {
+        assert!(page.contains(word), "agent-help does not name {word:?}");
+    }
 }
