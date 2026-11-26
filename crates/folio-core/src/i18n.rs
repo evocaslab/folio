@@ -11,7 +11,9 @@
 //! feature's from a `features` file under its id (`features.f.backlog.summary`). A
 //! Markdown block (text between blank lines, a fenced code block kept whole) is keyed by its section number:
 //! `s<N>.h` for the `## N. Title` line, `s<N>.b<k>` for the k-th block after it, `top.b<k>` before the first section
-//! ([`md_blocks`]). Section numbers are what the spec already names, so a reworded heading keeps its keys.
+//! ([`md_blocks`]). Section numbers are what the spec already names, so a reworded heading keeps its keys. Keys move
+//! with the number, so [`update`] matches whole sections by hash first: an inserted or renumbered section moves the
+//! units of the sections after it instead of dropping them (no `{#id}` anchors needed in the source).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -397,12 +399,109 @@ pub fn translate(
     (out, found)
 }
 
-/// Units for `sources` from an older set: each kept unit follows its English text. A unit whose key is gone or whose
-/// hash no longer matches its key's text moves to the text with its old hash in the same section (same key prefix),
-/// so a translation follows its paragraph when blocks are inserted; what still names no text is dropped. Returned in
+/// The key prefix of a unit id: its section (`s2` of `s2.b1`).
+fn section_of(id: &str) -> &str {
+    id.rsplit_once('.').map_or("", |(s, _)| s)
+}
+
+/// Is `id` a section heading's key (`s2.h`)?
+fn is_heading(id: &str) -> bool {
+    id.rsplit_once('.').is_some_and(|(_, k)| k == "h")
+}
+
+/// `text` with the number of its leading `## N.` replaced by `num`; `None` when it has no such number.
+fn renumbered(text: &str, num: &str) -> Option<String> {
+    let rest = text.strip_prefix("## ")?;
+    let digits = rest.chars().take_while(char::is_ascii_digit).count();
+    let after = rest.get(digits..)?;
+    (digits > 0 && after.starts_with('.')).then(|| format!("## {num}{after}"))
+}
+
+/// Does source `s` hold the English that unit `u` of old section `old` translated? A heading also matches when only
+/// its section number changed.
+fn holds(s: &Source, u: &Unit, old: &str) -> bool {
+    if src_hash(&s.text) == u.src {
+        return true;
+    }
+    let num = old.strip_prefix('s').unwrap_or_default();
+    is_heading(&u.id) && is_heading(&s.id) && renumbered(&s.text, num).is_some_and(|t| src_hash(&t) == u.src)
+}
+
+/// Where each old section of `units` went: the new section holding most of its English (see [`holds`]), each new
+/// section taken once, an unmoved section winning a tie. A section that matches nothing is left out.
+fn section_moves(sources: &[Source], units: &[Unit]) -> BTreeMap<String, String> {
+    let mut olds: Vec<&str> = Vec::new();
+    for u in units {
+        if !olds.contains(&section_of(&u.id)) {
+            olds.push(section_of(&u.id));
+        }
+    }
+    let mut news: Vec<&str> = Vec::new();
+    for s in sources {
+        if !news.contains(&section_of(&s.id)) {
+            news.push(section_of(&s.id));
+        }
+    }
+    let mut pairs: Vec<(usize, bool, &str, &str)> = Vec::new();
+    for old in &olds {
+        for new in &news {
+            let score = units
+                .iter()
+                .filter(|u| section_of(&u.id) == *old)
+                .filter(|u| sources.iter().any(|s| section_of(&s.id) == *new && holds(s, u, old)))
+                .count();
+            if score > 0 {
+                pairs.push((score, old == new, old, new));
+            }
+        }
+    }
+    // highest score first, then the unmoved pair; the sort is stable, so English order breaks the rest
+    pairs.sort_by(|a, b| b.0.cmp(&a.0).then(b.1.cmp(&a.1)));
+    let mut moves = BTreeMap::new();
+    let mut taken = BTreeSet::new();
+    for (_, _, old, new) in pairs {
+        if !moves.contains_key(old) && taken.insert(new) {
+            moves.insert(old.to_owned(), new.to_owned());
+        }
+    }
+    moves
+}
+
+/// `units` with each key moved to its section's new place ([`section_moves`]). A heading whose number alone changed
+/// takes the new number in its translation and the hash of its new English, so it stays current.
+fn follow_sections(sources: &[Source], units: &[Unit]) -> Vec<Unit> {
+    let moves = section_moves(sources, units);
+    units
+        .iter()
+        .map(|u| {
+            let old = section_of(&u.id);
+            let Some(new) = moves.get(old) else {
+                return u.clone();
+            };
+            let id = format!("{new}{}", u.id.get(old.len()..).unwrap_or_default());
+            let mut unit = Unit { id, ..u.clone() };
+            let heading = sources.iter().find(|s| s.id == unit.id && is_heading(&s.id));
+            if let Some(s) = heading.filter(|s| src_hash(&s.text) != u.src && holds(s, u, old)) {
+                let num = new.strip_prefix('s').unwrap_or_default();
+                if let Some(text) = renumbered(&u.text, num) {
+                    unit.text = text;
+                    unit.src = src_hash(&s.text);
+                }
+            }
+            unit
+        })
+        .collect()
+}
+
+/// Units for `sources` from an older set: each kept unit follows its English text. First each section's units follow
+/// the section to where most of its English now is, so inserting or renumbering a section keeps the units of the
+/// others (a heading whose number alone changed is renumbered in its translation too). Then a unit whose key is gone
+/// or whose hash no longer matches its key's text moves to the text with its old hash in the same section, so a
+/// translation follows its paragraph when blocks are inserted; what still names no text is dropped. Returned in
 /// English order, with the number of dropped units.
 #[must_use]
 pub fn update(sources: &[Source], units: &[Unit]) -> (Vec<Unit>, usize) {
+    let units = &follow_sections(sources, units)[..];
     let current = |u: &Unit| sources.iter().any(|s| s.id == u.id && src_hash(&s.text) == u.src);
     let mut placed: BTreeMap<String, Unit> = BTreeMap::new();
     for u in units.iter().filter(|u| current(u)) {
@@ -590,6 +689,38 @@ mod tests {
         let (out, dropped) = update(&sources, &units);
         assert_eq!(out, [unit("s1.b2", "Old.", "Старий.")]);
         assert_eq!(dropped, 1);
+    }
+
+    #[test]
+    fn update_follows_a_renumbered_section() {
+        // a new section 2 was inserted: the old 2 is now 3, its heading renumbered
+        let sources = [
+            src("s1.h", "## 1. One"),
+            src("s1.b1", "A."),
+            src("s2.h", "## 2. New"),
+            src("s2.b1", "Fresh."),
+            src("s3.h", "## 3. Two"),
+            src("s3.b1", "B."),
+        ];
+        let units = [
+            unit("s1.h", "## 1. One", "## 1. Один"),
+            unit("s1.b1", "A.", "А."),
+            unit("s2.h", "## 2. Two", "## 2. Два"),
+            unit("s2.b1", "B.", "Б."),
+        ];
+        let (out, dropped) = update(&sources, &units);
+        assert_eq!(
+            out,
+            [
+                unit("s1.h", "## 1. One", "## 1. Один"),
+                unit("s1.b1", "A.", "А."),
+                unit("s3.h", "## 3. Two", "## 3. Два"),
+                unit("s3.b1", "B.", "Б."),
+            ]
+        );
+        assert_eq!(dropped, 0);
+        let open: Vec<String> = todo("OVERVIEW", &sources, &out).into_iter().map(|t| t.id).collect();
+        assert_eq!(open, ["s2.h", "s2.b1"]);
     }
 
     #[test]

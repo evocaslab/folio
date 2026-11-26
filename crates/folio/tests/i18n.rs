@@ -153,6 +153,36 @@ fn update_keeps_units_with_their_paragraph_when_one_is_inserted() {
 }
 
 #[test]
+fn update_keeps_the_units_of_every_section_when_a_section_is_inserted() {
+    let dir = variant("insert-section", "OVERVIEW.md", "## 2. The name", "## 2. The name");
+    let md = dir.join("OVERVIEW.md");
+    let mut text = fs::read_to_string(&md).unwrap();
+    for n in (2..=9).rev() {
+        text = text.replacen(&format!("\n## {n}. "), &format!("\n## {}. ", n + 1), 1);
+    }
+    text = text.replacen(
+        "\n## 3. The name",
+        "\n## 2. Roadmap\n\nWhat comes next.\n\n## 3. The name",
+        1,
+    );
+    fs::write(&md, text).unwrap();
+    let d = dir.to_str().unwrap();
+    let out = folio(&["i18n", "update", d]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    for lang in ["uk", "ru"] {
+        let out = folio(&["i18n", "todo", d, "--lang", lang, "--json"]);
+        let todo: Vec<Value> = serde_json::from_slice(&out.stdout).unwrap();
+        let ids: Vec<&str> = todo.iter().map(|t| t["id"].as_str().unwrap()).collect();
+        assert_eq!(ids, ["s2.h", "s2.b1"], "{lang}: only the new section is todo");
+    }
+    let units = fs::read_to_string(dir.join("i18n/uk/OVERVIEW.yaml")).unwrap();
+    assert!(
+        units.contains("text: \"## 3. Назва\""),
+        "the moved heading is renumbered"
+    );
+}
+
+#[test]
 fn a_draft_language_only_warns_and_shows_english() {
     let dir = variant(
         "draft",
