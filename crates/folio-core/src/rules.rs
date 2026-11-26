@@ -1,0 +1,350 @@
+//! The page rules of `folio check`, on top of the spec contract ([`crate::validate`]): ids unique, in-page links
+//! resolve, no network reference outside a link, the size budget, and the repo's deny list.
+//!
+//! Pure: the caller reads the files and renders the page; these functions only look at strings. The HTML is scanned
+//! with [`start_tags`], which is enough for folio's own output; the text inside `<script>` and `<style>` is not markup
+//! and is skipped for ids and links (it is still searched for network references).
+//!
+//! fancy-regex 0.20: `Regex::new` fails on a bad pattern, and `is_match` returns a `Result` too (a run-time error such
+//! as the backtrack limit), so both become findings instead of a panic.
+
+use serde_json::Value;
+
+use crate::check::{CONTRACT, Finding};
+use crate::fragment::{Tag, start_tags};
+use crate::model::{DEFAULT_MAX_BYTES, Spec};
+
+/// Two elements of the page share an id.
+pub const ID_DUPLICATE: &str = "id-duplicate";
+/// An in-page link (`href="#x"`) names no id of the page.
+pub const LINK_UNRESOLVED: &str = "link-unresolved";
+/// `http://` or `https://` outside the `href` of a link: the page would fetch or show a network address.
+pub const NETWORK_REF: &str = "network-ref";
+/// The page is larger than its budget (`check.max_bytes`).
+pub const SIZE_BUDGET: &str = "size-budget";
+/// A source text matches a pattern of `check.deny_patterns`.
+pub const DENY_PATTERN: &str = "deny-pattern";
+/// The committed page differs from what its sources build.
+pub const OUTPUT_STALE: &str = "output-stale";
+
+/// The page folder could not be loaded or rendered (a missing or malformed file, a stale fragment).
+pub const LOAD: &str = "load";
+
+/// Every rule code `folio check` can print, in the order of the README table.
+pub const CODES: [&str; 8] = [
+    LOAD,
+    CONTRACT,
+    ID_DUPLICATE,
+    LINK_UNRESOLVED,
+    NETWORK_REF,
+    SIZE_BUDGET,
+    DENY_PATTERN,
+    OUTPUT_STALE,
+];
+
+/// The rules over a rendered page: ids, links, network references and size. `file` names the page in the findings.
+#[must_use]
+pub fn page_findings(file: &str, html: &str, spec: &Spec) -> Vec<Finding> {
+    let mut out = Vec::new();
+    let tags = markup_tags(html);
+    let mut ids = std::collections::BTreeMap::new();
+    for tag in &tags {
+        if let Some(id) = tag.attr("id")
+            && let Some(first) = ids.insert(id, tag.start)
+        {
+            ids.insert(id, first);
+            out.push(Finding::new(
+                ID_DUPLICATE,
+                at(file, html, tag.start),
+                format!("id {id:?} is used again (first at line {})", line(html, first)),
+            ));
+        }
+    }
+    for tag in &tags {
+        for (name, value) in &tag.attrs {
+            if name != "href" && name != "xlink:href" {
+                continue;
+            }
+            if let Some(target) = value.strip_prefix('#')
+                && !target.is_empty()
+                && !ids.contains_key(target)
+            {
+                out.push(Finding::new(
+                    LINK_UNRESOLVED,
+                    at(file, html, tag.start),
+                    format!("link to #{target}, which no element of the page has as its id"),
+                ));
+            }
+        }
+    }
+    network_refs(file, html, &tags, &mut out);
+    let max = spec.check.max_bytes.unwrap_or(DEFAULT_MAX_BYTES);
+    let size = u64::try_from(html.len()).unwrap_or(u64::MAX);
+    if size > max {
+        out.push(Finding::new(
+            SIZE_BUDGET,
+            file,
+            format!("page is {size} bytes, budget {max} (check.max_bytes)"),
+        ));
+    }
+    out
+}
+
+/// `http(s)://` anywhere but at the start of a link's `href` value or an `xmlns` value (a namespace name, not
+/// fetched).
+fn network_refs(file: &str, html: &str, tags: &[Tag], out: &mut Vec<Finding>) {
+    let lower = html.to_ascii_lowercase();
+    let mut from = 0;
+    while let Some(off) = lower.get(from..).and_then(|s| s.find("http")) {
+        let p = from + off;
+        from = p + 4;
+        let rest = lower.get(p..).unwrap_or_default();
+        if !(rest.starts_with("http://") || rest.starts_with("https://")) {
+            continue;
+        }
+        let allowed = tags.iter().any(|t| {
+            (t.start..t.end).contains(&p)
+                && t.attrs.iter().any(|(name, value)| {
+                    let link = name == "href" && t.name == "a";
+                    let ns = name == "xmlns" || name.starts_with("xmlns:");
+                    (link || ns)
+                        && html
+                            .get(p..)
+                            .is_some_and(|s| !value.is_empty() && s.starts_with(value.as_str()))
+                })
+        });
+        if !allowed {
+            let shown: String = html.get(p..).unwrap_or_default().chars().take(60).collect();
+            let shown = shown
+                .split(|c: char| c.is_whitespace() || c == '"' || c == '<')
+                .next()
+                .unwrap_or_default();
+            out.push(Finding::new(
+                NETWORK_REF,
+                at(file, html, p),
+                format!("network address {shown:?} outside a link href: the page must work offline"),
+            ));
+        }
+    }
+}
+
+/// Start tags that are markup: those inside `<script>` or `<style>` text are dropped.
+fn markup_tags(html: &str) -> Vec<Tag> {
+    let mut out = Vec::new();
+    let mut skip_until = 0;
+    for tag in start_tags(html) {
+        if tag.start < skip_until {
+            continue;
+        }
+        if tag.name == "script" || tag.name == "style" {
+            let close = format!("</{}", tag.name);
+            skip_until = html
+                .get(tag.end..)
+                .and_then(|s| s.to_ascii_lowercase().find(&close))
+                .map_or(html.len(), |e| tag.end + e);
+        }
+        out.push(tag);
+    }
+    out
+}
+
+/// The repo's deny list over the spec's texts (every string except the `check` settings) and the Markdown sources.
+/// `sources` are `(file name, text)`; their findings carry `file:line`, the spec's a dotted path.
+#[must_use]
+pub fn deny_findings(spec: &Spec, sources: &[(String, String)]) -> Vec<Finding> {
+    let mut out = Vec::new();
+    let mut patterns = Vec::new();
+    for (i, d) in spec.check.deny_patterns.iter().enumerate() {
+        match fancy_regex::Regex::new(&d.pattern) {
+            Ok(re) => patterns.push((re, d)),
+            Err(e) => out.push(Finding::new(
+                CONTRACT,
+                format!("check.deny_patterns[{i}]"),
+                format!("pattern {:?} does not compile: {e}", d.pattern),
+            )),
+        }
+    }
+    if patterns.is_empty() {
+        return out;
+    }
+    let mut texts = Vec::new();
+    if let Ok(Value::Object(mut map)) = serde_json::to_value(spec) {
+        map.remove("check");
+        for (k, v) in map {
+            strings(&v, &k, &mut texts);
+        }
+    }
+    for (path, text) in texts {
+        for line in text.lines() {
+            matches(&patterns, line, &path, &mut out);
+        }
+    }
+    for (file, text) in sources {
+        for (n, line) in text.lines().enumerate() {
+            matches(&patterns, line, &format!("{file}:{}", n + 1), &mut out);
+        }
+    }
+    out
+}
+
+fn matches(
+    patterns: &[(fancy_regex::Regex, &crate::model::DenyPattern)],
+    line: &str,
+    at: &str,
+    out: &mut Vec<Finding>,
+) {
+    for (re, d) in patterns {
+        match re.is_match(line) {
+            Ok(false) => {}
+            Ok(true) => out.push(Finding::new(
+                DENY_PATTERN,
+                at,
+                format!("matches {:?}: {}", d.pattern, d.why),
+            )),
+            Err(e) => out.push(Finding::new(
+                DENY_PATTERN,
+                at,
+                format!("pattern {:?} failed on this line: {e}", d.pattern),
+            )),
+        }
+    }
+}
+
+/// Every string in `v` with its dotted path.
+fn strings(v: &Value, path: &str, out: &mut Vec<(String, String)>) {
+    match v {
+        Value::String(s) => out.push((path.to_owned(), s.clone())),
+        Value::Array(items) => {
+            for (i, item) in items.iter().enumerate() {
+                strings(item, &format!("{path}[{i}]"), out);
+            }
+        }
+        Value::Object(map) => {
+            for (k, item) in map {
+                strings(item, &format!("{path}.{k}"), out);
+            }
+        }
+        Value::Null | Value::Bool(_) | Value::Number(_) => {}
+    }
+}
+
+/// `file:line` of byte offset `p`.
+fn at(file: &str, html: &str, p: usize) -> String {
+    format!("{file}:{}", line(html, p))
+}
+
+/// 1-based line of byte offset `p`.
+fn line(html: &str, p: usize) -> usize {
+    html.get(..p).map_or(0, |s| s.matches('\n').count()) + 1
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "test code: a panic is the failure report")]
+
+    use super::*;
+    use crate::model::{CheckConfig, DenyPattern};
+
+    fn spec(check: CheckConfig) -> Spec {
+        let yaml = serde_json::json!({
+            "schema": 1, "name": "T", "wordmark": {"lead": "T", "tail": "t"},
+            "languages": [{"code": "en", "label": "En", "name": "English"}],
+            "title": {"en": "Title with проект"}, "tagline": {"en": "Tag"},
+            "sources": {"en": "OVERVIEW.md"}, "theme": "tokens.css",
+            "ui": {"footer": {"en": "F"}, "command": "folio build", "version": {"en": "V"}},
+            "tabs": []
+        });
+        let mut s: Spec = serde_json::from_value(yaml).unwrap();
+        s.check = check;
+        s
+    }
+
+    fn codes(f: &[Finding]) -> Vec<&str> {
+        f.iter().map(|f| f.code).collect()
+    }
+
+    const GOOD: &str = "<!doctype html>\n<main id=\"main\"><a href=\"#main\">top</a>\n\
+        <a href=\"https://example.org/x\">site</a><svg xmlns=\"http://www.w3.org/2000/svg\"></svg>\n\
+        <script>if (a<b) { x.id = 'main'; }</script></main>";
+
+    #[test]
+    fn a_clean_page_has_no_findings() {
+        assert_eq!(page_findings("p.html", GOOD, &spec(CheckConfig::default())), vec![]);
+    }
+
+    #[test]
+    fn a_repeated_id_is_found_with_its_line() {
+        let html = "<p id=\"a\">x</p>\n<p id=\"a\">y</p>";
+        let f = page_findings("p.html", html, &spec(CheckConfig::default()));
+        assert_eq!(codes(&f), [ID_DUPLICATE]);
+        assert_eq!(f[0].path, "p.html:2");
+    }
+
+    #[test]
+    fn a_link_to_a_missing_id_is_found() {
+        let html = "<p id=\"a\"><a href=\"#a\">ok</a><a href=\"#b\">bad</a></p>";
+        let f = page_findings("p.html", html, &spec(CheckConfig::default()));
+        assert_eq!(codes(&f), [LINK_UNRESOLVED]);
+        assert!(f[0].message.contains("#b"));
+    }
+
+    #[test]
+    fn a_network_address_outside_a_link_href_is_found() {
+        for html in [
+            "<p>see https://example.org</p>",
+            "<img src=\"http://example.org/a.png\">",
+            "<a href=\"#x\" id=\"x\">https://example.org</a>",
+            "<style>body{background:url(https://example.org/a.png)}</style>",
+        ] {
+            let f = page_findings("p.html", html, &spec(CheckConfig::default()));
+            assert_eq!(codes(&f), [NETWORK_REF], "{html}");
+        }
+    }
+
+    #[test]
+    fn a_page_over_its_budget_is_found() {
+        let small = CheckConfig {
+            max_bytes: Some(10),
+            ..CheckConfig::default()
+        };
+        let f = page_findings("p.html", GOOD, &spec(small));
+        assert_eq!(codes(&f), [SIZE_BUDGET]);
+        let enough = CheckConfig {
+            max_bytes: Some(10_000),
+            ..CheckConfig::default()
+        };
+        assert_eq!(page_findings("p.html", GOOD, &spec(enough)), vec![]);
+    }
+
+    fn deny(pattern: &str) -> CheckConfig {
+        CheckConfig {
+            deny_patterns: vec![DenyPattern {
+                pattern: pattern.to_owned(),
+                why: "spelling: проєкт".to_owned(),
+            }],
+            max_bytes: None,
+        }
+    }
+
+    #[test]
+    fn a_denied_pattern_is_found_in_the_spec_and_the_sources() {
+        let src = vec![("OVERVIEW.md".to_owned(), "# T\n\nNo match.\nА проект тут.\n".to_owned())];
+        let f = deny_findings(&spec(deny("[Пп]роект(?!ув)")), &src);
+        let paths: Vec<&str> = f.iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(codes(&f), [DENY_PATTERN, DENY_PATTERN]);
+        assert_eq!(paths, ["title.en", "OVERVIEW.md:4"]);
+    }
+
+    #[test]
+    fn a_pattern_that_does_not_match_finds_nothing() {
+        let src = vec![("OVERVIEW.md".to_owned(), "проектувати\n".to_owned())];
+        assert_eq!(deny_findings(&spec(deny("[Пп]роект(?!ув)x")), &src), vec![]);
+    }
+
+    #[test]
+    fn a_bad_pattern_is_a_contract_finding() {
+        let f = deny_findings(&spec(deny("(")), &[]);
+        assert_eq!(codes(&f), [CONTRACT]);
+        assert_eq!(f[0].path, "check.deny_patterns[0]");
+    }
+}

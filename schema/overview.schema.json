@@ -4,6 +4,10 @@
   "description": "The whole `overview.yaml`.",
   "type": "object",
   "properties": {
+    "check": {
+      "description": "Settings of `folio check`. Optional: every key has a default.",
+      "$ref": "#/$defs/CheckConfig"
+    },
     "languages": {
       "description": "Content languages, in switch order; the first is the page default.",
       "type": "array",
@@ -293,6 +297,48 @@
       "additionalProperties": false,
       "required": [
         "heading"
+      ]
+    },
+    "CheckConfig": {
+      "description": "Settings of `folio check` (the `check:` key of `overview.yaml`).",
+      "type": "object",
+      "properties": {
+        "deny_patterns": {
+          "description": "Text patterns the repo forbids in its sources (spelling, terms, internal ids): each a regular expression\n(look-around allowed) with the reason shown in the finding.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DenyPattern"
+          }
+        },
+        "max_bytes": {
+          "description": "Largest allowed page in bytes; [`DEFAULT_MAX_BYTES`] when absent.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "DenyPattern": {
+      "description": "One forbidden text pattern.",
+      "type": "object",
+      "properties": {
+        "pattern": {
+          "description": "Regular expression, matched per line of each source (YAML comment lines are skipped).",
+          "type": "string"
+        },
+        "why": {
+          "description": "Why it is forbidden and what to write instead.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "pattern",
+        "why"
       ]
     },
     "Include": {
