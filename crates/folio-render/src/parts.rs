@@ -34,7 +34,8 @@ pub(crate) fn block(input: &Input, b: &Block, lang: Option<&str>) -> Result<Stri
             let l = in_split(lang, "intro")?;
             let src = source(input, l)?;
             Ok(format!(
-                r#"<div class="card lead"><h4>{}</h4>{}</div>"#,
+                // h3: the lead card sits right under the panel's h2 (axe heading-order).
+                r#"<div class="card lead"><h3>{}</h3>{}</div>"#,
                 one(heading, l),
                 to_html(&src.intro)
             ))

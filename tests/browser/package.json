@@ -1,0 +1,13 @@
+{
+  "name": "folio-browser-tests",
+  "private": true,
+  "description": "Browser tests of the pages folio renders: reflow at 320 px, axe, keyboard tabs, print. Node is needed only here, never to build.",
+  "packageManager": "pnpm@12.15.0",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.64.1"
+  }
+}

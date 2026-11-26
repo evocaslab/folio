@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Browser tests (slice 6): a CI job opens every fixture page in Chromium (Playwright) and checks reflow at 320 px per
+  language, theme and tab, axe with zero violations, the tabs keyboard pattern, print shows every panel, and no console
+  errors. Fixes from axe: the wordmark is now the page's `h1`, and the lead card heading is an `h3` (was `h4` under
+  the panel's `h2`); the composite fixture's colour swatches got readable text.
+
 - `folio check <dir> [--format json]` (slice 5): the spec contract plus the page rules (ids unique, in-page links
   resolve, no `http(s)://` outside a link href, size budget, the repo's `check.deny_patterns`, committed page
   current); exit 1 on any finding. JSON Lines output, one `{code, path, message}` per finding, for dossier. New
