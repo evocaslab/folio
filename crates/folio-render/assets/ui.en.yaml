@@ -5,3 +5,17 @@ lang: Language
 theme: Theme
 print: Print
 contents: Contents
+why: Why
+alternatives: Options considered
+supersedes: Replaces
+evidence: Evidence
+default: Default while unanswered
+answer: Answer
+blocks: Blocks
+status-proposed: Proposed
+status-accepted: Accepted
+status-superseded: Superseded
+status-rejected: Rejected
+status-open: Open
+status-answered: Answered
+status-dropped: Dropped

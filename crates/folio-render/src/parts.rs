@@ -58,6 +58,8 @@ pub(crate) fn block(input: &Input, b: &Block, lang: Option<&str>) -> Result<Stri
             Ok(out)
         }
         Block::Include(inc) => crate::fragments::include(input, inc),
+        Block::Decisions(items) => crate::items::decisions(input, items),
+        Block::Questions(items) => crate::items::questions(input, items),
     }
 }
 

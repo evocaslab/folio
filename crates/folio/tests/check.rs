@@ -175,6 +175,127 @@ fn deny_pattern_fails_on_a_match_and_passes_without_one() {
     assert_eq!(codes(&good), Vec::<String>::new());
 }
 
+/// Asserts `dir` has a finding of `code`, and that every finding is one of `code` plus `also`.
+fn only(dir: &Path, code: &str, also: &[&str]) -> Vec<Value> {
+    let found = findings(dir);
+    assert!(found.iter().any(|f| f["code"] == code), "{found:?}");
+    assert!(
+        found
+            .iter()
+            .all(|f| f["code"] == code || also.iter().any(|a| f["code"] == *a)),
+        "{found:?}"
+    );
+    found
+}
+
+/// A variant whose only finding is the stale page (its sources changed, so it was not rebuilt): no item rule fires.
+fn passes_items(name: &str, file: &str, from: &str, to: &str) {
+    assert_eq!(codes(&variant(name, file, from, to)), ["output-stale"], "{name}");
+}
+
+#[test]
+fn item_id_form_fails_on_a_bad_id_and_passes_on_a_good_one() {
+    let bad = variant("iid-bad", "overview.yaml", "id: Q-2", "id: Q-02");
+    let found = only(&bad, "item-id-form", &["output-stale"]);
+    assert!(
+        found[0]["path"].as_str().unwrap().contains("questions[1] (id Q-02)"),
+        "{found:?}"
+    );
+    let wrong_kind = variant("iid-kind", "overview.yaml", "id: Q-2", "id: D-4");
+    only(&wrong_kind, "item-id-form", &["output-stale"]);
+    passes_items("iid-good", "overview.yaml", "id: Q-2", "id: Q-3");
+}
+
+#[test]
+fn item_id_duplicate_fails_on_a_repeated_id() {
+    let bad = variant("idup-bad", "overview.yaml", "id: Q-2", "id: Q-1");
+    // the page then holds id="Q-1" twice, which the page rule finds too
+    only(&bad, "item-id-duplicate", &["id-duplicate", "output-stale"]);
+}
+
+#[test]
+fn item_ref_unresolved_fails_on_a_missing_item_and_passes_on_a_real_one() {
+    let sup = variant("iref-sup", "overview.yaml", "supersedes: D-2", "supersedes: D-9");
+    let found = only(&sup, "item-ref-unresolved", &["link-unresolved", "output-stale"]);
+    let paths: Vec<&str> = found
+        .iter()
+        .filter(|f| f["code"] == "item-ref-unresolved")
+        .map(|f| f["path"].as_str().unwrap())
+        .collect();
+    // D-9 names nothing, and D-2 is superseded but no decision names it any more
+    assert_eq!(paths.len(), 2, "{found:?}");
+    assert!(paths[0].ends_with("(id D-1).supersedes"), "{paths:?}");
+    assert!(paths[1].ends_with("(id D-2)"), "{paths:?}");
+    let blocks = variant("iref-blocks", "overview.yaml", "blocks: [D-3]", "blocks: [Q-1]");
+    only(&blocks, "item-ref-unresolved", &["output-stale"]);
+    passes_items("iref-good", "overview.yaml", "blocks: [D-3]", "blocks: [D-1]");
+}
+
+#[test]
+fn question_answer_fails_on_a_missing_or_extra_answer() {
+    let extra = variant("qa-extra", "overview.yaml", "status: answered", "status: open");
+    let found = only(&extra, "question-answer", &["output-stale"]);
+    assert!(
+        found[0]["path"].as_str().unwrap().ends_with("(id Q-2).answer"),
+        "{found:?}"
+    );
+    let missing = variant(
+        "qa-missing",
+        "overview.yaml",
+        "            answer: {en: No; see D-1., uk: Ні; див. D-1.}\n",
+        "",
+    );
+    only(&missing, "question-answer", &["output-stale"]);
+    passes_items("qa-good", "overview.yaml", "status: open", "status: dropped");
+}
+
+#[test]
+fn text_ref_unresolved_fails_in_markdown_and_item_texts_and_passes_on_a_real_item() {
+    let md = variant("tref-md", "OVERVIEW.md", "inlines them: D-1.", "inlines them: D-7.");
+    let found = only(&md, "text-ref-unresolved", &["output-stale"]);
+    assert_eq!(found[0]["path"], "OVERVIEW.md:9");
+    let item = variant("tref-item", "overview.yaml", "uk: Чекає на Q-1.", "uk: Чекає на Q-5.");
+    let found = only(&item, "text-ref-unresolved", &["output-stale"]);
+    assert!(
+        found[0]["path"].as_str().unwrap().ends_with("(id D-3).text.uk"),
+        "{found:?}"
+    );
+    passes_items("tref-good", "OVERVIEW.md", "inlines them: D-1.", "inlines them: D-3.");
+}
+
+#[test]
+fn contract_fails_on_a_bad_decision_date_or_an_item_block_in_a_split() {
+    let date = variant("date-bad", "overview.yaml", "date: 2026-10-01", "date: 2026-13-01");
+    let found = findings(&date);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0]["code"], "contract");
+    assert!(
+        found[0]["path"].as_str().unwrap().ends_with("(id D-2).date"),
+        "{found:?}"
+    );
+    let split = variant(
+        "items-split",
+        "overview.yaml",
+        "          - section: {n: 1, level: 3}\n",
+        "          - section: {n: 1, level: 3}\n          - questions: []\n",
+    );
+    assert_eq!(codes(&split), ["contract"]);
+}
+
+#[test]
+fn item_links_point_at_the_cards() {
+    let html = fs::read_to_string(fixtures().join("composite/overview.html")).unwrap();
+    for id in ["D-1", "D-2", "D-3", "Q-1", "Q-2"] {
+        assert!(
+            html.contains(&format!(r#"<article class="card item" id="{id}">"#)),
+            "{id}"
+        );
+    }
+    // a reference in an item text becomes a link; in the Markdown it stays text
+    assert!(html.contains(r##"Waits on <a href="#Q-1">Q-1</a>."##));
+    assert!(html.contains(r#"<b><span data-l="en" lang="en">Replaces</span>"#));
+}
+
 #[test]
 fn output_stale_fails_on_an_edited_page() {
     let dir = variant("stale", "overview.html", "</body>", "<!-- edited --></body>");
