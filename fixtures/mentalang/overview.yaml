@@ -52,6 +52,8 @@ tabs:
           chips:
           - "Name availability: unknown"
           - "Brand kit: draft"
+    - features:
+        from: docs/features.json
 - id: brand
   icon: palette
   label: Brand

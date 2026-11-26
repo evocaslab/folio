@@ -2,7 +2,7 @@
 
 use std::fmt::Write as _;
 
-use folio_core::{Block, Card, Input, MdSource};
+use folio_core::{Block, Card, Feature, Input, MdSource};
 
 use crate::RenderError;
 use crate::html::{esc, one, spans, split};
@@ -63,7 +63,35 @@ pub(crate) fn block(input: &Input, b: &Block, lang: Option<&str>) -> Result<Stri
         Block::Include(inc) => crate::fragments::include(input, inc),
         Block::Decisions(items) => crate::items::decisions(input, items),
         Block::Questions(items) => crate::items::questions(input, items),
+        Block::Features(feat) => features(input, &feat.items, in_split(lang, "features")?),
     }
+}
+
+/// The `features` block in `lang`: one card per feature, as a list item with no heading (the page outline stays the
+/// document's), its name, a status chip and the summary.
+fn features(input: &Input, items: &[Feature], lang: &str) -> Result<String, RenderError> {
+    let ui = Interface::builtin()?;
+    let langs: Vec<_> = input
+        .spec
+        .languages
+        .iter()
+        .filter(|l| l.code == lang)
+        .cloned()
+        .collect();
+    let mut out = String::from(r#"<ul class="cards features">"#);
+    for item in items {
+        let status = ui.text(&format!("feature-{}", item.status.name()), None, &langs);
+        let _ = write!(
+            out,
+            r#"<li class="card"><p class="feature"><b>{}</b> <span class="chip st-{}">{}</span></p><p>{}</p></li>"#,
+            one(&item.name, lang),
+            item.status.name(),
+            one(&status, lang),
+            one(&item.summary, lang),
+        );
+    }
+    out.push_str("</ul>");
+    Ok(out)
 }
 
 fn section(input: &Input, lang: Option<&str>, n: u32, level: u8) -> Result<String, RenderError> {

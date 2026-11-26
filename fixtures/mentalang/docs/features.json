@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "features": [
+    {
+      "id": "f.daily-practice",
+      "name": "Daily practice",
+      "summary": "Short sessions of 5 to 15 minutes on a phone that build recall and understanding.",
+      "status": "built",
+      "checked": "2026-11-25",
+      "realised_by": ["ctx.practice"]
+    },
+    {
+      "id": "f.interface-languages",
+      "name": "Interface in three languages",
+      "summary": "Ukrainian and Russian as equals, plus English.",
+      "status": "partial",
+      "checked": "2026-11-25",
+      "realised_by": ["ctx.web"]
+    },
+    {
+      "id": "f.progress",
+      "name": "Honest progress",
+      "summary": "What the learner can recall and understand now, not streaks for their own sake.",
+      "status": "planned",
+      "checked": "2026-11-25",
+      "realised_by": ["ctx.practice"]
+    }
+  ]
+}
