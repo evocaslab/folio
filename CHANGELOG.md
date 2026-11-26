@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Fragments (slice 4): an `include: {id, sections?}` block embeds a `<id>.fragment.html` natively (no iframe) after
+  checking its `<id>.fragment.json` manifest (`folio_fragment: 1`): a source or font whose sha256 changed fails the
+  build as a stale fragment, a `<script>` (or iframe, object, embed, base, meta, link, `on*` attribute) or an id
+  without the `<id>-` prefix fails, links must resolve. A tab gets one table of contents over its includes; tokens
+  CSS and each font file (by hash) are inlined once per page. New `fixtures/composite` covers it.
+
 - Markdown and interface text (slice 3): table body cells carry their column head as `data-label`; the chrome's
   interface labels come from embedded `ui.{en,uk,ru}.yaml` maps (a test fails on a key missing in any of them), and
   `ui.skip`, `ui.tabs`, `ui.lang`, `ui.theme`, `ui.print` in `overview.yaml` became optional overrides; insta

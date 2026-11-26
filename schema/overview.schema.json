@@ -232,6 +232,19 @@
           "required": [
             "cards"
           ]
+        },
+        {
+          "description": "A fragment (`<id>.fragment.html` with `<id>.fragment.json` beside the spec), with one table of contents.\nNot inside a split: the fragment carries every language itself.",
+          "type": "object",
+          "properties": {
+            "include": {
+              "$ref": "#/$defs/Include"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "include"
+          ]
         }
       ]
     },
@@ -280,6 +293,30 @@
       "additionalProperties": false,
       "required": [
         "heading"
+      ]
+    },
+    "Include": {
+      "description": "The `include` block: which fragment, and optionally which of its sections.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Fragment id: the files are `<id>.fragment.html` and `<id>.fragment.json`; every id inside starts with `<id>-`.",
+          "type": "string"
+        },
+        "sections": {
+          "description": "Section ids to include, in this order; all sections in manifest order when absent.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id"
       ]
     },
     "Language": {

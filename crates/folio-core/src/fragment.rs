@@ -1,0 +1,514 @@
+//! Fragments: a pre-rendered HTML part (`<id>.fragment.html`) with its manifest (`<id>.fragment.json`,
+//! `folio_fragment: 1`), included into a tab with the `include` block.
+//!
+//! The format is folio's; brandforge emits it. folio never rewrites a fragment's markup: it checks that the HTML has no
+//! script, that every id carries the `<id>-` prefix, that in-fragment links resolve and that the listed sections exist,
+//! and it picks whole `<section id=…>` elements when an include names `sections`.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde::{Deserialize, Serialize};
+
+use crate::model::Text;
+
+/// The manifest version this folio reads.
+pub const FRAGMENT_VERSION: u32 = 1;
+
+/// The tool that wrote a fragment.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Generator {
+    /// Tool name, such as `brandforge`.
+    pub name: String,
+    /// Tool version.
+    pub version: String,
+}
+
+/// One section of a fragment: a `<section id=…>` element in its HTML.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FragmentSection {
+    /// Element id, with the fragment prefix (`brand-colours`).
+    pub id: String,
+    /// Title per language, for the table of contents.
+    pub title: Text,
+    /// Heading level of the section's own heading.
+    pub level: u8,
+}
+
+/// A font file the fragment uses; folio inlines each file once per page, by hash.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FontRef {
+    /// CSS `font-family`.
+    pub family: String,
+    /// CSS `font-weight`.
+    pub weight: u16,
+    /// CSS `font-style`; `normal` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<String>,
+    /// The `.woff2` file, relative to the page folder.
+    pub file: String,
+    /// Lower-case hex SHA-256 of the file.
+    pub sha256: String,
+}
+
+/// A file the fragment was built from, with its hash at build time.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SourceRef {
+    /// Path relative to the page folder.
+    pub path: String,
+    /// Lower-case hex SHA-256 of the file when the fragment was built.
+    pub sha256: String,
+}
+
+/// `<id>.fragment.json`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Manifest {
+    /// Manifest version; must be [`FRAGMENT_VERSION`].
+    pub folio_fragment: u32,
+    /// Fragment id: the file stem and the prefix of every id in the HTML.
+    pub id: String,
+    /// The tool that wrote it.
+    pub generator: Generator,
+    /// Content languages; must equal the page's.
+    pub languages: Vec<String>,
+    /// Title per language.
+    pub title: Text,
+    /// Attribute that marks per-language content (`data-lang`).
+    pub lang_attr: String,
+    /// Attribute that carries the theme (`data-theme`).
+    pub theme_attr: String,
+    /// Level of the fragment's top headings (3 to 6: the tab panel holds the `h2`).
+    pub heading_base: u8,
+    /// Sections in order.
+    pub sections: Vec<FragmentSection>,
+    /// Optional CSS file with the fragment's tokens, relative to the page folder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "tokens_css")]
+    pub style_file: Option<String>,
+    /// Fonts by hash.
+    #[serde(default)]
+    pub fonts: Vec<FontRef>,
+    /// Source files with their hashes.
+    #[serde(default)]
+    pub sources: Vec<SourceRef>,
+}
+
+/// A loaded fragment: manifest, HTML, tokens CSS and font bytes (already checked against their hashes).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fragment {
+    /// The manifest.
+    pub manifest: Manifest,
+    /// The HTML.
+    pub html: String,
+    /// The tokens CSS, empty when the manifest names none.
+    pub style_css: String,
+    /// Font bytes by `sha256`.
+    pub fonts: BTreeMap<String, Vec<u8>>,
+}
+
+/// One start tag of an HTML text: its lower-case name, its attributes and its byte range.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Tag {
+    /// Lower-case tag name.
+    pub name: String,
+    /// Attributes in order, names lower-case, values as written (entities not decoded).
+    pub attrs: Vec<(String, String)>,
+    /// Byte offset of the `<`.
+    pub start: usize,
+    /// Byte offset just after the `>`.
+    pub end: usize,
+}
+
+impl Tag {
+    /// The value of attribute `name`.
+    #[must_use]
+    pub fn attr(&self, name: &str) -> Option<&str> {
+        self.attrs.iter().find(|(n, _)| n == name).map(|(_, v)| v.as_str())
+    }
+}
+
+/// Every start tag in `html`, in order. Comments, doctypes and end tags are skipped; good enough for generated
+/// fragments, not a general HTML parser.
+#[must_use]
+pub fn start_tags(html: &str) -> Vec<Tag> {
+    let bytes = html.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while let Some(off) = html.get(i..).and_then(|s| s.find('<')) {
+        let start = i + off;
+        let rest = html.get(start..).unwrap_or_default();
+        if rest.starts_with("<!--") {
+            i = rest.find("-->").map_or(html.len(), |e| start + e + 3);
+            continue;
+        }
+        let Some(&next) = bytes.get(start + 1) else { break };
+        if !next.is_ascii_alphabetic() {
+            i = start + 1;
+            continue;
+        }
+        let (tag, end) = parse_tag(html, start);
+        out.push(tag);
+        i = end;
+    }
+    out
+}
+
+/// Parse the start tag at `start` (which is a `<` followed by a letter).
+fn parse_tag(html: &str, start: usize) -> (Tag, usize) {
+    let bytes = html.as_bytes();
+    let at = |k: usize| bytes.get(k).copied();
+    let mut k = start + 1;
+    while at(k).is_some_and(|c| c.is_ascii_alphanumeric() || c == b'-') {
+        k += 1;
+    }
+    let name = html.get(start + 1..k).unwrap_or_default().to_ascii_lowercase();
+    let mut attrs = Vec::new();
+    loop {
+        while at(k).is_some_and(|c| c.is_ascii_whitespace() || c == b'/') {
+            k += 1;
+        }
+        match at(k) {
+            None => break,
+            Some(b'>') => {
+                k += 1;
+                break;
+            }
+            Some(_) => {}
+        }
+        let n0 = k;
+        while at(k).is_some_and(|c| !c.is_ascii_whitespace() && !matches!(c, b'=' | b'>' | b'/')) {
+            k += 1;
+        }
+        let attr = html.get(n0..k).unwrap_or_default().to_ascii_lowercase();
+        if attr.is_empty() {
+            k += 1;
+            continue;
+        }
+        while at(k).is_some_and(|c| c.is_ascii_whitespace()) {
+            k += 1;
+        }
+        let mut value = String::new();
+        if at(k) == Some(b'=') {
+            k += 1;
+            while at(k).is_some_and(|c| c.is_ascii_whitespace()) {
+                k += 1;
+            }
+            if let Some(q @ (b'"' | b'\'')) = at(k) {
+                let v0 = k + 1;
+                let close = html
+                    .get(v0..)
+                    .and_then(|s| s.find(char::from(q)))
+                    .map_or(html.len(), |e| v0 + e);
+                html.get(v0..close).unwrap_or_default().clone_into(&mut value);
+                k = close + 1;
+            } else {
+                let v0 = k;
+                while at(k).is_some_and(|c| !c.is_ascii_whitespace() && c != b'>') {
+                    k += 1;
+                }
+                html.get(v0..k).unwrap_or_default().clone_into(&mut value);
+            }
+        }
+        attrs.push((attr, value));
+    }
+    let end = k.min(html.len());
+    (
+        Tag {
+            name,
+            attrs,
+            start,
+            end,
+        },
+        end,
+    )
+}
+
+/// Every problem with one fragment against the page languages, as messages (the caller adds the path).
+#[must_use]
+pub fn fragment_problems(include_id: &str, frag: &Fragment, page_langs: &[&str]) -> Vec<String> {
+    let mut out = Vec::new();
+    manifest_problems(include_id, &frag.manifest, page_langs, &mut out);
+    let tags = start_tags(&frag.html);
+    html_problems(&frag.manifest, &tags, &mut out);
+    section_problems(&frag.manifest, &tags, page_langs, &mut out);
+    font_problems(&frag.manifest, &mut out);
+    out
+}
+
+/// Version, id, attribute names, heading base and languages of the manifest.
+fn manifest_problems(include_id: &str, m: &Manifest, page_langs: &[&str], out: &mut Vec<String>) {
+    if m.folio_fragment != FRAGMENT_VERSION {
+        out.push(format!(
+            "manifest version {} is not supported, expected {FRAGMENT_VERSION}",
+            m.folio_fragment
+        ));
+    }
+    if m.id != include_id {
+        out.push(format!(
+            "manifest id {} does not match the file name {include_id}",
+            m.id
+        ));
+    }
+    let attr_ok = m
+        .lang_attr
+        .strip_prefix("data-")
+        .is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_lowercase() || b == b'-'));
+    if !attr_ok {
+        out.push(format!("lang_attr {:?} must be a data- attribute name", m.lang_attr));
+    }
+    if m.theme_attr != "data-theme" {
+        out.push(format!(
+            "theme_attr {:?} must be data-theme (the attribute the page sets on its root)",
+            m.theme_attr
+        ));
+    }
+    if !(3..=6).contains(&m.heading_base) {
+        out.push(format!("heading_base {} is outside 3..=6", m.heading_base));
+    }
+    let frag_langs: BTreeSet<&str> = m.languages.iter().map(String::as_str).collect();
+    let want: BTreeSet<&str> = page_langs.iter().copied().collect();
+    if frag_langs != want {
+        out.push(format!(
+            "languages {:?} differ from the page's {:?}",
+            frag_langs.iter().collect::<Vec<_>>(),
+            want.iter().collect::<Vec<_>>()
+        ));
+    }
+}
+
+/// Forbidden elements and attributes, id prefixes and uniqueness, and in-fragment links.
+fn html_problems(m: &Manifest, tags: &[Tag], out: &mut Vec<String>) {
+    let prefix = format!("{}-", m.id);
+    let mut ids = BTreeSet::new();
+    for tag in tags {
+        if matches!(
+            tag.name.as_str(),
+            "script" | "iframe" | "object" | "embed" | "base" | "meta" | "link"
+        ) {
+            out.push(format!("a <{}> element is not allowed in a fragment", tag.name));
+        }
+        if let Some((name, _)) = tag.attrs.iter().find(|(n, _)| n.starts_with("on")) {
+            out.push(format!(
+                "event handler attribute {name} on <{}> is not allowed",
+                tag.name
+            ));
+        }
+        if let Some(id) = tag.attr("id") {
+            if !id.starts_with(&prefix) {
+                out.push(format!("id {id:?} does not start with the prefix {prefix:?}"));
+            }
+            if !ids.insert(id.to_owned()) {
+                out.push(format!("id {id:?} is used twice"));
+            }
+        }
+    }
+    for tag in tags {
+        if let Some(target) = tag.attr("href").and_then(|h| h.strip_prefix('#'))
+            && !target.is_empty()
+            && !ids.contains(target)
+        {
+            out.push(format!("link #{target} points to no id in the fragment"));
+        }
+    }
+}
+
+/// Every listed section is prefixed, present as a `<section id>` and titled in every page language.
+fn section_problems(m: &Manifest, tags: &[Tag], page_langs: &[&str], out: &mut Vec<String>) {
+    let prefix = format!("{}-", m.id);
+    for s in &m.sections {
+        if !s.id.starts_with(&prefix) {
+            out.push(format!(
+                "section id {:?} does not start with the prefix {prefix:?}",
+                s.id
+            ));
+        }
+        if !tags
+            .iter()
+            .any(|t| t.name == "section" && t.attr("id") == Some(s.id.as_str()))
+        {
+            out.push(format!(
+                "section {} is listed but no <section id={0:?}> is in the HTML",
+                s.id
+            ));
+        }
+        for lang in page_langs {
+            if s.title.get(*lang).is_none_or(|t| t.trim().is_empty()) {
+                out.push(format!("section {} has no title for language {lang}", s.id));
+            }
+        }
+    }
+}
+
+/// Font hashes are valid and unique; family, style and weight are safe to write into CSS.
+fn font_problems(m: &Manifest, out: &mut Vec<String>) {
+    let mut hashes = BTreeSet::new();
+    for f in &m.fonts {
+        if !is_sha256_hex(&f.sha256) {
+            out.push(format!("font {} has no valid lower-case hex sha256", f.file));
+        }
+        if !hashes.insert(f.sha256.as_str()) {
+            out.push(format!("font {} is listed twice", f.file));
+        }
+        let plain_family = !f.family.trim().is_empty()
+            && f.family
+                .chars()
+                .all(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '_'));
+        if !plain_family {
+            out.push(format!(
+                "font family {:?} may hold only letters, digits, spaces, - and _",
+                f.family
+            ));
+        }
+        if !matches!(f.style.as_deref(), None | Some("normal" | "italic" | "oblique")) {
+            out.push(format!(
+                "font {} has a style other than normal, italic or oblique",
+                f.file
+            ));
+        }
+        if !(1..=1000).contains(&f.weight) {
+            out.push(format!("font {} has a weight outside 1..=1000", f.file));
+        }
+    }
+}
+
+/// Whether `s` is 64 lower-case hex digits.
+#[must_use]
+pub fn is_sha256_hex(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+/// The outer HTML of the `<section id="…">` element with id `id`, nested sections included; `None` when absent or
+/// unclosed.
+#[must_use]
+pub fn section_html<'a>(html: &'a str, id: &str) -> Option<&'a str> {
+    let tags = start_tags(html);
+    let open = tags.iter().find(|t| t.name == "section" && t.attr("id") == Some(id))?;
+    let mut depth = 1_usize;
+    let mut k = open.end;
+    let lower = html.to_ascii_lowercase();
+    loop {
+        let rest = lower.get(k..)?;
+        let next_open = rest.find("<section").filter(|&o| {
+            rest.as_bytes()
+                .get(o + 8)
+                .is_some_and(|c| c.is_ascii_whitespace() || *c == b'>')
+        });
+        let next_close = rest.find("</section")?;
+        match next_open {
+            Some(o) if o < next_close => {
+                depth += 1;
+                k += o + 8;
+            }
+            _ => {
+                depth -= 1;
+                let close_end = k + next_close + rest.get(next_close..)?.find('>')? + 1;
+                if depth == 0 {
+                    return html.get(open.start..close_end);
+                }
+                k = close_end;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const HASH: &str = "0000000000000000000000000000000000000000000000000000000000000000";
+
+    fn frag(html: &str) -> Fragment {
+        Fragment {
+            manifest: Manifest {
+                folio_fragment: 1,
+                id: "brand".to_owned(),
+                generator: Generator {
+                    name: "test".to_owned(),
+                    version: "0".to_owned(),
+                },
+                languages: vec!["en".to_owned()],
+                title: [("en".to_owned(), "Brand".to_owned())].into(),
+                lang_attr: "data-lang".to_owned(),
+                theme_attr: "data-theme".to_owned(),
+                heading_base: 3,
+                sections: vec![FragmentSection {
+                    id: "brand-colours".to_owned(),
+                    title: [("en".to_owned(), "Colours".to_owned())].into(),
+                    level: 3,
+                }],
+                style_file: None,
+                fonts: vec![FontRef {
+                    family: "Inter".to_owned(),
+                    weight: 400,
+                    style: None,
+                    file: "inter.woff2".to_owned(),
+                    sha256: HASH.to_owned(),
+                }],
+                sources: vec![],
+            },
+            html: html.to_owned(),
+            style_css: String::new(),
+            fonts: BTreeMap::new(),
+        }
+    }
+
+    const GOOD: &str = r##"<section class="bk-book" id="brand-book"><section id="brand-colours"><h3>Colours</h3><a href="#brand-colours">x</a></section></section>"##;
+
+    #[test]
+    fn a_good_fragment_has_no_problems() {
+        assert_eq!(fragment_problems("brand", &frag(GOOD), &["en"]), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_script_fails() {
+        let html = GOOD.replace("<h3>", "<SCRIPT>alert(1)</SCRIPT><h3>");
+        let problems = fragment_problems("brand", &frag(&html), &["en"]);
+        assert!(problems.iter().any(|p| p.contains("<script>")), "{problems:?}");
+    }
+
+    #[test]
+    fn an_unprefixed_id_fails() {
+        let html = GOOD.replace("<h3>", r#"<h3 id="colours">"#);
+        let problems = fragment_problems("brand", &frag(&html), &["en"]);
+        assert!(problems.iter().any(|p| p.contains(r#"id "colours""#)), "{problems:?}");
+    }
+
+    #[test]
+    fn a_dangling_link_a_missing_section_and_other_languages_fail() {
+        let html = GOOD
+            .replace("#brand-colours", "#brand-nope")
+            .replace("brand-colours\"", "brand-x\"");
+        let problems = fragment_problems("brand", &frag(&html), &["en", "uk"]);
+        assert!(problems.iter().any(|p| p.contains("#brand-nope")), "{problems:?}");
+        assert!(
+            problems.iter().any(|p| p.contains("section brand-colours is listed")),
+            "{problems:?}"
+        );
+        assert!(problems.iter().any(|p| p.contains("languages")), "{problems:?}");
+    }
+
+    #[test]
+    fn tags_parse_quoted_unquoted_and_comments() {
+        let tags = start_tags(r#"<!-- <b id=x> --><p class="a b" id='y' hidden data-n=3>t</p>"#);
+        assert_eq!(tags.len(), 1);
+        assert_eq!(tags[0].attr("class"), Some("a b"));
+        assert_eq!(tags[0].attr("id"), Some("y"));
+        assert_eq!(tags[0].attr("hidden"), Some(""));
+        assert_eq!(tags[0].attr("data-n"), Some("3"));
+    }
+
+    #[test]
+    fn section_html_takes_nested_sections_whole() {
+        let html = r#"<section id="a"><section id="b">B</section><p>x</p></section><section id="c">C</section>"#;
+        assert_eq!(
+            section_html(html, "a"),
+            Some(r#"<section id="a"><section id="b">B</section><p>x</p></section>"#)
+        );
+        assert_eq!(section_html(html, "c"), Some(r#"<section id="c">C</section>"#));
+        assert_eq!(section_html(html, "z"), None);
+    }
+}

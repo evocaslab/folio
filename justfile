@@ -16,6 +16,7 @@ check:
     cargo test --workspace
     cargo deny check
     cargo run -q -- build --check fixtures/mentalang
+    cargo run -q -- build --check fixtures/composite
 
 # The gate under the name `hq repos-ship` runs.
 q-check: check
