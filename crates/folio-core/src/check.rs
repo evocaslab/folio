@@ -2,7 +2,8 @@
 
 use std::collections::BTreeSet;
 
-use crate::model::{Block, Input, SCHEMA, Spec, Text};
+use crate::fragment::fragment_problems;
+use crate::model::{Block, Include, Input, SCHEMA, Spec, Text};
 
 /// One problem found in the input.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -125,6 +126,35 @@ fn check_block(input: &Input, langs: &[&str], block: &Block, split: bool, at: &s
                         text(langs, chip, &format!("{pat}.chips[{k}]"), out);
                     }
                 }
+            }
+        }
+        Block::Include(inc) => check_include(input, langs, inc, split, at, out),
+    }
+}
+
+fn check_include(input: &Input, langs: &[&str], inc: &Include, split: bool, at: &str, out: &mut Vec<Finding>) {
+    if split {
+        out.push(finding(at, "include is not allowed inside lang_split"));
+    }
+    let Some(frag) = input.fragments.get(&inc.id) else {
+        out.push(finding(at, format!("fragment {} is not loaded", inc.id)));
+        return;
+    };
+    let fat = format!("{at} (fragment {})", inc.id);
+    for p in fragment_problems(&inc.id, frag, langs) {
+        out.push(finding(&fat, p));
+    }
+    if let Some(wanted) = &inc.sections {
+        if wanted.is_empty() {
+            out.push(finding(at, "sections is empty; leave it out to include every section"));
+        }
+        let mut seen = BTreeSet::new();
+        for s in wanted {
+            if !frag.manifest.sections.iter().any(|m| &m.id == s) {
+                out.push(finding(&fat, format!("section {s} is not in the manifest")));
+            }
+            if !seen.insert(s) {
+                out.push(finding(&fat, format!("section {s} is named twice")));
             }
         }
     }

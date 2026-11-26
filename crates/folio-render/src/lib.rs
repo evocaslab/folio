@@ -3,6 +3,7 @@
 //! Pure: no file system, no clock, no environment. CSS and JS are embedded with `include_str!`, so the output does not
 //! depend on where the binary runs.
 
+mod fragments;
 mod html;
 mod icons;
 mod markdown;
@@ -38,6 +39,17 @@ pub enum RenderError {
         /// Section number.
         number: u32,
     },
+    /// An included fragment was not loaded.
+    #[error("fragment {0} is not loaded")]
+    MissingFragment(String),
+    /// An included section is not in its fragment.
+    #[error("section {section} is not in fragment {id}")]
+    MissingFragmentSection {
+        /// Fragment id.
+        id: String,
+        /// Section id.
+        section: String,
+    },
     /// The built-in interface text did not parse (a bug: the unit tests parse it).
     #[error("interface text: {0}")]
     Interface(String),
@@ -54,6 +66,7 @@ struct Page {
     csp: &'static str,
     title: String,
     theme_css: String,
+    fragment_css: String,
     css: &'static str,
     skip: String,
     name: String,
@@ -98,7 +111,7 @@ pub fn render(input: &Input) -> Result<String, RenderError> {
             icon = icons::svg(&tab.icon),
             label = spans(&tab.label, langs),
         );
-        let mut body = String::new();
+        let mut body = fragments::toc(input, &tab.blocks)?;
         for b in &tab.blocks {
             body.push_str(&parts::block(input, b, None)?);
         }
@@ -156,6 +169,7 @@ pub fn render(input: &Input) -> Result<String, RenderError> {
         csp: CSP,
         title: text_of(&spec.title, default_lang),
         theme_css: input.theme_css.clone(),
+        fragment_css: fragments::page_css(input),
         css: CSS,
         skip: spans(&chrome("skip", spec.ui.skip.as_ref()), langs),
         name: esc(&spec.name),

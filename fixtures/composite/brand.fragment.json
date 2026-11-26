@@ -1,0 +1,22 @@
+{
+  "folio_fragment": 1,
+  "id": "brand",
+  "generator": {"name": "hand-written fixture", "version": "0"},
+  "languages": ["en", "uk"],
+  "title": {"en": "Brand book", "uk": "Книга бренду"},
+  "lang_attr": "data-lang",
+  "theme_attr": "data-theme",
+  "heading_base": 3,
+  "sections": [
+    {"id": "brand-colours", "title": {"en": "Colours", "uk": "Кольори"}, "level": 3},
+    {"id": "brand-type", "title": {"en": "Type", "uk": "Шрифт"}, "level": 3}
+  ],
+  "tokens_css": "brand.tokens.css",
+  "fonts": [
+    {"family": "Inter", "weight": 400, "file": "fonts/inter-400.woff2", "sha256": "4ca5c4bf8537ffb270b302f9feed6911bf8dc4d8afe87c8fda3eedecc6209200"},
+    {"family": "Inter", "weight": 700, "file": "fonts/inter-700.woff2", "sha256": "c2571894ca8635b3d804d8714796b26bae55f5131c86c42841a41d41244d6204"}
+  ],
+  "sources": [
+    {"path": "brand.yaml", "sha256": "cf3ec568d4c13d8304a6ade63e00e54932e31c5a0e0764bc65f3354afb711da5"}
+  ]
+}

@@ -56,6 +56,7 @@ pub(crate) fn block(input: &Input, b: &Block, lang: Option<&str>) -> Result<Stri
             out.push_str("</div>");
             Ok(out)
         }
+        Block::Include(inc) => crate::fragments::include(input, inc),
     }
 }
 
