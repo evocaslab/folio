@@ -5,6 +5,7 @@
 
 pub mod check;
 pub mod fragment;
+pub mod items;
 pub mod model;
 pub mod rules;
 pub mod schema;
@@ -15,9 +16,10 @@ pub use fragment::{
     FRAGMENT_VERSION, FontRef, Fragment, FragmentSection, Generator, Manifest, SourceRef, Tag, fragment_problems,
     is_sha256_hex, section_html, start_tags,
 };
+pub use items::{item_findings, item_refs};
 pub use model::{
-    Block, Card, CardPart, CheckConfig, DEFAULT_MAX_BYTES, DenyPattern, Include, Input, Language, SCHEMA, Spec, Tab,
-    Text, Ui, Wordmark,
+    Block, Card, CardPart, CheckConfig, DEFAULT_MAX_BYTES, Decision, DecisionStatus, DenyPattern, Include, Input,
+    Language, Question, QuestionStatus, SCHEMA, Spec, Tab, Text, Ui, Wordmark,
 };
 pub use rules::{deny_findings, page_findings};
 pub use schema::json_schema;

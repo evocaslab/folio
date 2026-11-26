@@ -6,6 +6,7 @@
 mod fragments;
 mod html;
 mod icons;
+mod items;
 mod markdown;
 mod parts;
 mod ui;
