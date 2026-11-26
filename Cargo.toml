@@ -11,9 +11,10 @@ repository = "https://github.com/evocaslab/folio"
 publish = false
 
 [workspace.dependencies]
-folio-core = { version = "0.1.0", path = "crates/folio-core" }
-folio-render = { version = "0.1.0", path = "crates/folio-render" }
-folio-load = { version = "0.1.0", path = "crates/folio-load" }
+# Packages are named `evocaslab-*`; each `[lib] name` keeps the short import name (`folio_core`, ...).
+evocaslab-folio-core = { version = "0.1.0", path = "crates/folio-core" }
+evocaslab-folio-render = { version = "0.1.0", path = "crates/folio-render" }
+evocaslab-folio-load = { version = "0.1.0", path = "crates/folio-load" }
 anyhow = "1"
 insta = { version = "1", default-features = false }
 askama = "0.16"

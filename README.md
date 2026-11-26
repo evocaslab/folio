@@ -128,6 +128,9 @@ Treat page sources as data: folio never runs or fetches anything a page names.
   falls back to English.
 - `crates/folio-load`: the only crate that reads files (bounded reads, no paths outside the folder).
 - `crates/folio`: the `folio` command.
+
+The packages are named `evocaslab-folio`, `evocaslab-folio-core`, `evocaslab-folio-render` and
+`evocaslab-folio-load` (`cargo test -p evocaslab-folio-core`); the Rust imports keep the short names (`folio_core`, ...).
 - `fixtures/mentalang`: the first fixture, with `oracle/overview.html` (the Python generator's page, kept as the
   reference for the outline test).
 
@@ -164,7 +167,7 @@ The page size is also a test (`page_stays_within_its_size_budget`); CI enforces 
   references or external resources.
 - Page goldens (`crates/folio/tests/page.rs`, insta): the fixture page's head and body, one block element per line, in
   `crates/folio/tests/snapshots/`. A text change fails the test with a line diff; after checking it, accept it with
-  `INSTA_UPDATE=always cargo test -p folio --test page` (or `cargo insta review`) and commit the snapshot.
+  `INSTA_UPDATE=always cargo test -p evocaslab-folio --test page` (or `cargo insta review`) and commit the snapshot.
 - `ui::tests::every_language_has_exactly_the_keys`: fails when an interface key is missing (or unknown) in en, uk or
   ru.
 
