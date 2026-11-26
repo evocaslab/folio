@@ -76,6 +76,32 @@
   src: 808024cba4af
   text: "Набор бренда: черновик"
   state: translated
+- id: features.f.daily-practice.name
+  src: d14e0629f0c6
+  text: Ежедневная практика
+  state: translated
+- id: features.f.daily-practice.summary
+  src: a263faca03b0
+  text: >-
+    Короткие занятия по 5–15 минут на телефоне, которые тренируют припоминание и
+    понимание.
+  state: translated
+- id: features.f.interface-languages.name
+  src: 501b7e06dfdf
+  text: Интерфейс на трёх языках
+  state: translated
+- id: features.f.interface-languages.summary
+  src: e7d4a6b1c273
+  text: Украинский и русский на равных, а также английский.
+  state: translated
+- id: features.f.progress.name
+  src: 3962541015fa
+  text: Честный прогресс
+  state: translated
+- id: features.f.progress.summary
+  src: bd25d999af4b
+  text: Что ученик уже может вспомнить и понять, а не серии дней ради серий.
+  state: translated
 - id: tabs.brand.label
   src: 090ed4316f1d
   text: Бренд

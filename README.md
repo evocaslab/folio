@@ -67,6 +67,17 @@ item renders as a card whose HTML id is its own id, and a `D-<n>` / `Q-<n>` in a
 
 `date` is `YYYY-MM` or `YYYY-MM-DD`; `evidence` lists in-page ids (a fragment section, another item).
 
+A `features` block (inside `lang_split`) shows the repo's features as cards with a status chip, read from the JSON
+that HQ's `docs-features list --json` writes (`{"schema": 1, "features": [{id, name, summary, status, …}]}`, status
+`built`, `partial` or `planned`; other keys are ignored). A missing file or another schema number fails the load.
+With schema 2 the names and summaries translate through the spec's units, keyed `features.<id>.name` and
+`features.<id>.summary`, so an edited summary makes its units stale; schema 1 shows the English in every language.
+
+```yaml
+- lang_split:
+    - features: {from: docs/features.json}
+```
+
 ## Translations (schema 2)
 
 With `schema: 2` every text in `overview.yaml` is one English string (`title: "Mentalang: project overview"`) and

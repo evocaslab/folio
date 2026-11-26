@@ -11,7 +11,8 @@ use std::path::{Component, Path, PathBuf};
 
 use folio_core::i18n::{self, Unit, UnitFile};
 use folio_core::{
-    Finding, Fragment, Input, Language, Manifest, MdSource, SCHEMA_I18N, SOURCE_LANG, SourceError, Spec, split_sections,
+    FEATURES_SCHEMA, Feature, FeatureStatus, Finding, Fragment, Input, Language, Manifest, MdSource, SCHEMA_I18N,
+    SOURCE_LANG, SourceError, Spec, Text, split_sections,
 };
 use sha2::{Digest as _, Sha256};
 
@@ -89,6 +90,17 @@ pub enum LoadError {
         /// The font file as the manifest names it.
         file: String,
     },
+    /// A features file has another schema number than folio reads.
+    #[error(
+        "{path}: features schema {found}, folio reads schema {}",
+        folio_core::FEATURES_SCHEMA
+    )]
+    FeaturesSchema {
+        /// The file.
+        path: PathBuf,
+        /// The schema number in it.
+        found: u32,
+    },
     /// A Markdown source does not split into sections.
     #[error("splitting {path}")]
     Split {
@@ -135,10 +147,66 @@ pub fn load(dir: &Path) -> Result<Input, LoadError> {
 pub fn read_spec(dir: &Path) -> Result<Spec, LoadError> {
     let spec_path = dir.join(SPEC_FILE);
     let spec_text = read_text(&spec_path)?;
-    serde_saphyr::from_str(&spec_text).map_err(|e| LoadError::Parse {
+    let mut spec: Spec = serde_saphyr::from_str(&spec_text).map_err(|e| LoadError::Parse {
         path: spec_path.clone(),
         message: e.to_string(),
-    })
+    })?;
+    let langs: Vec<String> = match spec.schema {
+        SCHEMA_I18N => vec![SOURCE_LANG.to_owned()],
+        _ => spec.languages.iter().map(|l| l.code.clone()).collect(),
+    };
+    spec.features_mut(&mut |feat| {
+        feat.items = read_features(dir, &feat.from, &langs)?;
+        Ok(())
+    })?;
+    Ok(spec)
+}
+
+/// A features file: the JSON of HQ's `docs-features list --json` (its `schema` is checked before). Keys folio does
+/// not show are ignored.
+#[derive(serde::Deserialize)]
+struct FeaturesFile {
+    #[serde(default)]
+    features: Vec<FeatureEntry>,
+}
+
+#[derive(serde::Deserialize)]
+struct FeatureEntry {
+    id: String,
+    name: String,
+    summary: String,
+    status: FeatureStatus,
+}
+
+/// Read the features file `name`, its English texts set in each of `langs` (only English for schema 2, where the
+/// units translate them; every language for schema 1, which has no units).
+fn read_features(dir: &Path, name: &str, langs: &[String]) -> Result<Vec<Feature>, LoadError> {
+    let path = inside(dir, name)?;
+    let text = read_text(&path)?;
+    let parse = |message: String| LoadError::Parse {
+        path: path.clone(),
+        message,
+    };
+    let head: serde_json::Value = serde_json::from_str(&text).map_err(|e| parse(e.to_string()))?;
+    let found = head.get("schema").and_then(serde_json::Value::as_u64).unwrap_or(0);
+    if found != u64::from(FEATURES_SCHEMA) {
+        return Err(LoadError::FeaturesSchema {
+            path,
+            found: u32::try_from(found).unwrap_or(u32::MAX),
+        });
+    }
+    let file: FeaturesFile = serde_json::from_value(head).map_err(|e| parse(e.to_string()))?;
+    let every = |s: &str| -> Text { langs.iter().map(|l| (l.clone(), s.to_owned())).collect() };
+    Ok(file
+        .features
+        .into_iter()
+        .map(|e| Feature {
+            name: every(&e.name),
+            summary: every(&e.summary),
+            id: e.id,
+            status: e.status,
+        })
+        .collect())
 }
 
 /// Write `spec` as `overview.yaml` (comments of the old file are not kept).
