@@ -1,5 +1,5 @@
 [package]
-name = "folio-load"
+name = "evocaslab-folio-load"
 description = "folio loader: the only crate that reads the file system"
 version.workspace = true
 edition.workspace = true
@@ -8,8 +8,11 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+[lib]
+name = "folio_load"
+
 [dependencies]
-folio-core.workspace = true
+evocaslab-folio-core.workspace = true
 serde.workspace = true
 serde-saphyr.workspace = true
 serde_json.workspace = true

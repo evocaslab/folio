@@ -2,6 +2,10 @@
 
 ## 0.1.0 (unreleased)
 
+- Packages renamed with the `evocaslab-` prefix: `evocaslab-folio` (the `folio` command, binary name unchanged),
+  `evocaslab-folio-core`, `evocaslab-folio-render`, `evocaslab-folio-load`. Each `[lib] name` keeps the import
+  name (`folio_core`, ...); `cargo -p` takes the new names. License holder spelled `EvoCASLab`.
+
 - Ready to go public: licensed `MIT OR Apache-2.0` (was `UNLICENSED`; `LICENSE`, `LICENSE-MIT`, `LICENSE-APACHE`),
   `ARCHITECTURE.md`, `docs/user-stories.md`, a brand book (`brand/brand.yaml`, `docs/brand.md`), `dossier.yaml`, an
   agent skill (`skills/folio/SKILL.md`) and a README "Use with AI agents" section, a release workflow on `v*` tags,
