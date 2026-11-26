@@ -1,6 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (unreleased)
+
+- Ready to go public: licensed `MIT OR Apache-2.0` (was `UNLICENSED`; `LICENSE`, `LICENSE-MIT`, `LICENSE-APACHE`),
+  `ARCHITECTURE.md`, `docs/user-stories.md`, a brand book (`brand/brand.yaml`, `docs/brand.md`), `dossier.yaml`, an
+  agent skill (`skills/folio/SKILL.md`) and a README "Use with AI agents" section, a release workflow on `v*` tags,
+  `just q-bulwark`, and CI actions pinned by commit SHA without persisted credentials.
+
+- `folio agent-help` prints one plain-text page for AI agents (commands, flags, exit codes, JSON shapes). Every JSON
+  object folio prints now carries `"schema_version": 1`: each `check --format json` line and each
+  `i18n todo --json` entry (`i18n set --from` ignores it). Additive: existing keys are unchanged.
 
 - `folio i18n update` follows whole sections: each section's units move to the section that now holds most of their
   English, so inserting or renumbering a `## N.` section leaves only the new section to translate (a heading whose
