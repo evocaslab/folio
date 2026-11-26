@@ -6,7 +6,10 @@ use folio_core::{Block, Card, Input, MdSource};
 
 use crate::RenderError;
 use crate::html::{esc, one, spans, split};
-use crate::markdown::to_html;
+use folio_core::i18n::{FALLBACK_HEADING, FALLBACK_OPEN};
+
+use crate::markdown::{fallback_note, to_html_noted};
+use crate::ui::Interface;
 
 /// Render one block. `lang` is `Some` inside a `lang_split`, where texts come in the current language only.
 pub(crate) fn block(input: &Input, b: &Block, lang: Option<&str>) -> Result<String, RenderError> {
@@ -37,7 +40,7 @@ pub(crate) fn block(input: &Input, b: &Block, lang: Option<&str>) -> Result<Stri
                 // h3: the lead card sits right under the panel's h2 (axe heading-order).
                 r#"<div class="card lead"><h3>{}</h3>{}</div>"#,
                 one(heading, l),
-                to_html(&src.intro)
+                to_html_noted(&src.intro, l, &note(input, l, &src.intro)?)
             ))
         }
         Block::Section { n, level } => section(input, lang, *n, *level),
@@ -72,11 +75,37 @@ fn section(input: &Input, lang: Option<&str>, n: u32, level: u8) -> Result<Strin
             lang: l.to_owned(),
             number: n,
         })?;
-    Ok(format!(
-        "<h{level}>{}</h{level}>\n{}",
-        esc(&sec.heading),
-        to_html(&sec.body)
-    ))
+    let body = to_html_noted(&sec.body, l, &note(input, l, &sec.body)?);
+    match sec.heading.strip_suffix(FALLBACK_HEADING) {
+        // a section heading still in English: marked, with the note under it
+        Some(english) => Ok(format!(
+            "<h{level} lang=\"en\">{}</h{level}>\n{}{body}",
+            esc(english.trim_end()),
+            fallback_note(l, &note(input, l, &sec.heading)?)
+        )),
+        None => Ok(format!("<h{level}>{}</h{level}>\n{body}", esc(&sec.heading))),
+    }
+}
+
+/// The interface text "not yet translated" in `lang` when `md` has a fallback mark, else empty (the common case
+/// parses no interface map).
+fn note(input: &Input, lang: &str, md: &str) -> Result<String, RenderError> {
+    if !md.contains(FALLBACK_OPEN) && !md.ends_with(FALLBACK_HEADING) {
+        return Ok(String::new());
+    }
+    let ui = Interface::builtin()?;
+    let langs: Vec<_> = input
+        .spec
+        .languages
+        .iter()
+        .filter(|l| l.code == lang)
+        .cloned()
+        .collect();
+    Ok(ui
+        .text("untranslated", None, &langs)
+        .get(lang)
+        .cloned()
+        .unwrap_or_default())
 }
 
 fn render_card(card: &Card, lang: &str) -> String {
