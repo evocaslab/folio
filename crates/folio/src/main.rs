@@ -81,7 +81,11 @@ fn findings(dir: &std::path::Path) -> Vec<Finding> {
         Err(e) => return load(&format!("{:#}", anyhow::Error::from(e))),
     };
     let mut out = match folio_load::source_texts(dir, &input.spec) {
-        Ok(texts) => folio_core::deny_findings(&input.spec, &texts),
+        Ok(texts) => {
+            let mut found = folio_core::deny_findings(&input.spec, &texts);
+            found.extend(folio_core::item_findings(&input.spec, &texts));
+            found
+        }
         Err(e) => return load(&format!("{:#}", anyhow::Error::from(e))),
     };
     if let Err(contract) = folio_core::validate(&input) {

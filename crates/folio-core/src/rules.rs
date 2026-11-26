@@ -12,6 +12,7 @@ use serde_json::Value;
 
 use crate::check::{CONTRACT, Finding};
 use crate::fragment::{Tag, start_tags};
+use crate::items;
 use crate::model::{DEFAULT_MAX_BYTES, Spec};
 
 /// Two elements of the page share an id.
@@ -31,7 +32,7 @@ pub const OUTPUT_STALE: &str = "output-stale";
 pub const LOAD: &str = "load";
 
 /// Every rule code `folio check` can print, in the order of the README table.
-pub const CODES: [&str; 8] = [
+pub const CODES: [&str; 13] = [
     LOAD,
     CONTRACT,
     ID_DUPLICATE,
@@ -39,6 +40,11 @@ pub const CODES: [&str; 8] = [
     NETWORK_REF,
     SIZE_BUDGET,
     DENY_PATTERN,
+    items::ITEM_ID_FORM,
+    items::ITEM_ID_DUPLICATE,
+    items::ITEM_REF_UNRESOLVED,
+    items::QUESTION_ANSWER,
+    items::TEXT_REF_UNRESOLVED,
     OUTPUT_STALE,
 ];
 

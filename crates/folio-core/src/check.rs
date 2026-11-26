@@ -148,7 +148,59 @@ fn check_block(input: &Input, langs: &[&str], block: &Block, split: bool, at: &s
             }
         }
         Block::Include(inc) => check_include(input, langs, inc, split, at, out),
+        Block::Decisions(items) => {
+            not_in_split(split, "decisions", at, out);
+            for (k, d) in items.iter().enumerate() {
+                let dat = format!("{at}.decisions[{k}] (id {})", d.id);
+                if !date_ok(&d.date) {
+                    out.push(finding(
+                        &format!("{dat}.date"),
+                        format!("date {:?} must be YYYY-MM or YYYY-MM-DD", d.date),
+                    ));
+                }
+                text(langs, &d.title, &format!("{dat}.title"), out);
+                text(langs, &d.text, &format!("{dat}.text"), out);
+                text(langs, &d.why, &format!("{dat}.why"), out);
+                for (a, alt) in d.alternatives.iter().enumerate() {
+                    text(langs, alt, &format!("{dat}.alternatives[{a}]"), out);
+                }
+            }
+        }
+        Block::Questions(items) => {
+            not_in_split(split, "questions", at, out);
+            for (k, q) in items.iter().enumerate() {
+                let qat = format!("{at}.questions[{k}] (id {})", q.id);
+                text(langs, &q.text, &format!("{qat}.text"), out);
+                for (name, t) in [("default", &q.default), ("answer", &q.answer)] {
+                    if let Some(t) = t {
+                        text(langs, t, &format!("{qat}.{name}"), out);
+                    }
+                }
+            }
+        }
     }
+}
+
+fn not_in_split(split: bool, kind: &str, at: &str, out: &mut Vec<Finding>) {
+    if split {
+        out.push(finding(at, format!("{kind} is not allowed inside lang_split")));
+    }
+}
+
+/// `YYYY-MM` or `YYYY-MM-DD` with a month 01..=12 and a day 01..=31.
+fn date_ok(s: &str) -> bool {
+    let num = |p: &str, len: usize| {
+        (p.len() == len && p.bytes().all(|b| b.is_ascii_digit()))
+            .then(|| p.parse::<u32>().ok())
+            .flatten()
+    };
+    let parts: Vec<&str> = s.split('-').collect();
+    let (year, month, day) = match parts.as_slice() {
+        [y, m] => (num(y, 4), num(m, 2), Some(1)),
+        [y, m, d] => (num(y, 4), num(m, 2), num(d, 2)),
+        _ => return false,
+    };
+    year.is_some() && month.is_some_and(|m| (1..=12).contains(&m)) && day.is_some_and(|d| (1..=31).contains(&d))
 }
 
 fn check_include(input: &Input, langs: &[&str], inc: &Include, split: bool, at: &str, out: &mut Vec<Finding>) {

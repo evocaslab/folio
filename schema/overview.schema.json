@@ -249,6 +249,38 @@
           "required": [
             "include"
           ]
+        },
+        {
+          "description": "The decision log: one card per decision, in the given order. Not inside a split: every text carries every\nlanguage.",
+          "type": "object",
+          "properties": {
+            "decisions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Decision"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "decisions"
+          ]
+        },
+        {
+          "description": "The open questions: one card per question, in the given order. Not inside a split.",
+          "type": "object",
+          "properties": {
+            "questions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Question"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "questions"
+          ]
         }
       ]
     },
@@ -322,6 +354,103 @@
       },
       "additionalProperties": false
     },
+    "Decision": {
+      "description": "One entry of the decision log.",
+      "type": "object",
+      "properties": {
+        "alternatives": {
+          "description": "The options that were considered and not taken.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "date": {
+          "description": "When it was taken: `YYYY-MM` or `YYYY-MM-DD`.",
+          "type": "string"
+        },
+        "evidence": {
+          "description": "Ids of elements on the page that back it (a fragment section, another item); each becomes an in-page link.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "description": "`D-<n>`: unique on the page, also the card's HTML id.",
+          "type": "string"
+        },
+        "status": {
+          "description": "Where it stands.",
+          "$ref": "#/$defs/DecisionStatus"
+        },
+        "supersedes": {
+          "description": "The id of the decision this one replaces (`D-<n>`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "description": "What was decided.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "title": {
+          "description": "Short name.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "why": {
+          "description": "Why.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "status",
+        "date",
+        "title",
+        "text",
+        "why"
+      ]
+    },
+    "DecisionStatus": {
+      "description": "Where a decision stands.",
+      "oneOf": [
+        {
+          "description": "Suggested, not yet taken.",
+          "type": "string",
+          "const": "proposed"
+        },
+        {
+          "description": "Taken and in force.",
+          "type": "string",
+          "const": "accepted"
+        },
+        {
+          "description": "Replaced by a later decision, which names this one in `supersedes`.",
+          "type": "string",
+          "const": "superseded"
+        },
+        {
+          "description": "Considered and turned down.",
+          "type": "string",
+          "const": "rejected"
+        }
+      ]
+    },
     "DenyPattern": {
       "description": "One forbidden text pattern.",
       "type": "object",
@@ -387,6 +516,87 @@
         "code",
         "label",
         "name"
+      ]
+    },
+    "Question": {
+      "description": "One open (or closed) question.",
+      "type": "object",
+      "properties": {
+        "answer": {
+          "description": "The answer; required when `status` is `answered`, absent otherwise.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "blocks": {
+          "description": "Ids of the decisions and questions that wait on this one.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "default": {
+          "description": "What holds while there is no answer.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "description": "`Q-<n>`: unique on the page, also the card's HTML id.",
+          "type": "string"
+        },
+        "issue": {
+          "description": "Where it is tracked, as plain text (`hq#190`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "description": "Where it stands.",
+          "$ref": "#/$defs/QuestionStatus"
+        },
+        "text": {
+          "description": "The question.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "status",
+        "text"
+      ]
+    },
+    "QuestionStatus": {
+      "description": "Where a question stands.",
+      "oneOf": [
+        {
+          "description": "Waiting for an answer.",
+          "type": "string",
+          "const": "open"
+        },
+        {
+          "description": "Answered: `answer` holds it.",
+          "type": "string",
+          "const": "answered"
+        },
+        {
+          "description": "No longer asked.",
+          "type": "string",
+          "const": "dropped"
+        }
       ]
     },
     "Tab": {

@@ -33,3 +33,45 @@ tabs:
     blocks:
       - include: {id: brand}
       - include: {id: logo, sections: [logo-lockup]}
+  - id: decisions
+    icon: list
+    label: {en: Decisions, uk: Рішення}
+    blocks:
+      - decisions:
+          - id: D-1
+            status: accepted
+            date: 2026-11
+            title: {en: Include fragments natively, uk: Включати фрагменти напряму}
+            text: {en: The page inlines each fragment's HTML and CSS., uk: Сторінка вбудовує HTML і CSS кожного фрагмента.}
+            why: {en: One file that works offline., uk: "Один файл, що працює без мережі."}
+            alternatives:
+              - {en: An iframe per fragment, uk: Окремий iframe на фрагмент}
+            supersedes: D-2
+            evidence: [logo-lockup]
+          - id: D-2
+            status: superseded
+            date: 2026-10-01
+            title: {en: Copy fragments by hand, uk: Копіювати фрагменти вручну}
+            text: {en: Paste each fragment into the Markdown., uk: Вставляти кожен фрагмент у Markdown.}
+            why: {en: No tooling was needed., uk: Не потребувало інструментів.}
+          - id: D-3
+            status: proposed
+            date: 2026-11-26
+            title: {en: Ship a dark logo, uk: Додати темне лого}
+            text: {en: Waits on Q-1., uk: Чекає на Q-1.}
+            why: {en: The logo is hard to see on a dark page., uk: Лого погано видно на темній сторінці.}
+  - id: questions
+    icon: help
+    label: {en: Questions, uk: Питання}
+    blocks:
+      - questions:
+          - id: Q-1
+            status: open
+            text: {en: Should the logo fragment carry a dark variant?, uk: Чи має фрагмент лого темний варіант?}
+            default: {en: "No: the page theme recolours it.", uk: "Ні: тема сторінки перефарбовує його."}
+            blocks: [D-3]
+          - id: Q-2
+            status: answered
+            text: {en: Does the page need a network?, uk: Чи потрібна сторінці мережа?}
+            answer: {en: No; see D-1., uk: Ні; див. D-1.}
+            issue: example#2

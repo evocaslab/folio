@@ -118,6 +118,113 @@ pub enum Block {
     /// A fragment (`<id>.fragment.html` with `<id>.fragment.json` beside the spec), with one table of contents.
     /// Not inside a split: the fragment carries every language itself.
     Include(Include),
+    /// The decision log: one card per decision, in the given order. Not inside a split: every text carries every
+    /// language.
+    Decisions(Vec<Decision>),
+    /// The open questions: one card per question, in the given order. Not inside a split.
+    Questions(Vec<Question>),
+}
+
+/// Where a decision stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum DecisionStatus {
+    /// Suggested, not yet taken.
+    Proposed,
+    /// Taken and in force.
+    Accepted,
+    /// Replaced by a later decision, which names this one in `supersedes`.
+    Superseded,
+    /// Considered and turned down.
+    Rejected,
+}
+
+impl DecisionStatus {
+    /// The lower-case name, as written in the spec (also the interface text key `status-<name>`).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Proposed => "proposed",
+            Self::Accepted => "accepted",
+            Self::Superseded => "superseded",
+            Self::Rejected => "rejected",
+        }
+    }
+}
+
+/// One entry of the decision log.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Decision {
+    /// `D-<n>`: unique on the page, also the card's HTML id.
+    pub id: String,
+    /// Where it stands.
+    pub status: DecisionStatus,
+    /// When it was taken: `YYYY-MM` or `YYYY-MM-DD`.
+    pub date: String,
+    /// Short name.
+    pub title: Text,
+    /// What was decided.
+    pub text: Text,
+    /// Why.
+    pub why: Text,
+    /// The options that were considered and not taken.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub alternatives: Vec<Text>,
+    /// The id of the decision this one replaces (`D-<n>`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supersedes: Option<String>,
+    /// Ids of elements on the page that back it (a fragment section, another item); each becomes an in-page link.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub evidence: Vec<String>,
+}
+
+/// Where a question stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum QuestionStatus {
+    /// Waiting for an answer.
+    Open,
+    /// Answered: `answer` holds it.
+    Answered,
+    /// No longer asked.
+    Dropped,
+}
+
+impl QuestionStatus {
+    /// The lower-case name, as written in the spec (also the interface text key `status-<name>`).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Open => "open",
+            Self::Answered => "answered",
+            Self::Dropped => "dropped",
+        }
+    }
+}
+
+/// One open (or closed) question.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Question {
+    /// `Q-<n>`: unique on the page, also the card's HTML id.
+    pub id: String,
+    /// Where it stands.
+    pub status: QuestionStatus,
+    /// The question.
+    pub text: Text,
+    /// What holds while there is no answer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default: Option<Text>,
+    /// Ids of the decisions and questions that wait on this one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub blocks: Vec<String>,
+    /// The answer; required when `status` is `answered`, absent otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answer: Option<Text>,
+    /// Where it is tracked, as plain text (`hq#190`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub issue: Option<String>,
 }
 
 /// The `include` block: which fragment, and optionally which of its sections.
@@ -222,6 +329,26 @@ pub struct Input {
 }
 
 impl Spec {
+    /// Ids of every decision and question of the tabs, sorted and without repeats.
+    #[must_use]
+    pub fn item_ids(&self) -> std::collections::BTreeSet<String> {
+        fn walk(blocks: &[Block], out: &mut std::collections::BTreeSet<String>) {
+            for b in blocks {
+                match b {
+                    Block::Decisions(items) => out.extend(items.iter().map(|d| d.id.clone())),
+                    Block::Questions(items) => out.extend(items.iter().map(|q| q.id.clone())),
+                    Block::LangSplit(inner) => walk(inner, out),
+                    _ => {}
+                }
+            }
+        }
+        let mut ids = std::collections::BTreeSet::new();
+        for tab in &self.tabs {
+            walk(&tab.blocks, &mut ids);
+        }
+        ids
+    }
+
     /// Ids of every fragment the tabs include, sorted and without repeats.
     #[must_use]
     pub fn included_fragments(&self) -> Vec<String> {
