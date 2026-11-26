@@ -32,9 +32,11 @@ pub const OUTPUT_STALE: &str = "output-stale";
 pub const LOAD: &str = "load";
 
 /// Every rule code `folio check` can print, in the order of the README table.
-pub const CODES: [&str; 13] = [
+pub const CODES: [&str; 15] = [
     LOAD,
     CONTRACT,
+    crate::i18n::I18N_STALE,
+    crate::i18n::I18N_ORPHAN,
     ID_DUPLICATE,
     LINK_UNRESOLVED,
     NETWORK_REF,
@@ -338,7 +340,8 @@ mod tests {
         let f = deny_findings(&spec(deny("[Пп]роект(?!ув)")), &src);
         let paths: Vec<&str> = f.iter().map(|f| f.path.as_str()).collect();
         assert_eq!(codes(&f), [DENY_PATTERN, DENY_PATTERN]);
-        assert_eq!(paths, ["title.en", "OVERVIEW.md:4"]);
+        // an English-only text is written as the plain string, so its path has no language key
+        assert_eq!(paths, ["title", "OVERVIEW.md:4"]);
     }
 
     #[test]

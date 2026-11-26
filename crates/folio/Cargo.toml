@@ -17,6 +17,7 @@ folio-core.workspace = true
 folio-render.workspace = true
 folio-load.workspace = true
 anyhow.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 clap.workspace = true
 

@@ -1,0 +1,118 @@
+- id: title
+  src: 0f3347d0a513
+  text: "Mentalang: обзор проекта"
+  state: translated
+- id: tagline
+  src: c237e9ade69f
+  text: Думайте на языке.
+  state: translated
+- id: ui.footer
+  src: 3e5020c97e4c
+  text: "Сгенерировано folio из OVERVIEW.md, OVERVIEW.uk.md, OVERVIEW.ru.md. Не редактируйте вручную; команда:"
+  state: translated
+- id: ui.version
+  src: 9b707ecb1055
+  text: Обзор v2, 2026-11-24.
+  state: translated
+- id: tabs.overview.label
+  src: d4b1ea5708dd
+  text: Обзор
+  state: translated
+- id: tabs.overview.0.0.intro
+  src: 0f14e2579c0c
+  text: Коротко, в пяти строках
+  state: translated
+- id: tabs.overview.0.2.cards.0.0.heading
+  src: fdab2c2f2be2
+  text: Слоган
+  state: translated
+- id: tabs.overview.0.2.cards.0.0.text
+  src: c237e9ade69f
+  text: Думайте на языке.
+  state: translated
+- id: tabs.overview.0.2.cards.1.0.heading
+  src: c587c2601ccf
+  text: Видение
+  state: translated
+- id: tabs.overview.0.2.cards.1.0.text
+  src: bf451620b790
+  text: >-
+    Через месяцы ученик замечает, что больше не переводит, а приложение — спокойное
+    место, которое его туда привело.
+  state: translated
+- id: tabs.overview.0.2.cards.2.0.heading
+  src: 545c02357695
+  text: Аудитория
+  state: translated
+- id: tabs.overview.0.2.cards.2.0.text
+  src: 417f181bb0c7
+  text: Русско- и украиноязычные люди; оба языка первые
+  state: translated
+- id: tabs.overview.0.2.cards.2.1.heading
+  src: 413d81840750
+  text: Языки интерфейса
+  state: translated
+- id: tabs.overview.0.2.cards.2.1.chips.0
+  src: 5d7a83db1991
+  text: Українська
+  state: translated
+- id: tabs.overview.0.2.cards.2.1.chips.1
+  src: ba118bf7fc9c
+  text: English
+  state: translated
+- id: tabs.overview.0.2.cards.2.1.chips.2
+  src: 6da140fdd4be
+  text: Русский
+  state: translated
+- id: tabs.overview.0.2.cards.3.0.heading
+  src: 920e413c7d41
+  text: Состояние
+  state: translated
+- id: tabs.overview.0.2.cards.3.0.chips.0
+  src: dc336d2dc837
+  text: "Доступность названия: неизвестна"
+  state: translated
+- id: tabs.overview.0.2.cards.3.0.chips.1
+  src: 808024cba4af
+  text: "Набор бренда: черновик"
+  state: translated
+- id: tabs.brand.label
+  src: 090ed4316f1d
+  text: Бренд
+  state: translated
+- id: tabs.brand.0.heading
+  src: d707dc2f1936
+  text: Логотип
+  state: translated
+- id: tabs.brand.1.heading
+  src: ae1910802380
+  text: Составной логотип R и круглый бейдж
+  state: translated
+- id: tabs.brand.2.heading
+  src: 85794effd6e8
+  text: Палитра
+  state: translated
+- id: tabs.brand.3.heading
+  src: c492c3fd97b1
+  text: "Текущая: индиго #3846B8 на тёплой бумаге"
+  state: translated
+- id: tabs.brand.4.heading
+  src: 183a481080ce
+  text: "A: более глубокий чернильный индиго"
+  state: translated
+- id: tabs.brand.5.heading
+  src: 03bc1a02f6c0
+  text: "B: бирюзовая"
+  state: translated
+- id: tabs.brand.7.heading
+  src: 11141eb142f4
+  text: Книга бренда
+  state: translated
+- id: tabs.decisions.label
+  src: cfa6a08af3ed
+  text: Решения
+  state: translated
+- id: tabs.questions.label
+  src: 5e0a96ef86c2
+  text: Открытые вопросы
+  state: translated

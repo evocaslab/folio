@@ -1,0 +1,559 @@
+//! English-first translation units (schema 2).
+//!
+//! A schema-2 page writes every text and its Markdown source in English only. Each other language has unit files
+//! beside the spec, one per document: `i18n/<lang>/spec.yaml` for the spec's texts and `i18n/<lang>/<stem>.yaml`
+//! for the Markdown source `<stem>.md`. A unit is `{id, src, text, state}`: `id` is the key of the English text, `src`
+//! the first 12 hex digits of the SHA-256 of the normalised English text it translates ([`src_hash`]), so an edit of
+//! the English makes the unit stale.
+//!
+//! Keys: a spec text's key is its YAML path ([`spec_texts_mut`]): `title`, `ui.footer`, `tabs.<tab id>.label`,
+//! `tabs.<tab id>.<block>.<inner>.intro`, and a decision's or question's texts under its own id (`D-1.why`). A
+//! Markdown block (text between blank lines, a fenced code block kept whole) is keyed by its section number:
+//! `s<N>.h` for the `## N. Title` line, `s<N>.b<k>` for the k-th block after it, `top.b<k>` before the first section
+//! ([`md_blocks`]). Section numbers are what the spec already names, so a reworded heading keeps its keys.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest as _, Sha256};
+
+use crate::check::Finding;
+use crate::model::{Block, LangStatus, SOURCE_LANG, Spec, Text};
+
+/// A unit is stale (its English changed) or missing: an error for a `required` language, a warning for `draft`.
+pub const I18N_STALE: &str = "i18n-stale";
+/// A unit names no English text, repeats an id, or has a malformed `src`.
+pub const I18N_ORPHAN: &str = "i18n-orphan";
+
+/// Folder of the unit files, beside the spec.
+pub const I18N_DIR: &str = "i18n";
+/// Unit document name of the spec's texts (`i18n/<lang>/spec.yaml`).
+pub const SPEC_DOC: &str = "spec";
+
+/// How far a translation has come (after XLIFF's states).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum UnitState {
+    /// Written by a person or a model.
+    #[default]
+    Translated,
+    /// Checked by a second reader.
+    Reviewed,
+}
+
+/// One translated text.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Unit {
+    /// Key of the English text.
+    pub id: String,
+    /// [`src_hash`] of the English text this translates.
+    pub src: String,
+    /// The translation.
+    pub text: String,
+    /// How far it has come.
+    #[serde(default)]
+    pub state: UnitState,
+}
+
+/// One English text to translate, with its key.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Source {
+    /// The key.
+    pub id: String,
+    /// The English text.
+    pub text: String,
+}
+
+/// The first 12 lower-case hex digits of the SHA-256 of `english`, normalised: line ends as `\n`, trailing spaces
+/// of each line dropped, leading and trailing blank lines dropped.
+#[must_use]
+pub fn src_hash(english: &str) -> String {
+    use std::fmt::Write as _;
+    let norm: Vec<&str> = english.lines().map(str::trim_end).collect();
+    let joined = norm.join("\n");
+    let digest = Sha256::digest(joined.trim().as_bytes());
+    let mut out = String::with_capacity(12);
+    for b in digest.iter().take(6) {
+        let _ = write!(out, "{b:02x}");
+    }
+    out
+}
+
+/// True when `s` has the form of a [`src_hash`].
+#[must_use]
+pub fn is_src_hash(s: &str) -> bool {
+    s.len() == 12 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+/// Split Markdown into keyed blocks (see the module docs), in order.
+#[must_use]
+pub fn md_blocks(md: &str) -> Vec<Source> {
+    let mut chunks: Vec<String> = Vec::new();
+    let mut cur: Vec<&str> = Vec::new();
+    let mut fence: Option<&str> = None;
+    for line in md.lines() {
+        let t = line.trim_start();
+        match fence {
+            Some(mark) => {
+                if t.starts_with(mark) {
+                    fence = None;
+                }
+                cur.push(line);
+                continue;
+            }
+            None if t.starts_with("```") || t.starts_with("~~~") => {
+                fence = Some(t.get(..3).unwrap_or("```"));
+                cur.push(line);
+                continue;
+            }
+            None => {}
+        }
+        if line.trim().is_empty() {
+            if !cur.is_empty() {
+                chunks.push(cur.join("\n"));
+                cur.clear();
+            }
+        } else {
+            cur.push(line);
+        }
+    }
+    if !cur.is_empty() {
+        chunks.push(cur.join("\n"));
+    }
+
+    let mut out = Vec::with_capacity(chunks.len());
+    let mut section = "top".to_owned();
+    let mut k = 0_usize;
+    for (i, chunk) in chunks.into_iter().enumerate() {
+        if let Some(head) = chunk.strip_prefix("## ") {
+            let num: String = head.chars().take_while(char::is_ascii_digit).collect();
+            section = if num.is_empty() {
+                format!("x{i}")
+            } else {
+                format!("s{num}")
+            };
+            k = 0;
+            // a heading with text right under it (no blank line) is two units
+            let (line, rest) = chunk.split_once('\n').unwrap_or((&chunk, ""));
+            out.push(Source {
+                id: format!("{section}.h"),
+                text: line.to_owned(),
+            });
+            if !rest.trim().is_empty() {
+                k = 1;
+                out.push(Source {
+                    id: format!("{section}.b1"),
+                    text: rest.to_owned(),
+                });
+            }
+        } else {
+            k += 1;
+            out.push(Source {
+                id: format!("{section}.b{k}"),
+                text: chunk,
+            });
+        }
+    }
+    out
+}
+
+/// Join blocks back into Markdown, one blank line between them.
+#[must_use]
+pub fn md_join<'a>(blocks: impl IntoIterator<Item = &'a str>) -> String {
+    let mut out = blocks.into_iter().collect::<Vec<_>>().join("\n\n");
+    out.push('\n');
+    out
+}
+
+/// Call `f` with the key and a mutable reference of every text of `spec` that is translated through units (titles,
+/// interface overrides, tab labels and every text in the tab blocks), in document order.
+pub fn spec_texts_mut(spec: &mut Spec, f: &mut dyn FnMut(&str, &mut Text)) {
+    f("title", &mut spec.title);
+    f("tagline", &mut spec.tagline);
+    let ui = &mut spec.ui;
+    for (key, t) in [
+        ("ui.skip", &mut ui.skip),
+        ("ui.tabs", &mut ui.tabs),
+        ("ui.lang", &mut ui.lang),
+        ("ui.theme", &mut ui.theme),
+        ("ui.print", &mut ui.print),
+    ] {
+        if let Some(t) = t {
+            f(key, t);
+        }
+    }
+    f("ui.footer", &mut ui.footer);
+    f("ui.version", &mut ui.version);
+    for tab in &mut spec.tabs {
+        let at = format!("tabs.{}", tab.id);
+        f(&format!("{at}.label"), &mut tab.label);
+        blocks_mut(&at, &mut tab.blocks, f);
+    }
+}
+
+fn blocks_mut(at: &str, blocks: &mut [Block], f: &mut dyn FnMut(&str, &mut Text)) {
+    for (i, block) in blocks.iter_mut().enumerate() {
+        let p = format!("{at}.{i}");
+        match block {
+            Block::LangSplit(inner) => blocks_mut(&p, inner, f),
+            Block::Heading { text, .. } => f(&format!("{p}.heading"), text),
+            Block::Intro(t) => f(&format!("{p}.intro"), t),
+            Block::Cards(cards) => {
+                for (c, card) in cards.iter_mut().enumerate() {
+                    for (k, part) in card.iter_mut().enumerate() {
+                        let q = format!("{p}.cards.{c}.{k}");
+                        f(&format!("{q}.heading"), &mut part.heading);
+                        if let Some(t) = &mut part.text {
+                            f(&format!("{q}.text"), t);
+                        }
+                        for (j, chip) in part.chips.iter_mut().enumerate() {
+                            f(&format!("{q}.chips.{j}"), chip);
+                        }
+                    }
+                }
+            }
+            Block::Decisions(items) => {
+                for d in items {
+                    let q = d.id.clone();
+                    f(&format!("{q}.title"), &mut d.title);
+                    f(&format!("{q}.text"), &mut d.text);
+                    f(&format!("{q}.why"), &mut d.why);
+                    for (k, alt) in d.alternatives.iter_mut().enumerate() {
+                        f(&format!("{q}.alternatives.{k}"), alt);
+                    }
+                }
+            }
+            Block::Questions(items) => {
+                for q in items {
+                    let id = q.id.clone();
+                    f(&format!("{id}.text"), &mut q.text);
+                    if let Some(t) = &mut q.default {
+                        f(&format!("{id}.default"), t);
+                    }
+                    if let Some(t) = &mut q.answer {
+                        f(&format!("{id}.answer"), t);
+                    }
+                }
+            }
+            Block::Section { .. } | Block::Sections { .. } | Block::Include(_) => {}
+        }
+    }
+}
+
+/// The texts of `spec` in `lang` (the English ones with [`SOURCE_LANG`]), keyed. Texts with no English are left out:
+/// they have nothing to translate.
+#[must_use]
+pub fn spec_sources(spec: &Spec, lang: &str) -> Vec<Source> {
+    let mut copy = spec.clone();
+    let mut out = Vec::new();
+    spec_texts_mut(&mut copy, &mut |id, t| {
+        if t.get(SOURCE_LANG).is_some_and(|s| !s.trim().is_empty())
+            && let Some(s) = t.get(lang)
+        {
+            out.push(Source {
+                id: id.to_owned(),
+                text: s.clone(),
+            });
+        }
+    });
+    out
+}
+
+/// Set `lang` in every text of `spec` from `texts` by key; a text with no entry gets its English.
+pub fn fill_spec(spec: &mut Spec, lang: &str, texts: &BTreeMap<String, String>) {
+    spec_texts_mut(spec, &mut |id, t| {
+        if let Some(s) = texts.get(id).or_else(|| t.get(SOURCE_LANG)).cloned() {
+            t.insert(lang.to_owned(), s);
+        }
+    });
+}
+
+/// Keep only the English of every text of `spec` (`folio i18n import`).
+pub fn english_only(spec: &mut Spec) {
+    spec_texts_mut(spec, &mut |_, t| t.retain(|k, _| k == SOURCE_LANG));
+}
+
+/// Rebuild Markdown in another language: every English block replaced by its translation from `texts`.
+#[must_use]
+pub fn md_rebuild(blocks: &[Source], texts: &BTreeMap<String, String>) -> String {
+    md_join(
+        blocks
+            .iter()
+            .map(|b| texts.get(&b.id).map_or(b.text.as_str(), String::as_str)),
+    )
+}
+
+/// One document's units in one language, with the file they were read from (for finding paths).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnitFile {
+    /// Path relative to the page folder (`i18n/uk/overview.yaml`).
+    pub path: String,
+    /// The units, as read.
+    pub units: Vec<Unit>,
+}
+
+/// The translation of each English text in one language, and the findings: the text is the unit's when it is
+/// current, else the English (stale or missing, [`I18N_STALE`]); bad units are [`I18N_ORPHAN`].
+#[must_use]
+pub fn translate(
+    sources: &[Source],
+    file: &UnitFile,
+    status: LangStatus,
+    lang: &str,
+) -> (BTreeMap<String, String>, Vec<Finding>) {
+    let mut found = Vec::new();
+    let known: BTreeSet<&str> = sources.iter().map(|s| s.id.as_str()).collect();
+    let mut by_id: BTreeMap<&str, &Unit> = BTreeMap::new();
+    for u in &file.units {
+        let at = format!("{}:{}", file.path, u.id);
+        if !known.contains(u.id.as_str()) {
+            found.push(Finding::new(
+                I18N_ORPHAN,
+                at,
+                "names no English text (run `folio i18n update`)",
+            ));
+        } else if !is_src_hash(&u.src) {
+            found.push(Finding::new(
+                I18N_ORPHAN,
+                at,
+                format!("src {:?} is not 12 hex digits", u.src),
+            ));
+        } else if by_id.insert(u.id.as_str(), u).is_some() {
+            found.push(Finding::new(I18N_ORPHAN, at, "appears twice"));
+        }
+    }
+    let mut out = BTreeMap::new();
+    for s in sources {
+        let unit = by_id.get(s.id.as_str());
+        let current = unit.filter(|u| u.src == src_hash(&s.text));
+        if let Some(u) = current {
+            out.insert(s.id.clone(), u.text.clone());
+            continue;
+        }
+        out.insert(s.id.clone(), s.text.clone());
+        let what = if unit.is_some() {
+            "stale: the English changed since it was translated"
+        } else {
+            "missing"
+        };
+        let message = format!("{lang} {what} (`folio i18n todo --lang {lang}`)");
+        let at = format!("{}:{}", file.path, s.id);
+        found.push(match status {
+            LangStatus::Required => Finding::new(I18N_STALE, at, message),
+            LangStatus::Draft => Finding::warning(I18N_STALE, at, format!("{message}; the page shows English")),
+        });
+    }
+    (out, found)
+}
+
+/// Units for `sources` from an older set: each kept unit follows its English text. A unit whose key is gone or whose
+/// hash no longer matches its key's text moves to the text with its old hash in the same section (same key prefix),
+/// so a translation follows its paragraph when blocks are inserted; what still names no text is dropped. Returned in
+/// English order, with the number of dropped units.
+#[must_use]
+pub fn update(sources: &[Source], units: &[Unit]) -> (Vec<Unit>, usize) {
+    let current = |u: &Unit| sources.iter().any(|s| s.id == u.id && src_hash(&s.text) == u.src);
+    let mut placed: BTreeMap<String, Unit> = BTreeMap::new();
+    for u in units.iter().filter(|u| current(u)) {
+        placed.entry(u.id.clone()).or_insert_with(|| u.clone());
+    }
+    let section = |id: &str| id.rsplit_once('.').map_or(String::new(), |(s, _)| s.to_owned());
+    let mut left = Vec::new();
+    for u in units.iter().filter(|u| !current(u)) {
+        let moved = sources
+            .iter()
+            .find(|s| !placed.contains_key(&s.id) && section(&s.id) == section(&u.id) && src_hash(&s.text) == u.src);
+        match moved {
+            Some(s) => {
+                placed.insert(
+                    s.id.clone(),
+                    Unit {
+                        id: s.id.clone(),
+                        ..u.clone()
+                    },
+                );
+            }
+            None => left.push(u),
+        }
+    }
+    let mut dropped = 0;
+    for u in left {
+        if sources.iter().any(|s| s.id == u.id) && !placed.contains_key(&u.id) {
+            // still the same key: kept, stale, so `todo` shows the old translation
+            placed.insert(u.id.clone(), u.clone());
+        } else {
+            dropped += 1;
+        }
+    }
+    let ordered = sources.iter().filter_map(|s| placed.remove(&s.id)).collect();
+    (ordered, dropped)
+}
+
+/// One entry of `folio i18n todo`: a text whose unit is stale or missing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Todo {
+    /// Unit document (`overview`, or a Markdown stem).
+    pub doc: String,
+    /// Key.
+    pub id: String,
+    /// The English to translate.
+    pub en: String,
+    /// The stale translation, when there is one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub old: Option<String>,
+}
+
+/// The texts of `sources` whose unit in `units` is stale or missing.
+#[must_use]
+pub fn todo(doc: &str, sources: &[Source], units: &[Unit]) -> Vec<Todo> {
+    sources
+        .iter()
+        .filter_map(|s| {
+            let unit = units.iter().find(|u| u.id == s.id);
+            if unit.is_some_and(|u| u.src == src_hash(&s.text)) {
+                return None;
+            }
+            Some(Todo {
+                doc: doc.to_owned(),
+                id: s.id.clone(),
+                en: s.text.clone(),
+                old: unit.map(|u| u.text.clone()),
+            })
+        })
+        .collect()
+}
+
+/// Write translations into `units`: each `(id, text)` gets the current hash of its English text and state
+/// `translated`. Returned in English order.
+///
+/// # Errors
+///
+/// The first id that names no English text.
+pub fn set(sources: &[Source], units: &[Unit], new: &[(String, String)]) -> Result<Vec<Unit>, String> {
+    let mut by_id: BTreeMap<String, Unit> = units.iter().map(|u| (u.id.clone(), u.clone())).collect();
+    for (id, text) in new {
+        let s = sources
+            .iter()
+            .find(|s| &s.id == id)
+            .ok_or_else(|| format!("{id} names no English text"))?;
+        by_id.insert(
+            id.clone(),
+            Unit {
+                id: id.clone(),
+                src: src_hash(&s.text),
+                text: text.clone(),
+                state: UnitState::Translated,
+            },
+        );
+    }
+    let ordered: Vec<Unit> = sources.iter().filter_map(|s| by_id.remove(&s.id)).collect();
+    Ok(ordered)
+}
+
+/// Units for one language from parallel texts (`folio i18n import`): every English text whose key has a text in
+/// `other`, current.
+#[must_use]
+pub fn import(sources: &[Source], other: &[Source]) -> Vec<Unit> {
+    sources
+        .iter()
+        .filter_map(|s| {
+            let t = other.iter().find(|o| o.id == s.id)?;
+            Some(Unit {
+                id: s.id.clone(),
+                src: src_hash(&s.text),
+                text: t.text.clone(),
+                state: UnitState::Translated,
+            })
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn src(id: &str, text: &str) -> Source {
+        Source {
+            id: id.to_owned(),
+            text: text.to_owned(),
+        }
+    }
+
+    fn unit(id: &str, en: &str, text: &str) -> Unit {
+        Unit {
+            id: id.to_owned(),
+            src: src_hash(en),
+            text: text.to_owned(),
+            state: UnitState::Translated,
+        }
+    }
+
+    #[test]
+    fn hash_ignores_trailing_space_and_line_ends() {
+        assert_eq!(src_hash("a  \r\nb\n"), src_hash("a\nb"));
+        assert_ne!(src_hash("a"), src_hash("b"));
+        assert!(is_src_hash(&src_hash("x")));
+    }
+
+    #[test]
+    fn blocks_follow_section_numbers_and_keep_fences_whole() {
+        let md = "# T\n\nIntro.\n\n## 1. One\n\nPara.\n\n```\na\n\nb\n```\n\n## 2. Two\nBody.\n";
+        let ids: Vec<String> = md_blocks(md).into_iter().map(|b| b.id).collect();
+        assert_eq!(ids, ["top.b1", "top.b2", "s1.h", "s1.b1", "s1.b2", "s2.h", "s2.b1"]);
+        let fence = &md_blocks(md)[4].text;
+        assert_eq!(fence, "```\na\n\nb\n```");
+    }
+
+    #[test]
+    fn translate_uses_current_units_and_flags_stale_missing_orphans() {
+        let sources = [src("a", "One"), src("b", "Two"), src("c", "Three")];
+        let file = UnitFile {
+            path: "i18n/uk/overview.yaml".to_owned(),
+            units: vec![
+                unit("a", "One", "Один"),
+                unit("b", "Old two", "Два"),
+                unit("z", "Gone", "Нема"),
+            ],
+        };
+        let (texts, found) = translate(&sources, &file, LangStatus::Required, "uk");
+        assert_eq!(texts["a"], "Один");
+        assert_eq!(texts["b"], "Two");
+        let codes: Vec<(&str, &str, bool)> = found.iter().map(|f| (f.code, f.path.as_str(), f.warning)).collect();
+        assert_eq!(
+            codes,
+            [
+                (I18N_ORPHAN, "i18n/uk/overview.yaml:z", false),
+                (I18N_STALE, "i18n/uk/overview.yaml:b", false),
+                (I18N_STALE, "i18n/uk/overview.yaml:c", false),
+            ]
+        );
+        let (_, draft) = translate(&sources, &file, LangStatus::Draft, "uk");
+        assert!(draft.iter().filter(|f| f.code == I18N_STALE).all(|f| f.warning));
+    }
+
+    #[test]
+    fn update_moves_a_unit_with_its_paragraph() {
+        // a paragraph was inserted before s1.b1: the old s1.b1 is now s1.b2
+        let sources = [src("s1.b1", "New."), src("s1.b2", "Old."), src("s2.b1", "Else.")];
+        let units = [unit("s1.b1", "Old.", "Старий."), unit("s9.b1", "Gone.", "Нема.")];
+        let (out, dropped) = update(&sources, &units);
+        assert_eq!(out, [unit("s1.b2", "Old.", "Старий.")]);
+        assert_eq!(dropped, 1);
+    }
+
+    #[test]
+    fn todo_and_set_round_trip() {
+        let sources = [src("a", "One"), src("b", "Two")];
+        let units = [unit("a", "Uno", "Один")];
+        let open = todo("overview", &sources, &units);
+        assert_eq!(open.len(), 2);
+        assert_eq!(open[0].old.as_deref(), Some("Один"));
+        let answers: Vec<(String, String)> = open.iter().map(|t| (t.id.clone(), format!("uk {}", t.en))).collect();
+        let done = set(&sources, &units, &answers).unwrap_or_default();
+        assert_eq!(todo("overview", &sources, &done), []);
+        assert_eq!(done[1].text, "uk Two");
+        assert!(set(&sources, &units, &[("zz".to_owned(), "x".to_owned())]).is_err());
+    }
+}
