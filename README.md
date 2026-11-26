@@ -10,11 +10,48 @@ Status: walking skeleton (slice 1). The spec format (`overview.yaml`, "schema 0"
 ```bash
 cargo run -- build fixtures/mentalang          # writes fixtures/mentalang/overview.html
 cargo run -- build --check fixtures/mentalang  # exit 1 when the committed page is stale
+cargo run -- check fixtures/mentalang          # every rule below; exit 1 on any finding
+cargo run -- check --format json fixtures/mentalang
 ```
+
+## Check
+
+`folio check <dir>` runs the spec contract and the page rules and exits 1 when anything is found. Text output is one
+`<code> <path>: <message>` line per finding (then `ok: <dir> passes every check` when there is none).
+`--format json` prints [JSON Lines](https://jsonlines.org): one object per finding with exactly the string keys
+`code`, `path` and `message`, keys sorted, nothing else on stdout; no finding means empty output and exit 0. A load
+error is a `load` finding, so the stream is always complete.
+
+```json
+{"code":"link-unresolved","message":"link to #nowhere, which no element of the page has as its id","path":"overview.html:41"}
+```
+
+| Code | Rule | Path |
+| --- | --- | --- |
+| `load` | the folder loads and renders (files present, YAML parses, no stale fragment) | the folder or file |
+| `contract` | the spec contract: schema number, every text in every language, ids unique, sections exist, fragments valid | dotted spec path (`tabs[1] (id brand).blocks[0]`) |
+| `id-duplicate` | every `id` in the page is unique | `overview.html:<line>` |
+| `link-unresolved` | every in-page link (`href="#x"`) names an id of the page | `overview.html:<line>` |
+| `network-ref` | no `http://` or `https://` outside a link's `href` (or an `xmlns` name): the page works offline | `overview.html:<line>` |
+| `size-budget` | the page is at most `check.max_bytes` (default 400 KiB) | `overview.html` |
+| `deny-pattern` | no line of a spec text or a Markdown source matches `check.deny_patterns` | spec path or `<source>:<line>` |
+| `output-stale` | the committed `overview.html` equals what the sources build | `overview.html` |
+
+The repo's settings, all optional, in `overview.yaml`:
+
+```yaml
+check:
+  max_bytes: 409600
+  deny_patterns:   # regular expressions (fancy-regex: look-around allowed), matched per line
+    - {pattern: "[Пп]роект(?!ув)", why: "spelling: 'проєкт' (2019 orthography)"}
+```
+
+Decision and question ids (D-N, Q-N) are checked once the spec has decision and question items (not in schema 1).
 
 ## Layout
 
-- `crates/folio-core`: the data model, section splitting, validation. Pure: no file system, clock or environment.
+- `crates/folio-core`: the data model, section splitting, validation and the `folio check` rules (`rules.rs`). Pure:
+  no file system, clock or environment.
 - `crates/folio-render`: HTML from the model (askama templates, `pulldown-cmark`, embedded `page.css` / `page.js`).
   Table body cells carry their column head as `data-label` (stacked cells on narrow screens). The interface text of
   the page chrome (skip link, tab list, language, theme and print labels) is built in, one key map per language in
