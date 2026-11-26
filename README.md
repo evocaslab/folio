@@ -64,8 +64,8 @@ Decision and question ids (D-N, Q-N) are checked once the spec has decision and 
 
 ## Gate
 
-`just check`: fmt, clippy (`-D warnings`), docs, tests, cargo-deny, and the fixture page is current. CI runs the same
-steps plus `scripts/budgets.sh --enforce`.
+`just check`: fmt, clippy (`-D warnings`), docs, tests, cargo-deny, the fixture pages are current and pass
+`folio check`. CI runs the same steps plus `scripts/budgets.sh --enforce`, and the browser tests as a second job.
 
 ## Budgets
 
@@ -83,7 +83,14 @@ The page size is also a test (`page_stays_within_its_size_budget`); CI enforces 
 ## Tests
 
 - `outline_equals_the_python_generators_page`: the normalised outline (landmarks, tab and panel ids and order, heading
-  levels and texts per language) of the fixture output equals the oracle's.
+  levels and texts per language) of the fixture output equals the oracle's, apart from two listed accessibility fixes
+  (the wordmark is the page's `h1`; the lead card heading is an `h3`).
+- Browser tests (`tests/browser/`, Playwright with `@axe-core/playwright`; CI job `browser`, locally `just browser`):
+  every committed `fixtures/*/overview.html`, opened from `file://`, in light and dark, every language and tab: nothing
+  reaches past 320 CSS px (WCAG 2.2 1.4.10; a box that scrolls on its own is allowed), axe with the WCAG 2.0 to 2.2 A
+  and AA tags plus best-practice reports zero violations, the tabs follow the keyboard pattern (arrows, Home, End, one
+  tab in the Tab order), print media shows every panel, and the console has no errors. A negative test makes a pill
+  chip unable to wrap and expects the reflow check to name it. Node and pnpm are needed only for these tests.
 - `two_builds_give_the_same_bytes`, `committed_fixture_output_is_current`, and checks that the page holds no network
   references or external resources.
 - Page goldens (`crates/folio/tests/page.rs`, insta): the fixture page's head and body, one block element per line, in
