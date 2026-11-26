@@ -5,14 +5,153 @@ use std::collections::BTreeMap;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-/// The `overview.yaml` schema number this folio reads.
+/// The `overview.yaml` schema number with every text as a map of languages.
 pub const SCHEMA: u32 = 1;
+
+/// The `overview.yaml` schema number with English-only texts and translations in i18n units (see [`crate::i18n`]).
+pub const SCHEMA_I18N: u32 = 2;
+
+/// The language every schema-2 text and source is written in.
+pub const SOURCE_LANG: &str = "en";
 
 use crate::fragment::Fragment;
 use crate::source::MdSource;
 
 /// A text in every content language, keyed by language code.
-pub type Text = BTreeMap<String, String>;
+///
+/// In the spec it is written either as a map (`{uk: .., en: ..}`, schema 1) or as one English string (schema 2),
+/// which reads as `{en: ..}`; the loader then fills the other languages from the i18n units. A text holding only
+/// English is written back as the plain string.
+#[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Text(BTreeMap<String, String>);
+
+impl Text {
+    /// An empty text.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self(BTreeMap::new())
+    }
+
+    /// A text with only the English string `s`.
+    #[must_use]
+    pub fn english(s: impl Into<String>) -> Self {
+        Self(BTreeMap::from([(SOURCE_LANG.to_owned(), s.into())]))
+    }
+}
+
+impl std::ops::Deref for Text {
+    type Target = BTreeMap<String, String>;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl std::ops::DerefMut for Text {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
+}
+
+impl<const N: usize> From<[(String, String); N]> for Text {
+    fn from(pairs: [(String, String); N]) -> Self {
+        Self(BTreeMap::from(pairs))
+    }
+}
+
+impl FromIterator<(String, String)> for Text {
+    fn from_iter<I: IntoIterator<Item = (String, String)>>(iter: I) -> Self {
+        Self(iter.into_iter().collect())
+    }
+}
+
+impl<'a> IntoIterator for &'a Text {
+    type Item = (&'a String, &'a String);
+    type IntoIter = std::collections::btree_map::Iter<'a, String, String>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.iter()
+    }
+}
+
+/// How a text may be written: the schema of [`Text`] (and of a one-file `sources`).
+#[derive(Deserialize, JsonSchema)]
+#[serde(untagged)]
+#[expect(dead_code, reason = "only its JSON Schema is used")]
+enum OneOrMap {
+    /// The English text (schema 2).
+    One(String),
+    /// The text per language code (schema 1).
+    Map(BTreeMap<String, String>),
+}
+
+impl JsonSchema for Text {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "Text".into()
+    }
+    fn json_schema(generator: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        OneOrMap::json_schema(generator)
+    }
+}
+
+impl Serialize for Text {
+    fn serialize<S: serde::Serializer>(&self, ser: S) -> Result<S::Ok, S::Error> {
+        match self.0.get(SOURCE_LANG) {
+            Some(en) if self.0.len() == 1 => ser.serialize_str(en),
+            _ => self.0.serialize(ser),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for Text {
+    fn deserialize<D: serde::Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
+        de.deserialize_any(TextVisitor).map(Self)
+    }
+}
+
+/// Reads a string as `{en: ..}` and a map as itself.
+struct TextVisitor;
+
+impl<'de> serde::de::Visitor<'de> for TextVisitor {
+    type Value = BTreeMap<String, String>;
+
+    fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("an English string or a map of language code to text")
+    }
+
+    fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<Self::Value, E> {
+        Ok(BTreeMap::from([(SOURCE_LANG.to_owned(), v.to_owned())]))
+    }
+
+    fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+        let mut out = BTreeMap::new();
+        while let Some((k, v)) = map.next_entry::<String, String>()? {
+            out.insert(k, v);
+        }
+        Ok(out)
+    }
+}
+
+/// Whether a content language must be complete.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum LangStatus {
+    /// Every unit must be translated and current: a stale or missing unit fails `folio check`.
+    #[default]
+    Required,
+    /// Work in progress: a stale or missing unit is a warning and the page shows the English text there.
+    Draft,
+}
+
+impl LangStatus {
+    /// True for the default, so the key is left out when written.
+    #[must_use]
+    #[expect(
+        clippy::trivially_copy_pass_by_ref,
+        reason = "serde's skip_serializing_if passes a reference"
+    )]
+    pub const fn is_required(&self) -> bool {
+        matches!(self, Self::Required)
+    }
+}
 
 /// A content language of the page.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -24,6 +163,9 @@ pub struct Language {
     pub label: String,
     /// Full name of the language in itself.
     pub name: String,
+    /// Schema 2: whether its translation must be complete (`required`, the default) or may lag (`draft`).
+    #[serde(default, skip_serializing_if = "LangStatus::is_required")]
+    pub status: LangStatus,
 }
 
 /// The two halves of the page wordmark (`Mental` + `ang`).
@@ -71,13 +213,13 @@ pub struct CardPart {
     /// The `h4` heading.
     pub heading: Text,
     /// Optional CSS class of the paragraph (`big`, `muted`).
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub class: Option<String>,
     /// Optional paragraph.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<Text>,
     /// Optional chip list.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub chips: Vec<Text>,
 }
 
@@ -268,8 +410,8 @@ pub struct Spec {
     pub title: Text,
     /// Tagline per language.
     pub tagline: Text,
-    /// Markdown source file per language, relative to the spec.
-    pub sources: BTreeMap<String, String>,
+    /// Markdown source file per language, relative to the spec; in schema 2 the one English file.
+    pub sources: Text,
     /// File with the colour token CSS, relative to the spec.
     pub theme: String,
     /// Interface strings.

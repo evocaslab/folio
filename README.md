@@ -18,9 +18,10 @@ cargo run -- check --format json fixtures/mentalang
 
 `folio check <dir>` runs the spec contract and the page rules and exits 1 when anything is found. Text output is one
 `<code> <path>: <message>` line per finding (then `ok: <dir> passes every check` when there is none).
-`--format json` prints [JSON Lines](https://jsonlines.org): one object per finding with exactly the string keys
-`code`, `path` and `message`, keys sorted, nothing else on stdout; no finding means empty output and exit 0. A load
-error is a `load` finding, so the stream is always complete.
+`--format json` prints [JSON Lines](https://jsonlines.org): one object per finding with the string keys `code`, `path`
+and `message`, plus `"warning": true` on a warning, keys sorted, nothing else on stdout; no finding means empty
+output and exit 0. Warnings (only a `draft` language's open translations so far) are printed but do not fail the
+check. A load error is a `load` finding, so the stream is always complete.
 
 ```json
 {"code":"link-unresolved","message":"link to #nowhere, which no element of the page has as its id","path":"overview.html:41"}
@@ -30,6 +31,8 @@ error is a `load` finding, so the stream is always complete.
 | --- | --- | --- |
 | `load` | the folder loads and renders (files present, YAML parses, no stale fragment) | the folder or file |
 | `contract` | the spec contract: schema number, every text in every language, ids unique, sections exist, fragments valid | dotted spec path (`tabs[1] (id brand).blocks[0]`) |
+| `i18n-stale` | schema 2: every English text has a current unit in each other language (a warning for a `draft` language) | `i18n/<lang>/<doc>.yaml:<unit id>` |
+| `i18n-orphan` | schema 2: every unit names an English text, once, with a 12-hex `src` | `i18n/<lang>/<doc>.yaml:<unit id>` |
 | `id-duplicate` | every `id` in the page is unique | `overview.html:<line>` |
 | `link-unresolved` | every in-page link (`href="#x"`) names an id of the page | `overview.html:<line>` |
 | `network-ref` | no `http://` or `https://` outside a link's `href` (or an `xmlns` name): the page works offline | `overview.html:<line>` |
@@ -63,6 +66,26 @@ item renders as a card whose HTML id is its own id, and a `D-<n>` / `Q-<n>` in a
 ```
 
 `date` is `YYYY-MM` or `YYYY-MM-DD`; `evidence` lists in-page ids (a fragment section, another item).
+
+## Translations (schema 2)
+
+With `schema: 2` every text in `overview.yaml` is one English string (`title: "Mentalang: project overview"`) and
+`sources` names the one English Markdown file (`sources: OVERVIEW.md`). The other languages live in units beside the
+spec, one file per document: `i18n/<lang>/spec.yaml` for the spec's texts, `i18n/<lang>/OVERVIEW.yaml` for the
+Markdown. A unit is `{id, src, text, state}`: `id` keys the English text (a spec path such as `tabs.overview.label` or
+`D-1.why`; a Markdown block as `s<N>.h` for the `## N.` heading, `s<N>.b<k>` for the k-th block after it, `top.b<k>`
+before the first section), `src` is the first 12 hex digits of the SHA-256 of the normalised English, `state` is
+`translated` or `reviewed`. Editing an English text makes its units stale. A language may be `status: draft`: its
+stale or missing units are warnings and the page shows the English there.
+
+```bash
+folio i18n import <dir>                  # schema 1 -> 2: units from the parallel texts, spec rewritten English-only
+folio i18n todo <dir> --lang uk --json   # stale or missing texts: [{doc, id, en, old?}]
+folio i18n set <dir> --lang uk --from answers.json   # the todo list with `text` added to each entry
+folio i18n update <dir>                  # after an English edit: units follow moved blocks, dropped ones go
+```
+
+`fixtures/mentalang` is schema 2; `fixtures/composite` stays schema 1 (both are supported).
 
 ## Layout
 
