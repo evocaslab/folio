@@ -160,7 +160,7 @@ pub fn load_fragment(dir: &Path, id: &str) -> Result<Fragment, LoadError> {
         }
         fonts.insert(font.sha256.clone(), bytes);
     }
-    let tokens_css = match &manifest.tokens_css {
+    let style_css = match &manifest.style_file {
         Some(name) => read_text(&inside(dir, name)?)?,
         None => String::new(),
     };
@@ -168,7 +168,7 @@ pub fn load_fragment(dir: &Path, id: &str) -> Result<Fragment, LoadError> {
     Ok(Fragment {
         manifest,
         html,
-        tokens_css,
+        style_css,
         fonts,
     })
 }

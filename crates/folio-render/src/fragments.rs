@@ -98,7 +98,7 @@ pub(crate) fn page_css(input: &Input) -> String {
     let mut tokens_seen = BTreeSet::new();
     let mut fonts: BTreeMap<&str, (&FontRef, &[u8])> = BTreeMap::new();
     for frag in input.fragments.values() {
-        let css = frag.tokens_css.trim();
+        let css = frag.style_css.trim();
         if !css.is_empty() && tokens_seen.insert(css) {
             out.push_str(css);
             out.push('\n');

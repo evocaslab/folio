@@ -87,7 +87,8 @@ pub struct Manifest {
     pub sections: Vec<FragmentSection>,
     /// Optional CSS file with the fragment's tokens, relative to the page folder.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub tokens_css: Option<String>,
+    #[serde(rename = "tokens_css")]
+    pub style_file: Option<String>,
     /// Fonts by hash.
     #[serde(default)]
     pub fonts: Vec<FontRef>,
@@ -104,7 +105,7 @@ pub struct Fragment {
     /// The HTML.
     pub html: String,
     /// The tokens CSS, empty when the manifest names none.
-    pub tokens_css: String,
+    pub style_css: String,
     /// Font bytes by `sha256`.
     pub fonts: BTreeMap<String, Vec<u8>>,
 }
@@ -439,7 +440,7 @@ mod tests {
                     title: [("en".to_owned(), "Colours".to_owned())].into(),
                     level: 3,
                 }],
-                tokens_css: None,
+                style_file: None,
                 fonts: vec![FontRef {
                     family: "Inter".to_owned(),
                     weight: 400,
@@ -450,7 +451,7 @@ mod tests {
                 sources: vec![],
             },
             html: html.to_owned(),
-            tokens_css: String::new(),
+            style_css: String::new(),
             fonts: BTreeMap::new(),
         }
     }
