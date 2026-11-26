@@ -166,10 +166,22 @@ fn a_draft_language_only_warns_and_shows_english() {
     let found = i18n_findings(&dir);
     assert!(found.contains(&("i18n-stale".to_owned(), "i18n/ru/OVERVIEW.yaml:s1.b1".to_owned(), true)));
     assert!(found.contains(&("i18n-stale".to_owned(), "i18n/uk/OVERVIEW.yaml:s1.b1".to_owned(), false)));
+    // the page shows the English paragraph in both, marked as English under a note in the page language
+    let html = folio_render::render(&folio_load::load(&dir).unwrap()).unwrap();
+    for (lang, note) in [
+        ("ru", "Ещё не переведено; показано на английском"),
+        ("uk", "Ще не перекладено; показано англійською"),
+    ] {
+        let marked = format!(
+            "<div class=\"fallback\" lang=\"en\"><p class=\"fallback-note\" lang=\"{lang}\">{note}</p>\n<p>A language-learning app for phones."
+        );
+        assert!(html.contains(&marked), "no marked {lang} fallback");
+    }
+    assert!(!html.contains("folio-fallback"), "a fallback mark leaked into the page");
 }
 
 #[test]
-fn an_orphan_unit_is_reported() {
+fn an_orphan_unit_is_reported_and_its_heading_shows_english() {
     let dir = variant("orphan", "i18n/uk/OVERVIEW.yaml", "- id: s1.h\n", "- id: s99.h\n");
     let found = i18n_findings(&dir);
     assert!(found.contains(&(
@@ -178,4 +190,11 @@ fn an_orphan_unit_is_reported() {
         false
     )));
     assert!(found.contains(&("i18n-stale".to_owned(), "i18n/uk/OVERVIEW.yaml:s1.h".to_owned(), false)));
+    let html = folio_render::render(&folio_load::load(&dir).unwrap()).unwrap();
+    assert!(
+        html.contains(
+            "<h3 lang=\"en\">What Mentalang is</h3>\n<p class=\"fallback-note\" lang=\"uk\">Ще не перекладено; показано англійською</p>"
+        ),
+        "the English section heading is not marked"
+    );
 }

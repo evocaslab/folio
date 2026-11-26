@@ -316,7 +316,7 @@ fn resolve(dir: &Path, spec: &mut Spec) -> Result<(BTreeMap<String, MdSource>, V
         let file = read_units(dir, &l.code, &doc)?;
         let (texts, f) = i18n::translate(&blocks, &file, l.status, &l.code);
         found.extend(f);
-        let md = i18n::md_rebuild(&blocks, &texts);
+        let md = i18n::md_rebuild_marked(&blocks, &texts, &i18n::fallback_ids(&blocks, &file));
         sources.insert(l.code.clone(), split(&dir.join(&file.path), &md)?);
     }
     Ok((sources, found))
