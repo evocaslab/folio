@@ -8,7 +8,7 @@ default:
 fmt:
     cargo fmt --all
 
-# The full gate: format check, clippy, docs, tests, cargo-deny, the fixture pages are current and pass folio check.
+# The full gate: fmt, clippy, docs, tests, cargo-deny, fixture pages current and passing folio check, boundaries.
 check:
     cargo fmt --all --check
     cargo clippy --workspace --all-targets --all-features -- -D warnings
@@ -19,9 +19,18 @@ check:
     cargo run -q -- build --check fixtures/composite
     cargo run -q -- check fixtures/mentalang
     cargo run -q -- check fixtures/composite
+    scripts/boundaries.sh
 
 # The gate under the name `hq repos-ship` runs.
 q-check: check
+
+# Crate boundaries: folio-core and folio-render pure, only folio-load touches files (also run by `dossier check`).
+boundaries:
+    scripts/boundaries.sh
+
+# Bulwark static scan, public preset (Semgrep, osv, gitleaks, zizmor); needs `bulwark` on PATH and BULWARK_RULES set.
+q-bulwark:
+    BULWARK_SEMGREP="${BULWARK_SEMGREP:-uvx --from semgrep semgrep}" bulwark scan static . --rules "${BULWARK_RULES:?set BULWARK_RULES to the bulwark rules directory}" --preset public --fail-on medium
 
 # Browser tests of the fixture pages (Playwright, axe); needs Node and pnpm, CI runs them as the `browser` job.
 browser:
