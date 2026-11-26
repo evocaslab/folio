@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `folio check <dir> [--format json]` (slice 5): the spec contract plus the page rules (ids unique, in-page links
+  resolve, no `http(s)://` outside a link href, size budget, the repo's `check.deny_patterns`, committed page
+  current); exit 1 on any finding. JSON Lines output, one `{code, path, message}` per finding, for dossier. New
+  optional `check: {deny_patterns, max_bytes}` key in `overview.yaml` (schema stays 1). Findings carry a code.
+
 - Fragments (slice 4): an `include: {id, sections?}` block embeds a `<id>.fragment.html` natively (no iframe) after
   checking its `<id>.fragment.json` manifest (`folio_fragment: 1`): a source or font whose sha256 changed fails the
   build as a stale fragment, a `<script>` (or iframe, object, embed, base, meta, link, `on*` attribute) or an id

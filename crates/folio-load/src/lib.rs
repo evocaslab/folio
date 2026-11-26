@@ -173,6 +173,32 @@ pub fn load_fragment(dir: &Path, id: &str) -> Result<Fragment, LoadError> {
     })
 }
 
+/// The Markdown sources of `spec` as written, `(file name as the spec names it, text)` in language order, for the
+/// line-based rules of `folio check`.
+///
+/// # Errors
+///
+/// A [`LoadError`] for a path that leaves the folder or a file that cannot be read.
+pub fn source_texts(dir: &Path, spec: &Spec) -> Result<Vec<(String, String)>, LoadError> {
+    spec.sources
+        .values()
+        .map(|name| Ok((name.clone(), read_text(&inside(dir, name)?)?)))
+        .collect()
+}
+
+/// The committed page at `path` (bounded read), or `None` when there is no such file.
+///
+/// # Errors
+///
+/// A [`LoadError`] for a file that exists but cannot be read, is too large or is not UTF-8.
+pub fn read_page(path: &Path) -> Result<Option<String>, LoadError> {
+    match read_text(path) {
+        Ok(text) => Ok(Some(text)),
+        Err(LoadError::Read { source, .. }) if source.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
 /// Lower-case hex SHA-256 of `bytes`.
 #[must_use]
 pub fn sha256_hex(bytes: &[u8]) -> String {
