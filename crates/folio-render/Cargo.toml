@@ -1,5 +1,5 @@
 [package]
-name = "folio-render"
+name = "evocaslab-folio-render"
 description = "folio HTML rendering: page shell templates, parts, embedded CSS and JS (pure: no file system)"
 version.workspace = true
 edition.workspace = true
@@ -8,8 +8,11 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+[lib]
+name = "folio_render"
+
 [dependencies]
-folio-core.workspace = true
+evocaslab-folio-core.workspace = true
 askama.workspace = true
 pulldown-cmark.workspace = true
 serde-saphyr.workspace = true

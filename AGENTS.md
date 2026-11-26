@@ -6,7 +6,8 @@ YAML and Markdown sources. Design: HQ `docs/design/folio-engine.md` (private HQ 
 ## Rules
 
 - Rust workspace by HQ `practices/rust-service.md`: crates `folio-core` (model, pure), `folio-render` (HTML, pure),
-  `folio-load` (the only crate that touches the file system), `folio` (CLI wiring only).
+  `folio-load` (the only crate that touches the file system), `folio` (CLI wiring only). Package names carry the
+  `evocaslab-` prefix (`evocaslab-folio-core`, ...); each `[lib] name` keeps the short import name (`folio_core`).
 - Deterministic output: same input, same bytes. No time, no env, no `HashMap` in output, sorted walks, LF endings.
 - No network at build or run time, no HTTP client crates (`deny.toml` bans them).
 - Gate: `just check` (fmt, clippy `-D warnings`, tests, cargo-deny). It must pass before a commit.

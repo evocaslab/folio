@@ -386,6 +386,56 @@ dependencies = [
 ]
 
 [[package]]
+name = "evocaslab-folio"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "evocaslab-folio-core",
+ "evocaslab-folio-load",
+ "evocaslab-folio-render",
+ "insta",
+ "scraper",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "evocaslab-folio-core"
+version = "0.1.0"
+dependencies = [
+ "fancy-regex",
+ "schemars",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "evocaslab-folio-load"
+version = "0.1.0"
+dependencies = [
+ "evocaslab-folio-core",
+ "serde",
+ "serde-saphyr",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "evocaslab-folio-render"
+version = "0.1.0"
+dependencies = [
+ "askama",
+ "evocaslab-folio-core",
+ "pulldown-cmark",
+ "serde-saphyr",
+ "thiserror",
+]
+
+[[package]]
 name = "fancy-regex"
 version = "0.20.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -401,56 +451,6 @@ name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
-
-[[package]]
-name = "folio"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "clap",
- "folio-core",
- "folio-load",
- "folio-render",
- "insta",
- "scraper",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "folio-core"
-version = "0.1.0"
-dependencies = [
- "fancy-regex",
- "schemars",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "folio-load"
-version = "0.1.0"
-dependencies = [
- "folio-core",
- "serde",
- "serde-saphyr",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "folio-render"
-version = "0.1.0"
-dependencies = [
- "askama",
- "folio-core",
- "pulldown-cmark",
- "serde-saphyr",
- "thiserror",
-]
 
 [[package]]
 name = "getopts"
