@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `folio i18n update` follows whole sections: each section's units move to the section that now holds most of their
+  English, so inserting or renumbering a `## N.` section leaves only the new section to translate (a heading whose
+  number alone changed is renumbered in its translation). The Mentalang footer now names `OVERVIEW.md` and its units.
+
 - Features block: `features: {from: docs/features.json}` inside a split renders one card per feature (name, status
   chip, summary) from the JSON of HQ's `docs-features list --json` (schema 1); a missing file or another schema fails
   the load. Schema 2 translates names and summaries through units `features.<id>.name|summary`. New interface keys
