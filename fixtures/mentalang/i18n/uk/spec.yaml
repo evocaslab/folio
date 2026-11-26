@@ -7,8 +7,8 @@
   text: Думайте мовою.
   state: translated
 - id: ui.footer
-  src: 3e5020c97e4c
-  text: "Згенеровано folio з OVERVIEW.md, OVERVIEW.uk.md, OVERVIEW.ru.md. Не редагуйте вручну; команда:"
+  src: "835026e88071"
+  text: "Згенеровано folio з OVERVIEW.md та його одиниць перекладу в i18n/. Не редагуйте вручну; команда:"
   state: translated
 - id: ui.version
   src: 9b707ecb1055

@@ -98,6 +98,10 @@ folio i18n set <dir> --lang uk --from answers.json   # the todo list with `text`
 folio i18n update <dir>                  # after an English edit: units follow moved blocks, dropped ones go
 ```
 
+`folio i18n update` first moves each section's units to the section that now holds most of their English, so
+inserting or renumbering a `## N.` section keeps every other section's translations (a heading whose number alone
+changed gets the new number in its translation too); then a unit follows its paragraph within the section.
+
 `fixtures/mentalang` is schema 2; `fixtures/composite` stays schema 1 (both are supported).
 
 ## Layout
