@@ -1,0 +1,6 @@
+# Stand-in for a brandforge brand.yaml: the composite fixture's brand fragment lists this file with its hash, so an
+# edit here without rebuilding the fragment makes `folio build` fail as stale.
+name: Composite
+colours:
+  ink: "#1d2433"
+  accent: "#3846b8"

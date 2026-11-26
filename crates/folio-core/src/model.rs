@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 /// The `overview.yaml` schema number this folio reads.
 pub const SCHEMA: u32 = 1;
 
+use crate::fragment::Fragment;
 use crate::source::MdSource;
 
 /// A text in every content language, keyed by language code.
@@ -114,6 +115,20 @@ pub enum Block {
     },
     /// A grid of cards. Only inside a split.
     Cards(Vec<Card>),
+    /// A fragment (`<id>.fragment.html` with `<id>.fragment.json` beside the spec), with one table of contents.
+    /// Not inside a split: the fragment carries every language itself.
+    Include(Include),
+}
+
+/// The `include` block: which fragment, and optionally which of its sections.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Include {
+    /// Fragment id: the files are `<id>.fragment.html` and `<id>.fragment.json`; every id inside starts with `<id>-`.
+    pub id: String,
+    /// Section ids to include, in this order; all sections in manifest order when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sections: Option<Vec<String>>,
 }
 
 /// One tab and its panel.
@@ -165,4 +180,29 @@ pub struct Input {
     pub sources: BTreeMap<String, MdSource>,
     /// Colour token CSS.
     pub theme_css: String,
+    /// Included fragments by id.
+    pub fragments: BTreeMap<String, Fragment>,
+}
+
+impl Spec {
+    /// Ids of every fragment the tabs include, sorted and without repeats.
+    #[must_use]
+    pub fn included_fragments(&self) -> Vec<String> {
+        fn walk(blocks: &[Block], out: &mut std::collections::BTreeSet<String>) {
+            for b in blocks {
+                match b {
+                    Block::Include(inc) => {
+                        out.insert(inc.id.clone());
+                    }
+                    Block::LangSplit(inner) => walk(inner, out),
+                    _ => {}
+                }
+            }
+        }
+        let mut ids = std::collections::BTreeSet::new();
+        for tab in &self.tabs {
+            walk(&tab.blocks, &mut ids);
+        }
+        ids.into_iter().collect()
+    }
 }
