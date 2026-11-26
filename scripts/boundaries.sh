@@ -13,9 +13,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 problems=0
 
-# folio crates a manifest depends on, one per line.
+# folio crates a manifest depends on, one per line (packages are named `evocaslab-folio-*`).
 folio_deps() {
-    grep -oE '^folio-[a-z]+' "$1" || true
+    grep -oE '^evocaslab-folio-[a-z]+' "$1" | sed 's/^evocaslab-//' || true
 }
 
 check_deps() {

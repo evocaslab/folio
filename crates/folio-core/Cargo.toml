@@ -1,5 +1,5 @@
 [package]
-name = "folio-core"
+name = "evocaslab-folio-core"
 description = "folio model, source splitting and checks (pure: no file system, no time, no environment)"
 version.workspace = true
 edition.workspace = true
@@ -7,6 +7,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
+
+[lib]
+name = "folio_core"
 
 [dependencies]
 fancy-regex.workspace = true
