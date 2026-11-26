@@ -20,3 +20,6 @@ status-open: Open
 status-answered: Answered
 status-dropped: Dropped
 untranslated: Not translated yet; shown in English
+feature-built: Built
+feature-partial: Partly built
+feature-planned: Planned

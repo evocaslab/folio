@@ -7,7 +7,8 @@
 //! the English makes the unit stale.
 //!
 //! Keys: a spec text's key is its YAML path ([`spec_texts_mut`]): `title`, `ui.footer`, `tabs.<tab id>.label`,
-//! `tabs.<tab id>.<block>.<inner>.intro`, and a decision's or question's texts under its own id (`D-1.why`). A
+//! `tabs.<tab id>.<block>.<inner>.intro`, a decision's or question's texts under its own id (`D-1.why`), and a
+//! feature's from a `features` file under its id (`features.f.backlog.summary`). A
 //! Markdown block (text between blank lines, a fenced code block kept whole) is keyed by its section number:
 //! `s<N>.h` for the `## N. Title` line, `s<N>.b<k>` for the k-th block after it, `top.b<k>` before the first section
 //! ([`md_blocks`]). Section numbers are what the spec already names, so a reworded heading keeps its keys.
@@ -245,6 +246,12 @@ fn blocks_mut(at: &str, blocks: &mut [Block], f: &mut dyn FnMut(&str, &mut Text)
                     if let Some(t) = &mut q.answer {
                         f(&format!("{id}.answer"), t);
                     }
+                }
+            }
+            Block::Features(feat) => {
+                for item in &mut feat.items {
+                    f(&format!("features.{}.name", item.id), &mut item.name);
+                    f(&format!("features.{}.summary", item.id), &mut item.summary);
                 }
             }
             Block::Section { .. } | Block::Sections { .. } | Block::Include(_) => {}

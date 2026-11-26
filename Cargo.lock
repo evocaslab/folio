@@ -434,6 +434,7 @@ name = "folio-load"
 version = "0.1.0"
 dependencies = [
  "folio-core",
+ "serde",
  "serde-saphyr",
  "serde_json",
  "sha2",

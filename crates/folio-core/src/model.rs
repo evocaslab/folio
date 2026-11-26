@@ -265,6 +265,62 @@ pub enum Block {
     Decisions(Vec<Decision>),
     /// The open questions: one card per question, in the given order. Not inside a split.
     Questions(Vec<Question>),
+    /// The repo's features with their status, read from a features file (see [`Features`]). Only inside a split.
+    Features(Features),
+}
+
+/// A `features` block: `from` names the JSON written by HQ's `docs-features list --json` (schema
+/// [`FEATURES_SCHEMA`]), read by the loader into `items`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Features {
+    /// Path of the features file, inside the page folder (`docs/features.json`).
+    pub from: String,
+    /// The features of that file, in its order; filled by the loader, never written in the spec.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub items: Vec<Feature>,
+}
+
+/// The features file schema number folio reads.
+pub const FEATURES_SCHEMA: u32 = 1;
+
+/// One feature of a features file. Its name and summary are English in the file; schema 2 translates them through
+/// the spec's units, keyed `features.<id>.name` and `features.<id>.summary`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Feature {
+    /// The feature id (`f.backlog`).
+    pub id: String,
+    /// The name.
+    pub name: Text,
+    /// One sentence on what it does.
+    pub summary: Text,
+    /// Where it stands.
+    pub status: FeatureStatus,
+}
+
+/// Where a feature stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum FeatureStatus {
+    /// Works as described.
+    Built,
+    /// Part of it works.
+    Partial,
+    /// Not built yet.
+    Planned,
+}
+
+impl FeatureStatus {
+    /// The lower-case name, as written in the file (also the interface text key `feature-<name>`).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Built => "built",
+            Self::Partial => "partial",
+            Self::Planned => "planned",
+        }
+    }
 }
 
 /// Where a decision stands.
@@ -510,5 +566,27 @@ impl Spec {
             walk(&tab.blocks, &mut ids);
         }
         ids.into_iter().collect()
+    }
+
+    /// Call `f` with every `features` block, in document order (the loader fills their items).
+    ///
+    /// # Errors
+    ///
+    /// The first error `f` returns; the blocks after it are not visited.
+    pub fn features_mut<E>(&mut self, f: &mut dyn FnMut(&mut Features) -> Result<(), E>) -> Result<(), E> {
+        fn walk<E>(blocks: &mut [Block], f: &mut dyn FnMut(&mut Features) -> Result<(), E>) -> Result<(), E> {
+            for b in blocks {
+                match b {
+                    Block::Features(feat) => f(feat)?,
+                    Block::LangSplit(inner) => walk(inner, f)?,
+                    _ => {}
+                }
+            }
+            Ok(())
+        }
+        for tab in &mut self.tabs {
+            walk(&mut tab.blocks, f)?;
+        }
+        Ok(())
     }
 }
