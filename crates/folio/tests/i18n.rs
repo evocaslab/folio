@@ -1,0 +1,181 @@
+//! Translation units (schema 2): the Mentalang fixture is English-only plus units and builds the same page; an edit
+//! of one English paragraph makes exactly its units stale; `todo` and `set` round-trip; `update` follows moved blocks;
+//! a `draft` language only warns.
+
+#![allow(clippy::unwrap_used, reason = "test code: a panic is the failure report")]
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+use serde_json::Value;
+
+fn fixture() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/mentalang")
+}
+
+fn copy_dir(src: &Path, dst: &Path) {
+    fs::create_dir_all(dst).unwrap();
+    for entry in fs::read_dir(src).unwrap() {
+        let path = entry.unwrap().path();
+        let to = dst.join(path.file_name().unwrap());
+        if path.is_dir() {
+            copy_dir(&path, &to);
+        } else {
+            fs::copy(&path, &to).unwrap();
+        }
+    }
+}
+
+/// A fresh copy of the Mentalang fixture with `from` replaced by `to` in `file`.
+fn variant(name: &str, file: &str, from: &str, to: &str) -> PathBuf {
+    let dst = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("i18n-{name}"));
+    let _ = fs::remove_dir_all(&dst);
+    copy_dir(&fixture(), &dst);
+    let path = dst.join(file);
+    let text = fs::read_to_string(&path).unwrap();
+    assert!(text.contains(from), "{file} no longer contains {from:?}");
+    fs::write(&path, text.replacen(from, to, 1)).unwrap();
+    dst
+}
+
+fn folio(args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_folio")).args(args).output().unwrap()
+}
+
+/// `folio check --format json` lines of the i18n rules, as `(code, path, warning)`.
+fn i18n_findings(dir: &Path) -> Vec<(String, String, bool)> {
+    let out = folio(&["check", "--format", "json", dir.to_str().unwrap()]);
+    String::from_utf8(out.stdout)
+        .unwrap()
+        .lines()
+        .map(|l| serde_json::from_str::<Value>(l).unwrap())
+        .filter(|f| f["code"].as_str().unwrap().starts_with("i18n-"))
+        .map(|f| {
+            (
+                f["code"].as_str().unwrap().to_owned(),
+                f["path"].as_str().unwrap().to_owned(),
+                f["warning"].as_bool().unwrap_or(false),
+            )
+        })
+        .collect()
+}
+
+const PARA: &str = "A language-learning web app.";
+
+#[test]
+fn english_only_spec_with_units_builds_the_committed_page() {
+    let spec = fs::read_to_string(fixture().join("overview.yaml")).unwrap();
+    assert!(
+        spec.contains("schema: 2") && spec.contains("sources: OVERVIEW.md"),
+        "{spec}"
+    );
+    assert!(!fixture().join("OVERVIEW.uk.md").exists());
+    let input = folio_load::load(&fixture()).unwrap();
+    for lang in ["uk", "en", "ru"] {
+        assert!(input.spec.title.contains_key(lang), "title misses {lang}");
+        assert!(input.sources.contains_key(lang), "no {lang} source");
+    }
+    let html = folio_render::render(&input).unwrap();
+    let committed = fs::read_to_string(fixture().join("overview.html")).unwrap();
+    assert!(
+        html == committed,
+        "the schema-2 fixture no longer builds the committed page"
+    );
+    assert!(
+        html.contains("Вебзастосунок для вивчення мов."),
+        "the uk paragraph is missing"
+    );
+}
+
+#[test]
+fn an_edited_english_paragraph_makes_exactly_its_units_stale() {
+    let dir = variant("edit", "OVERVIEW.md", PARA, "A language-learning app for phones.");
+    let found = i18n_findings(&dir);
+    assert_eq!(
+        found,
+        [
+            ("i18n-stale".to_owned(), "i18n/uk/OVERVIEW.yaml:s1.b1".to_owned(), false),
+            ("i18n-stale".to_owned(), "i18n/ru/OVERVIEW.yaml:s1.b1".to_owned(), false),
+        ]
+    );
+    let out = folio(&["check", dir.to_str().unwrap()]);
+    assert!(
+        !out.status.success(),
+        "a stale unit of a required language fails the check"
+    );
+}
+
+#[test]
+fn todo_and_set_round_trip() {
+    let dir = variant("todo-set", "OVERVIEW.md", PARA, "A language-learning app for phones.");
+    let d = dir.to_str().unwrap();
+    let out = folio(&["i18n", "todo", d, "--lang", "uk", "--json"]);
+    assert!(out.status.success());
+    let mut todo: Vec<Value> = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(todo.len(), 1, "{todo:?}");
+    assert_eq!(todo[0]["doc"], "OVERVIEW");
+    assert_eq!(todo[0]["id"], "s1.b1");
+    assert!(todo[0]["old"].as_str().unwrap().starts_with("Вебзастосунок"));
+    todo[0]["text"] = Value::from("Застосунок для вивчення мов на телефоні.");
+    let answers = dir.join("answers.json");
+    fs::write(&answers, serde_json::to_string(&todo).unwrap()).unwrap();
+    let out = folio(&["i18n", "set", d, "--lang", "uk", "--from", answers.to_str().unwrap()]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let again = folio(&["i18n", "todo", d, "--lang", "uk", "--json"]);
+    assert_eq!(
+        serde_json::from_slice::<Vec<Value>>(&again.stdout).unwrap(),
+        Vec::<Value>::new()
+    );
+    assert_eq!(
+        i18n_findings(&dir),
+        [("i18n-stale".to_owned(), "i18n/ru/OVERVIEW.yaml:s1.b1".to_owned(), false)]
+    );
+    let html = folio_render::render(&folio_load::load(&dir).unwrap()).unwrap();
+    assert!(html.contains("Застосунок для вивчення мов на телефоні."));
+}
+
+#[test]
+fn update_keeps_units_with_their_paragraph_when_one_is_inserted() {
+    let dir = variant(
+        "update",
+        "OVERVIEW.md",
+        PARA,
+        "A new first paragraph.\n\nA language-learning web app.",
+    );
+    let d = dir.to_str().unwrap();
+    assert!(folio(&["i18n", "update", d]).status.success());
+    let out = folio(&["i18n", "todo", d, "--lang", "ru", "--json"]);
+    let todo: Vec<Value> = serde_json::from_slice(&out.stdout).unwrap();
+    let ids: Vec<&str> = todo.iter().map(|t| t["id"].as_str().unwrap()).collect();
+    assert_eq!(ids, ["s1.b1"], "only the inserted paragraph is new");
+    assert!(todo[0].get("old").is_none(), "{todo:?}");
+}
+
+#[test]
+fn a_draft_language_only_warns_and_shows_english() {
+    let dir = variant(
+        "draft",
+        "overview.yaml",
+        "  name: Русский\n",
+        "  name: Русский\n  status: draft\n",
+    );
+    let md = dir.join("OVERVIEW.md");
+    let text = fs::read_to_string(&md).unwrap();
+    fs::write(&md, text.replacen(PARA, "A language-learning app for phones.", 1)).unwrap();
+    let found = i18n_findings(&dir);
+    assert!(found.contains(&("i18n-stale".to_owned(), "i18n/ru/OVERVIEW.yaml:s1.b1".to_owned(), true)));
+    assert!(found.contains(&("i18n-stale".to_owned(), "i18n/uk/OVERVIEW.yaml:s1.b1".to_owned(), false)));
+}
+
+#[test]
+fn an_orphan_unit_is_reported() {
+    let dir = variant("orphan", "i18n/uk/OVERVIEW.yaml", "- id: s1.h\n", "- id: s99.h\n");
+    let found = i18n_findings(&dir);
+    assert!(found.contains(&(
+        "i18n-orphan".to_owned(),
+        "i18n/uk/OVERVIEW.yaml:s99.h".to_owned(),
+        false
+    )));
+    assert!(found.contains(&("i18n-stale".to_owned(), "i18n/uk/OVERVIEW.yaml:s1.h".to_owned(), false)));
+}

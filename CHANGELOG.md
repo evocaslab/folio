@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Translation units (schema 2): a spec may write every text and its Markdown source in English only; the other
+  languages come from `i18n/<lang>/*.yaml` units keyed by spec path or Markdown block and pinned to a hash of the
+  English. New `folio i18n import|update|todo|set`, check codes `i18n-stale` (a warning for a `draft` language) and
+  `i18n-orphan`; findings may be warnings (`"warning": true` in JSON), which do not fail the check. Languages gain
+  `status: required|draft`. Schema 1 is still read. The Mentalang fixture is now schema 2 and builds the same page.
+
 - Decisions and questions: new `decisions` and `questions` blocks (schema stays 1) render one card per item, with its
   `D-<n>` / `Q-<n>` id as the HTML id, status, date or issue, why, options considered, and links for `supersedes`,
   `evidence` and `blocks`; a `D-<n>` / `Q-<n>` in an item text links to its card. `folio check` gained

@@ -97,6 +97,7 @@ mod tests {
             code: code.to_owned(),
             label: code.to_uppercase(),
             name: code.to_owned(),
+            status: folio_core::LangStatus::Required,
         }
     }
 

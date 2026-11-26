@@ -39,7 +39,14 @@ enum Command {
     },
     /// Print the JSON Schema of `overview.yaml` to stdout (committed as `schema/overview.schema.json`).
     Schema,
+    /// Translation units of a schema-2 page (English source, `i18n/<lang>/*.yaml`).
+    I18n {
+        #[command(subcommand)]
+        command: i18n_cmd::I18nCommand,
+    },
 }
+
+mod i18n_cmd;
 
 /// Output format of `folio check`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
@@ -69,6 +76,7 @@ fn run(cli: &Cli) -> Result<ExitCode> {
             let _ = write!(std::io::stdout(), "{}", folio_core::json_schema());
             Ok(ExitCode::SUCCESS)
         }
+        Command::I18n { command } => i18n_cmd::run(command),
     }
 }
 
@@ -76,13 +84,14 @@ fn run(cli: &Cli) -> Result<ExitCode> {
 /// the JSON stream is always complete.
 fn findings(dir: &std::path::Path) -> Vec<Finding> {
     let load = |e: &dyn std::fmt::Display| vec![Finding::new(rules::LOAD, dir.display().to_string(), e.to_string())];
-    let input = match folio_load::load(dir) {
-        Ok(input) => input,
+    let (input, i18n) = match folio_load::load_page(dir) {
+        Ok(page) => (page.input, page.i18n),
         Err(e) => return load(&format!("{:#}", anyhow::Error::from(e))),
     };
     let mut out = match folio_load::source_texts(dir, &input.spec) {
         Ok(texts) => {
-            let mut found = folio_core::deny_findings(&input.spec, &texts);
+            let mut found = i18n;
+            found.extend(folio_core::deny_findings(&input.spec, &texts));
             found.extend(folio_core::item_findings(&input.spec, &texts));
             found
         }
@@ -127,18 +136,31 @@ fn check(dir: &std::path::Path, format: Format) -> ExitCode {
         let line = match format {
             Format::Text => f.to_string(),
             // the json! value cannot fail to print, unlike to_string of a Serialize type
-            Format::Json => serde_json::json!({"code": f.code, "path": f.path, "message": f.message}).to_string(),
+            Format::Json => {
+                let mut v = serde_json::json!({"code": f.code, "path": f.path, "message": f.message});
+                if f.warning {
+                    v["warning"] = serde_json::Value::Bool(true);
+                }
+                v.to_string()
+            }
         };
         let _ = writeln!(stdout, "{line}");
     }
+    let errors = found.iter().filter(|f| !f.warning).count();
     if format == Format::Text {
-        if found.is_empty() {
-            let _ = writeln!(stdout, "ok: {} passes every check", dir.display());
+        if errors == 0 {
+            let warned = found.len();
+            let note = if warned == 0 {
+                String::new()
+            } else {
+                format!(" ({warned} warning(s))")
+            };
+            let _ = writeln!(stdout, "ok: {} passes every check{note}", dir.display());
         } else {
-            let _ = writeln!(std::io::stderr(), "{} finding(s) in {}", found.len(), dir.display());
+            let _ = writeln!(std::io::stderr(), "{errors} finding(s) in {}", dir.display());
         }
     }
-    if found.is_empty() {
+    if errors == 0 {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
