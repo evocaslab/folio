@@ -76,7 +76,9 @@ Markdown. A unit is `{id, src, text, state}`: `id` keys the English text (a spec
 `D-1.why`; a Markdown block as `s<N>.h` for the `## N.` heading, `s<N>.b<k>` for the k-th block after it, `top.b<k>`
 before the first section), `src` is the first 12 hex digits of the SHA-256 of the normalised English, `state` is
 `translated` or `reviewed`. Editing an English text makes its units stale. A language may be `status: draft`: its
-stale or missing units are warnings and the page shows the English there.
+stale or missing units are warnings and the page shows the English there. Such a Markdown block renders inside
+`<div class="fallback" lang="en">` under a note in the page language ("not translated yet"; a section heading gets
+`lang="en"` and the note under it); spec texts (labels, card texts) fall back unmarked.
 
 ```bash
 folio i18n import <dir>                  # schema 1 -> 2: units from the parallel texts, spec rewritten English-only

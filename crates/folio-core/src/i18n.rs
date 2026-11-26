@@ -26,6 +26,16 @@ pub const I18N_STALE: &str = "i18n-stale";
 /// A unit names no English text, repeats an id, or has a malformed `src`.
 pub const I18N_ORPHAN: &str = "i18n-orphan";
 
+/// Marks where a Markdown block that falls back to English starts and ends in a rebuilt source: each is a block of
+/// its own, an HTML comment the renderer turns into a `div` with `lang="en"` (it escapes every other raw HTML). The
+/// private-use character keeps an author's own comment from matching.
+pub const FALLBACK_OPEN: &str = "<!--\u{E000}folio-fallback-->";
+/// The end of a fallback block (see [`FALLBACK_OPEN`]).
+pub const FALLBACK_CLOSE: &str = "<!--\u{E000}/folio-fallback-->";
+/// Ends a `## N.` heading line that falls back to English: a section heading cannot be wrapped, since the source is
+/// split into sections at those lines.
+pub const FALLBACK_HEADING: char = '\u{E000}';
+
 /// Folder of the unit files, beside the spec.
 pub const I18N_DIR: &str = "i18n";
 /// Unit document name of the spec's texts (`i18n/<lang>/spec.yaml`).
@@ -283,6 +293,38 @@ pub fn md_rebuild(blocks: &[Source], texts: &BTreeMap<String, String>) -> String
             .iter()
             .map(|b| texts.get(&b.id).map_or(b.text.as_str(), String::as_str)),
     )
+}
+
+/// [`md_rebuild`], with every block in `fallback` (it shows the English) marked for the renderer: a `## ` heading
+/// gets [`FALLBACK_HEADING`] at its end, any other block sits between [`FALLBACK_OPEN`] and [`FALLBACK_CLOSE`]. The
+/// document's `# ` title is never marked (the page does not show it).
+#[must_use]
+pub fn md_rebuild_marked(blocks: &[Source], texts: &BTreeMap<String, String>, fallback: &BTreeSet<&str>) -> String {
+    let mut parts: Vec<String> = Vec::with_capacity(blocks.len());
+    for b in blocks {
+        let text = texts.get(&b.id).map_or(b.text.as_str(), String::as_str);
+        if !fallback.contains(b.id.as_str()) || text.starts_with("# ") {
+            parts.push(text.to_owned());
+        } else if text.starts_with("## ") {
+            parts.push(format!("{text} {FALLBACK_HEADING}"));
+        } else {
+            parts.push(FALLBACK_OPEN.to_owned());
+            parts.push(text.to_owned());
+            parts.push(FALLBACK_CLOSE.to_owned());
+        }
+    }
+    md_join(parts.iter().map(String::as_str))
+}
+
+/// The keys of `sources` that have no current unit in `file`: [`translate`] gives them the English.
+#[must_use]
+pub fn fallback_ids<'a>(sources: &'a [Source], file: &UnitFile) -> BTreeSet<&'a str> {
+    let current: BTreeSet<(&str, &str)> = file.units.iter().map(|u| (u.id.as_str(), u.src.as_str())).collect();
+    sources
+        .iter()
+        .filter(|s| !current.contains(&(s.id.as_str(), src_hash(&s.text).as_str())))
+        .map(|s| s.id.as_str())
+        .collect()
 }
 
 /// One document's units in one language, with the file they were read from (for finding paths).

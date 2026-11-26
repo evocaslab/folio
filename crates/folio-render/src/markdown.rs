@@ -7,18 +7,47 @@ use std::fmt::Write as _;
 
 use pulldown_cmark::{Alignment, CowStr, Event, Options, Parser, Tag, TagEnd, html};
 
+use folio_core::i18n::{FALLBACK_CLOSE, FALLBACK_OPEN};
+
 use crate::html::esc;
 
 /// Render a Markdown string to an HTML fragment.
+#[cfg(test)]
 #[must_use]
 pub fn to_html(md: &str) -> String {
+    to_html_noted(md, "en", "")
+}
+
+/// Render a Markdown string to an HTML fragment. A block between the i18n fallback marks
+/// ([`folio_core::i18n::FALLBACK_OPEN`]) becomes a `div class="fallback" lang="en"` that starts with `note`, the
+/// "not yet translated" of the page language `lang`; every other raw HTML is escaped.
+#[must_use]
+pub fn to_html_noted(md: &str, lang: &str, note: &str) -> String {
+    let open = fallback_open(lang, note);
     let events = Parser::new_ext(md, Options::ENABLE_TABLES).map(|event| match event {
+        Event::Html(raw) if raw.trim() == FALLBACK_OPEN => Event::Html(CowStr::from(open.clone())),
+        Event::Html(raw) if raw.trim() == FALLBACK_CLOSE => Event::Html(CowStr::Borrowed("</div>")),
         Event::Html(raw) | Event::InlineHtml(raw) => Event::Text(raw),
         other => other,
     });
     let mut out = String::with_capacity(md.len() * 2);
     html::push_html(&mut out, label_cells(events).into_iter());
     out
+}
+
+/// The start of a fallback block: English content under a note in the page language.
+fn fallback_open(lang: &str, note: &str) -> String {
+    format!(
+        r#"<div class="fallback" lang="en"><p class="fallback-note" lang="{}">{}</p>"#,
+        esc(lang),
+        esc(note)
+    )
+}
+
+/// The note after a section heading that falls back to English.
+#[must_use]
+pub fn fallback_note(lang: &str, note: &str) -> String {
+    format!(r#"<p class="fallback-note" lang="{}">{}</p>"#, esc(lang), esc(note))
 }
 
 /// Replace each table body cell's start and end with raw `td` tags that carry `data-label` (the plain text of the
@@ -85,6 +114,22 @@ mod tests {
     fn raw_html_is_escaped() {
         let html = to_html("<script>alert(1)</script>\n");
         assert!(!html.contains("<script>"));
+    }
+
+    #[test]
+    fn a_fallback_block_is_wrapped_in_english_with_a_note() {
+        let md = format!("Ціль.\n\n{FALLBACK_OPEN}\n\nStill *English*.\n\n{FALLBACK_CLOSE}\n\nКінець.\n");
+        let html = to_html_noted(&md, "uk", "Ще не перекладено");
+        assert!(
+            html.contains(concat!(
+                r#"<div class="fallback" lang="en"><p class="fallback-note" lang="uk">Ще не перекладено</p>"#,
+                "\n<p>Still <em>English</em>.</p>\n</div>"
+            )),
+            "{html}"
+        );
+        assert!(!html.contains("folio-fallback"), "{html}");
+        let own = to_html("<!--folio-fallback-->\n");
+        assert!(own.contains("&lt;!--"), "an author's comment stays escaped: {own}");
     }
 
     #[test]
