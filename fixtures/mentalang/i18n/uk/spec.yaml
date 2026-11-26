@@ -76,6 +76,32 @@
   src: 808024cba4af
   text: "Набір бренду: чернетка"
   state: translated
+- id: features.f.daily-practice.name
+  src: d14e0629f0c6
+  text: Щоденна практика
+  state: translated
+- id: features.f.daily-practice.summary
+  src: a263faca03b0
+  text: >-
+    Короткі заняття по 5–15 хвилин на телефоні, що тренують пригадування й
+    розуміння.
+  state: translated
+- id: features.f.interface-languages.name
+  src: 501b7e06dfdf
+  text: Інтерфейс трьома мовами
+  state: translated
+- id: features.f.interface-languages.summary
+  src: e7d4a6b1c273
+  text: Українська й російська на рівних, а також англійська.
+  state: translated
+- id: features.f.progress.name
+  src: 3962541015fa
+  text: Чесний прогрес
+  state: translated
+- id: features.f.progress.summary
+  src: bd25d999af4b
+  text: Що учень уже може пригадати й зрозуміти, а не серії днів заради серій.
+  state: translated
 - id: tabs.brand.label
   src: 090ed4316f1d
   text: Бренд

@@ -165,6 +165,8 @@ fn check_block(input: &Input, langs: &[&str], block: &Block, split: bool, at: &s
             }
         }
         Block::Include(inc) => check_include(input, langs, inc, split, at, out),
+        // the loader already read and checked the file; its texts are translated through units
+        Block::Features(_) => needs_split(split, "features", at, out),
         Block::Decisions(items) => {
             not_in_split(split, "decisions", at, out);
             for (k, d) in items.iter().enumerate() {
