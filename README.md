@@ -5,6 +5,14 @@ the same bytes every run.
 
 Status: walking skeleton (slice 1). The spec format (`overview.yaml`, "schema 0") is provisional.
 
+## Install
+
+```bash
+cargo install --locked --git https://github.com/evocaslab/folio evocaslab-folio   # installs the `folio` command
+```
+
+The toolchain is pinned by `rust-toolchain.toml`. In a clone, `cargo run -- <command>` works without installing.
+
 ## Use
 
 ```bash
@@ -175,6 +183,10 @@ The page size is also a test (`page_stays_within_its_size_budget`); CI enforces 
 
 [ARCHITECTURE.md](ARCHITECTURE.md) (crates and flows), [docs/user-stories.md](docs/user-stories.md) (goals and the
 tests that prove them), [docs/brand.md](docs/brand.md) (name and voice).
+
+## Security
+
+Report a vulnerability privately, never in a public issue: see [SECURITY.md](SECURITY.md).
 
 ## License
 
