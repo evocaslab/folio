@@ -13,7 +13,7 @@ parts:
   contract:
     present: [README.md, CHANGELOG.md, schema/overview.schema.json]
   trust:
-    present: [LICENSE, LICENSE-MIT, LICENSE-APACHE]
+    present: [LICENSE, LICENSE-MIT, LICENSE-APACHE, SECURITY.md]
   help:
     exempt: no outside contributors yet; AGENTS.md holds the working rules
   agents:
