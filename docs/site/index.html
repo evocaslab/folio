@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>folio</title>
+<meta name="description" content="A small Rust tool that builds one self-contained overview page from YAML and Markdown sources.">
+<link rel="canonical" href="https://docs.evocaslab.com/folio/">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<h1>folio</h1>
+<p>A small Rust tool that builds one self-contained overview page from YAML and Markdown sources: one binary, no
+network, the same bytes every run. <code>folio check</code> verifies a page against its spec and the page rules
+(links, accessibility, translations) and prints one line per finding, or JSON Lines.</p>
+<p class="small">Status: walking skeleton. The spec format is provisional.</p>
+
+<h2>Install</h2>
+<pre><code>cargo install --locked --git https://github.com/evocaslab/folio evocaslab-folio</code></pre>
+
+<h2>Use</h2>
+<pre><code>folio build &lt;dir&gt;          # writes &lt;dir&gt;/overview.html
+folio build --check &lt;dir&gt;  # exit 1 when the committed page is stale
+folio check &lt;dir&gt;          # every page rule; exit 1 on any finding</code></pre>
+
+<h2>Links</h2>
+<ul>
+<li><a href="https://github.com/evocaslab/folio">Source and README</a> (check codes, translations, use with AI agents)</li>
+<li><a href="schemas/overview.schema.json">overview.yaml JSON Schema</a></li>
+<li><a href="https://github.com/evocaslab/folio/blob/main/SECURITY.md">Security policy</a></li>
+</ul>
+
+<p class="small">Dual licensed under MIT or Apache-2.0, at your option.</p>
+</main>
+</body>
+</html>
