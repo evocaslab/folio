@@ -1,7 +1,14 @@
 # folio
 
-A small Rust tool that builds one self-contained overview page from YAML and Markdown sources: one binary, no network,
-the same bytes every run.
+folio is a small Rust tool that builds one self-contained overview page from YAML and Markdown sources, for projects
+that want their overview, brand, decisions and open questions on one offline page.
+
+- **What.** One binary: `folio build` writes `overview.html` from `overview.yaml` and its sources, and `folio check`
+  runs the spec contract and the page rules.
+- **Why.** No network and the same bytes every run, so the committed page can be checked for staleness
+  (`folio build --check`) and opened offline.
+- **How.** `cargo install --locked --git https://github.com/evocaslab/folio evocaslab-folio`, then
+  `folio build <dir>`.
 
 Status: walking skeleton (slice 1). The spec format (`overview.yaml`, "schema 0") is provisional.
 
