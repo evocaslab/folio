@@ -25,7 +25,7 @@ schemars = "1"
 serde_json = "1"
 serde = { version = "1", features = ["derive"] }
 serde-saphyr = "2"
-# `check.deny_patterns` are repo-written regexes moved from bps-app, which use look-ahead (`проект(?!ув)`): the
+# `check.deny_patterns` are repo-written regexes moved from a client app, which use look-ahead (`проект(?!ув)`): the
 # `regex` crate has no look-around, fancy-regex adds it on top of regex-automata.
 fancy-regex = "0.20"
 sha2 = "0.11"
