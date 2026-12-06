@@ -10,6 +10,9 @@ expression: "lines(&between(&html, \"<body>\", \"<script>\"))"
 <h1 class="wm" aria-label="Mentalang"><span>Mental</span><span class="lg">ang</span></h1>
 <p class="sub"><span data-l="uk" lang="uk">Думайте мовою.</span><span data-l="en" lang="en">Think in the language.</span><span data-l="ru" lang="ru">Думайте на языке.</span></p></div></div>
 <div class="tools">
+<div class="search" id="search" hidden><input type="search" id="q" aria-label="Пошук / Search / Поиск" placeholder="Пошук / Search / Поиск" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
+<ul id="hits" role="listbox" aria-label="Пошук / Search / Поиск" hidden></ul>
+<p id="nohits" role="status" hidden><span data-l="uk" lang="uk">Нічого не знайдено</span><span data-l="en" lang="en">No matches</span><span data-l="ru" lang="ru">Ничего не найдено</span></p></div>
 <div class="seg" role="group" aria-label="Мова / Language / Язык">
 <button type="button" class="tb" data-setlang="uk" aria-pressed="false" lang="uk" title="Українська">Укр</button>
 <button type="button" class="tb" data-setlang="en" aria-pressed="false" lang="en" title="English">Eng</button>

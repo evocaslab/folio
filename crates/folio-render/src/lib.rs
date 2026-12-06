@@ -74,6 +74,7 @@ struct Page {
     wordmark_lead: String,
     wordmark_tail: String,
     tagline: String,
+    search_box: String,
     lang_label: String,
     lang_buttons: String,
     theme_label: String,
@@ -164,6 +165,12 @@ pub fn render(input: &Input) -> Result<String, RenderError> {
         .replace("%LANGS%", &lang_ids)
         .replace("%KEY%", &key);
 
+    let search_box = if spec.search {
+        search_box(&chrome("search", None), &chrome("search-none", None), langs)
+    } else {
+        String::new()
+    };
+
     let page = Page {
         command: esc(&spec.ui.command),
         default_lang: esc(default_lang),
@@ -177,6 +184,7 @@ pub fn render(input: &Input) -> Result<String, RenderError> {
         wordmark_lead: esc(&spec.wordmark.lead),
         wordmark_tail: esc(&spec.wordmark.tail),
         tagline: spans(&spec.tagline, langs),
+        search_box,
         lang_label: slash(&chrome("lang", spec.ui.lang.as_ref()), langs),
         lang_buttons,
         theme_label: slash(&chrome("theme", spec.ui.theme.as_ref()), langs),
@@ -191,6 +199,15 @@ pub fn render(input: &Input) -> Result<String, RenderError> {
         js,
     };
     page.render().map_err(|e| RenderError::Template(e.to_string()))
+}
+
+/// The header search box: hidden until the script shows it, so a page without script has no dead control.
+fn search_box(label: &Text, none: &Text, langs: &[Language]) -> String {
+    let label = slash(label, langs);
+    let none = spans(none, langs);
+    format!(
+        r#" <div class="search" id="search" hidden><input type="search" id="q" aria-label="{label}" placeholder="{label}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list"><ul id="hits" role="listbox" aria-label="{label}" hidden></ul><p id="nohits" role="status" hidden>{none}</p></div>"#
+    )
 }
 
 fn text_of(t: &Text, lang: &str) -> String {
