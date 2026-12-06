@@ -1,0 +1,7 @@
+id: t1
+kind: container
+name: "T1 push: just check, just browser"
+parent: folio
+tech: "just"
+sources:
+  - {kind: file, ref: justfile}
