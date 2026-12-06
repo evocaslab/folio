@@ -1,0 +1,7 @@
+id: t3
+kind: container
+name: "T3 main: same ci.yml on push; no heavy e2e exists"
+parent: folio
+tech: "GitHub Actions"
+sources:
+  - {kind: file, ref: .github/workflows/ci.yml}
