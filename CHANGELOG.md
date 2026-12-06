@@ -2,6 +2,10 @@
 
 ## 0.1.0 (unreleased)
 
+- Example URLs: `folio check` no longer reports `network-ref` for an `http(s)://` address inside `<code>` (inline code
+  or a fenced block); the same address in plain text still fails (B-261205-folio-builtin-interactive-blocks, slice 6).
+  Narrow tables (slice 5) were already built: `data-label` on every body cell and the stacked layout at 640 px.
+
 - Page search: `search: true` in `overview.yaml` adds a search box to the header (shown only when script runs). It
   finds text in every tab in the current language, lists up to 30 hits with tab and heading, and jumps to one (opens
   the tab and enclosing `<details>`, scrolls, outlines it). `/` focuses it; Up/Down choose, Enter jumps, Esc clears.

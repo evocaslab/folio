@@ -102,12 +102,16 @@ pub fn page_findings(file: &str, html: &str, spec: &Spec) -> Vec<Finding> {
 /// fetched).
 fn network_refs(file: &str, html: &str, tags: &[Tag], out: &mut Vec<Finding>) {
     let lower = html.to_ascii_lowercase();
+    let code_spans = code_spans(&lower);
     let mut from = 0;
     while let Some(off) = lower.get(from..).and_then(|s| s.find("http")) {
         let p = from + off;
         from = p + 4;
         let rest = lower.get(p..).unwrap_or_default();
         if !(rest.starts_with("http://") || rest.starts_with("https://")) {
+            continue;
+        }
+        if code_spans.iter().any(|r| r.contains(&p)) {
             continue;
         }
         let allowed = tags.iter().any(|t| {
@@ -134,6 +138,27 @@ fn network_refs(file: &str, html: &str, tags: &[Tag], out: &mut Vec<Finding>) {
             ));
         }
     }
+}
+
+/// Byte ranges of `<code>...</code>` text (also `<pre><code>`): a URL written there is example text, never fetched.
+/// `lower` is the page in ASCII lower case.
+fn code_spans(lower: &str) -> Vec<std::ops::Range<usize>> {
+    let mut out = Vec::new();
+    let mut from = 0;
+    while let Some(off) = lower.get(from..).and_then(|s| s.find("<code")) {
+        let open = from + off;
+        let after = lower.get(open + 5..).unwrap_or_default();
+        // `<code>` or `<code class=...>`, not `<codex>`.
+        let named = after.starts_with('>') || after.starts_with(' ');
+        let Some(end) = lower.get(open..).and_then(|s| s.find("</code>")) else {
+            break;
+        };
+        if named {
+            out.push(open..open + end);
+        }
+        from = open + end + 7;
+    }
+    out
 }
 
 /// Start tags that are markup: those inside `<script>` or `<style>` text are dropped.
@@ -307,6 +332,26 @@ mod tests {
             let f = page_findings("p.html", html, &spec(CheckConfig::default()));
             assert_eq!(codes(&f), [NETWORK_REF], "{html}");
         }
+    }
+
+    #[test]
+    fn a_url_in_code_is_example_text() {
+        for html in [
+            "<p>use <code>https://example.org/x</code> here</p>",
+            "<pre><code class=\"language-sh\">curl https://example.org</code></pre>",
+        ] {
+            let f = page_findings("p.html", html, &spec(CheckConfig::default()));
+            assert!(f.iter().all(|f| f.code != NETWORK_REF), "{html}");
+        }
+        let f = page_findings(
+            "p.html",
+            "<p><code>a</code> https://example.org</p>",
+            &spec(CheckConfig::default()),
+        );
+        assert!(
+            f.iter().any(|f| f.code == NETWORK_REF),
+            "text after code is still found"
+        );
     }
 
     #[test]
