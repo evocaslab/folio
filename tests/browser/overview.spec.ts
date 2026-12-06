@@ -134,6 +134,22 @@ for (const fx of pages) {
       expect(consoleErrors(page)).toEqual([]);
     });
 
+    test('a hash with any id opens its tab and scrolls to it', async ({ page }) => {
+      await open(page, url(fx.file));
+      // The fixtures have no ids inside panels, so put a marker low in the last one.
+      const pan = await page.evaluate(() => {
+        const last = Array.from(document.querySelectorAll('[role="tabpanel"]')).pop()!;
+        last.insertAdjacentHTML('beforeend', '<div style="height:3000px"></div><p id="zz-deep">deep</p>');
+        return last.id;
+      });
+      await expect(page.locator(`#${pan}`)).toBeHidden();
+      // A link inside the page (a hash change) opens the tab and scrolls to the id.
+      await page.evaluate(() => (location.hash = 'zz-deep'));
+      await expect(page.locator(`#${pan}`)).toBeVisible();
+      await expect(page.locator('#zz-deep')).toBeInViewport();
+      expect(consoleErrors(page)).toEqual([]);
+    });
+
     test('print shows every panel', async ({ page }) => {
       await open(page, url(fx.file));
       await page.emulateMedia({ media: 'print' });
