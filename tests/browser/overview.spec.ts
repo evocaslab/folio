@@ -134,6 +134,40 @@ for (const fx of pages) {
       expect(consoleErrors(page)).toEqual([]);
     });
 
+    test('page search finds text in a hidden tab, jumps to it, keyboard works', async ({ page }) => {
+      await open(page, url(fx.file));
+      if ((await page.locator('#q').count()) === 0) {
+        // Search is opt-in (`search: true`): without it there is no box and no key handler.
+        await page.keyboard.press('/');
+        expect(consoleErrors(page)).toEqual([]);
+        return;
+      }
+      const ids = await tabs(page);
+      const last = ids[ids.length - 1];
+      // A word that exists only in the last tab's panel body (a marker, so the test does not depend on the content).
+      await page.evaluate((id) => {
+        document.getElementById('pan-' + id)!.insertAdjacentHTML('beforeend', '<p id="zz-find">Zqxwv marker text</p>');
+      }, last);
+      await expect(page.locator('#q')).toBeVisible();
+      await page.keyboard.press('/');
+      await expect(page.locator('#q')).toBeFocused();
+      await page.keyboard.type('zqxwv');
+      await expect(page.locator('#hits li')).toHaveCount(1);
+      await page.keyboard.press('ArrowDown');
+      await expect(page.locator('#hits li[aria-selected="true"]')).toHaveCount(1);
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#zz-find')).toBeVisible();
+      await expect(page.locator('#zz-find')).toBeInViewport();
+      await expect(page.locator('#hits')).toBeHidden();
+      // No match shows the status line; Escape clears.
+      await page.keyboard.press('/');
+      await page.keyboard.type('qqqqqq-none');
+      await expect(page.locator('#nohits')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#nohits')).toBeHidden();
+      expect(consoleErrors(page)).toEqual([]);
+    });
+
     test('a hash with any id opens its tab and scrolls to it', async ({ page }) => {
       await open(page, url(fx.file));
       // The fixtures have no ids inside panels, so put a marker low in the last one.

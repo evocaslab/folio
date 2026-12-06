@@ -25,6 +25,10 @@
       "format": "uint32",
       "minimum": 0
     },
+    "search": {
+      "description": "Show a search box in the header that finds text in every tab (needs script; `/` focuses it). Default off.",
+      "type": "boolean"
+    },
     "sources": {
       "description": "Markdown source file per language, relative to the spec; in schema 2 the one English file.",
       "$ref": "#/$defs/Text"

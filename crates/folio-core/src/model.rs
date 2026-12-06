@@ -474,6 +474,9 @@ pub struct Spec {
     pub ui: Ui,
     /// The tabs, in order.
     pub tabs: Vec<Tab>,
+    /// Show a search box in the header that finds text in every tab (needs script; `/` focuses it). Default off.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub search: bool,
     /// Settings of `folio check`. Optional: every key has a default.
     #[serde(default, skip_serializing_if = "CheckConfig::is_default")]
     pub check: CheckConfig,

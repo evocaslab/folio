@@ -2,6 +2,12 @@
 
 ## 0.1.0 (unreleased)
 
+- Page search: `search: true` in `overview.yaml` adds a search box to the header (shown only when script runs). It
+  finds text in every tab in the current language, lists up to 30 hits with tab and heading, and jumps to one (opens
+  the tab and enclosing `<details>`, scrolls, outlines it). `/` focuses it; Up/Down choose, Enter jumps, Esc clears.
+  New interface keys `search` and `search-none` (en, uk, ru); the JSON Schema has the new `search` key
+  (B-261205-folio-builtin-interactive-blocks, slice 2 of 6).
+
 - Deep links: a link or hash to any id inside a tab (`#some-id`) opens that tab, opens any enclosing `<details>`, and
   scrolls to the id, on load and on `hashchange`; the hash is no longer rewritten on load, so `#uk,dark,tab` survives a
   reload (B-261205-folio-builtin-interactive-blocks, slice 1 of 6).
