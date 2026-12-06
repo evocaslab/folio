@@ -2,6 +2,10 @@
 
 ## 0.1.0 (unreleased)
 
+- Deep links: a link or hash to any id inside a tab (`#some-id`) opens that tab, opens any enclosing `<details>`, and
+  scrolls to the id, on load and on `hashchange`; the hash is no longer rewritten on load, so `#uk,dark,tab` survives a
+  reload (B-261205-folio-builtin-interactive-blocks, slice 1 of 6).
+
 - Packages renamed with the `evocaslab-` prefix: `evocaslab-folio` (the `folio` command, binary name unchanged),
   `evocaslab-folio-core`, `evocaslab-folio-render`, `evocaslab-folio-load`. Each `[lib] name` keeps the import
   name (`folio_core`, ...); `cargo -p` takes the new names. License holder spelled `EvoCASLab`.
