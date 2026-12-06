@@ -18,6 +18,7 @@
  <div class="id"><div><h1 class="wm" aria-label="{{ name|safe }}"><span>{{ wordmark_lead|safe }}</span><span class="lg">{{ wordmark_tail|safe }}</span></h1>
  <p class="sub">{{ tagline|safe }}</p></div></div>
  <div class="tools">
+{{ search_box|safe }}
   <div class="seg" role="group" aria-label="{{ lang_label|safe }}">{{ lang_buttons|safe }}</div>
   <button type="button" class="tb solo" id="themeBtn" aria-label="{{ theme_label|safe }}" title="{{ theme_label|safe }}">{{ theme_icons|safe }}</button>
   <button type="button" class="tb solo" id="printBtn" aria-label="{{ print_label|safe }}" title="{{ print_label|safe }}">{{ print_icon|safe }}</button>

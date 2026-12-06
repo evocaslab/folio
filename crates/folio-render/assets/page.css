@@ -24,6 +24,17 @@ h4{font-size:1rem;margin:0 0 .4em}
 .tb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:6px 12px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:.95rem;cursor:pointer}
 .seg .tb[aria-pressed="true"]{background:var(--primary);color:var(--on-primary);font-weight:700}
 .tb.solo{border:1px solid var(--line);border-radius:10px}
+.search{position:relative;flex:1 1 12rem;min-width:0}
+.search[hidden],#hits[hidden],#nohits[hidden]{display:none}
+#q{width:100%;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;font-size:.95rem}
+#hits,#nohits{position:absolute;left:0;top:100%;margin:4px 0 0;z-index:15;width:min(34rem,calc(100vw - 32px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgb(0 0 0/.18)}
+#hits{list-style:none;padding:4px;max-height:60vh;overflow:auto}
+#nohits{padding:10px 12px}
+#hits li{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:.9rem}
+#hits li b{font-size:.8rem;color:var(--muted)}
+#hits li[aria-selected="true"],#hits li:hover{background:var(--primary);color:var(--on-primary)}
+#hits li[aria-selected="true"] b,#hits li:hover b{color:inherit}
+.hit{outline:3px solid var(--focus);outline-offset:3px}
 .i{width:1.25em;height:1.25em;flex:none}
 main{max-width:60rem;margin:0 auto;padding:16px 16px 48px}
 .tablist{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;border-bottom:3px solid var(--primary)}
@@ -112,7 +123,7 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 @media (prefers-reduced-motion:no-preference){.tb,.tablist [role="tab"]{transition:background-color .12s}}
 @media print{
  :root{color-scheme:light}
- .tools,.tablist,.skip{display:none}
+ .tools,.tablist,.skip,.search{display:none}
  [role="tabpanel"]{display:block!important}
  [role="tabpanel"]::before{content:attr(data-title);display:block;font-size:1.4rem;font-weight:700;margin-top:1.2em}
  .book{height:auto;min-height:60rem}
