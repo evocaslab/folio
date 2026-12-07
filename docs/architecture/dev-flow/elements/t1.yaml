@@ -1,6 +1,6 @@
 id: t1
 kind: container
-name: "T1 push: just check, just browser"
+name: "T1 before hand-back: just check, just browser (by hand)"
 parent: folio
 tech: "just"
 sources:
