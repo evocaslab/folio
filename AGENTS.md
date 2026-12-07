@@ -11,12 +11,13 @@ Repo kind: **tooling** (a Rust CLI, installed from a tag with `cargo install --g
 
 | Tier | Where | What runs |
 | --- | --- | --- |
-| T0 commit | `just check` by the Gate rule below (no hook yet) | fmt, clippy, docs, tests, cargo-deny, fixtures, boundaries |
-| T1 push | `just check`, `just browser` | the whole gate plus the Playwright fixture tests before hand-back |
-| T2 landing | `ci.yml` on a pull request, required checks `gate` and `browser` | the same two, about 2.5 min; `repos-ship-pr` lands on them |
-| T3 main | `ci.yml` on push | the same; folio has no heavy e2e, so nothing moves to T3 or T4 |
-| T4 nightly | none | not needed; mutation or audits would go here |
+| T1 before hand-back | `just check`, `just browser` (by hand; no hook runs them) | fmt, clippy, docs, tests, cargo-deny, fixtures, boundaries; Playwright |
+| T2 landing | `ci.yml` on a pull request, required checks `gate` and `browser` | fmt, clippy, docs, tests, cargo-deny, mentalang fixture current, fixture checks, budgets; Playwright. About 2.5 min |
+| T3 main | `ci.yml` on push | the same jobs |
 
+Conformance: dev-flow
+
+- No T0 (there is no commit hook) and no T4 (no schedule); folio has no heavy e2e to move there.
 - Environments: none. The docs site deploys on push to main (`pages.yml`). Release = an annotated tag `vX.Y.Z` equal to
   the `Cargo.toml` version, which `release.yml` checks and turns into a GitHub release; users build from the tag. The
   smoke is `folio build --check` and `folio check` on the fixtures, already in `just check`; no separate release recipe.
