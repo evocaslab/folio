@@ -1,7 +1,0 @@
-id: t0
-kind: container
-name: "T0 commit: just check before a commit (AGENTS.md rule; no hook yet)"
-parent: folio
-tech: "just"
-sources:
-  - {kind: file, ref: justfile}
