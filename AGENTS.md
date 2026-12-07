@@ -23,6 +23,10 @@ Conformance: dev-flow
   smoke is `folio build --check` and `folio check` on the fixtures, already in `just check`; no separate release recipe.
 - Changelog: a user-visible change adds its line under `## 0.1.0 (unreleased)` (the next section after a release) in
   the same commit; the release notes come from it. Internal-only changes are not listed.
+- A refusal at commit or landing is fixed at its cause on the branch, then run again. Never `--no-verify` or `SKIP=`,
+  never a hand-written push to main; a weakened gate needs a `Gate-change:` line.
+- WIP is committed and pushed to the work branch too. An unlanded or WIP branch merges `origin/main` first, then
+  continues, and lands only by the dev flow.
 
 ## Rules
 
@@ -32,7 +36,7 @@ Conformance: dev-flow
 - Deterministic output: same input, same bytes. No time, no env, no `HashMap` in output, sorted walks, LF endings.
 - No network at build or run time, no HTTP client crates (`deny.toml` bans them).
 - Gate: `just check` (fmt, clippy `-D warnings`, tests, cargo-deny). It must pass before a commit.
-- Work in a worktree branch under `.worktrees/`; land to `main` after the gate; push right away.
+- Work in a worktree branch under `.worktrees/`; push right away; land by a pull request after its required checks.
 - Backlog items for folio live in the HQ repo (`B-*-folio-*`).
 - Using folio (not changing it): `skills/folio/SKILL.md` and `folio agent-help`. A change to a JSON shape updates
   `crates/folio/src/agent_help.txt`, the skill and the README, and bumps `schema_version` when it breaks a reader.
