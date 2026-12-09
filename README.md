@@ -152,7 +152,8 @@ The packages are named `evocaslab-folio`, `evocaslab-folio-core`, `evocaslab-fol
 ## Gate
 
 `just check`: fmt, clippy (`-D warnings`), docs, tests, cargo-deny, the fixture pages are current and pass
-`folio check`. CI runs the same steps plus `scripts/budgets.sh --enforce`, and the browser tests as a second job.
+`folio check`. CI runs the same steps plus `scripts/budgets.sh --enforce`, and the browser tests as a second job;
+a nightly workflow runs them again once a day. Run `prek install` once per clone for the commit hooks.
 
 ## Budgets
 
