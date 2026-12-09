@@ -1,0 +1,41 @@
+# T4, once a day on `main`: what can turn red with no commit (new advisories and yanked crates, a new browser, a
+# secret). The `ci.yml` jobs (`gate` and `browser`), the prek hooks, and a secret scan of the whole git history.
+# A red run blocks the next release tag, never a landing. GitHub-hosted runner only (public repo); actions are pinned
+# by full commit SHA; the token can only read.
+name: nightly
+
+on:
+  schedule:
+    - cron: "56 2 * * *" # 02:56 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  hooks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The history scan needs every commit.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Toolchain (pinned by rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Hooks
+        run: uvx prek@0.5.10 run --all-files --show-diff-on-failure
+      - name: Scan the whole history for secrets
+        run: uvx prek@0.5.10 run gitleaks-history --hook-stage manual --all-files
