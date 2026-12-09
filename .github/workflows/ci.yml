@@ -5,6 +5,8 @@ on:
     branches: ["**"]
   pull_request:
   workflow_dispatch:
+  # nightly.yml runs these jobs once a day.
+  workflow_call:
 
 permissions:
   contents: read

@@ -11,13 +11,15 @@ Repo kind: **tooling** (a Rust CLI, installed from a tag with `cargo install --g
 
 | Tier | Where | What runs |
 | --- | --- | --- |
+| T0 commit | prek hooks (`.pre-commit-config.yaml`; `prek install` once per clone) | file checks, gitleaks on the staged changes, `cargo fmt --check` |
 | T1 before hand-back | `just check`, `just browser` (by hand; no hook runs them) | fmt, clippy, docs, tests, cargo-deny, fixtures, boundaries; Playwright |
 | T2 landing | `ci.yml` on a pull request, required checks `gate` and `browser` | fmt, clippy, docs, tests, cargo-deny, mentalang fixture current, fixture checks, budgets; Playwright. About 2.5 min |
 | T3 main | `ci.yml` on push | the same jobs |
+| T4 nightly | `nightly.yml`, daily at 02:56 UTC and by hand | the `ci.yml` jobs, the hooks, `gitleaks-history` over the whole git history |
 
 Conformance: dev-flow
 
-- No T0 (there is no commit hook) and no T4 (no schedule); folio has no heavy e2e to move there.
+- A red T4 blocks the next release tag, never a landing.
 - Environments: none. The docs site deploys on push to main (`pages.yml`). Release = an annotated tag `vX.Y.Z` equal to
   the `Cargo.toml` version, which `release.yml` checks and turns into a GitHub release; users build from the tag. The
   smoke is `folio build --check` and `folio check` on the fixtures, already in `just check`; no separate release recipe.
