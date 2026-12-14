@@ -86,7 +86,7 @@ fn codes(dir: &Path) -> Vec<String> {
 
 #[test]
 fn committed_fixtures_pass_every_check() {
-    for name in ["mentalang", "composite"] {
+    for name in ["mentalang", "composite", "minimal"] {
         let dir = fixtures().join(name);
         assert_eq!(findings(&dir), Vec::<Value>::new(), "{name}");
         let text = run(&dir, false);
@@ -99,6 +99,57 @@ fn committed_fixtures_pass_every_check() {
 fn load_fails_on_a_broken_spec() {
     let dir = variant("load", "overview.yaml", "schema: 1", "schema: [1");
     assert_eq!(codes(&dir), ["load"]);
+}
+
+#[test]
+fn every_missing_required_field_is_a_finding_of_the_same_run() {
+    let dir = variant(
+        "two-missing",
+        "overview.yaml",
+        "title: {en: \"Composite: fixture\"",
+        "x-title: {en: \"Composite: fixture\"",
+    );
+    let path = dir.join("overview.yaml");
+    let text = fs::read_to_string(&path).unwrap();
+    fs::write(&path, text.replacen("sources:", "x-sources:", 1)).unwrap();
+    let found: Vec<(String, String, String)> = findings(&dir)
+        .iter()
+        .map(|f| {
+            let get = |k: &str| f[k].as_str().unwrap().to_owned();
+            (get("code"), get("path"), get("message"))
+        })
+        .filter(|(_, _, m)| m != "unknown field")
+        .collect();
+    let missing = |path: &str| {
+        (
+            "contract".to_owned(),
+            path.to_owned(),
+            "missing required field".to_owned(),
+        )
+    };
+    assert_eq!(found, [missing("title"), missing("sources")]);
+    // `build` names them all too
+    let out = Command::new(env!("CARGO_BIN_EXE_folio"))
+        .arg("build")
+        .arg(&dir)
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(!out.status.success());
+    assert!(
+        stderr.contains("contract title") && stderr.contains("contract sources"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn a_page_without_theme_and_ui_gets_the_defaults() {
+    let page = fs::read_to_string(fixtures().join("minimal/overview.html")).unwrap();
+    assert!(page.contains("--on-primary:#FFFFFF"), "built-in tokens");
+    assert!(page.contains("Minimal overview, built with"), "footer from the name");
+    assert!(page.contains("<code>folio build</code>"), "default command");
+    let spec = fs::read_to_string(fixtures().join("minimal/overview.yaml")).unwrap();
+    assert!(spec.lines().count() <= 15, "the copy source stays small");
 }
 
 #[test]
