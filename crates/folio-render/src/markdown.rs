@@ -2,6 +2,10 @@
 //!
 //! Body cells of a table carry the text of their column head as `data-label`: on a narrow screen the page CSS stacks
 //! the cells and shows that label above each one (WCAG 1.4.10 reflow, no horizontal scroll).
+//!
+//! A line that is only `{.filter}`, `{.sort}` or `{.filter .sort}` right before a table or list wraps it in a `div`
+//! with `data-filter` / `data-sort`; the page script adds the filter box and the sort controls to such a block. The
+//! markup alone is the plain table or list.
 
 use std::fmt::Write as _;
 
@@ -31,8 +35,82 @@ pub fn to_html_noted(md: &str, lang: &str, note: &str) -> String {
         other => other,
     });
     let mut out = String::with_capacity(md.len() * 2);
-    html::push_html(&mut out, label_cells(events).into_iter());
+    html::push_html(&mut out, label_cells(mark_blocks(events).into_iter()).into_iter());
     out
+}
+
+/// The wrapper attributes a marker paragraph asks for, `None` when `text` is not a marker.
+fn marker(text: &str) -> Option<&'static str> {
+    let words = text.trim().strip_prefix('{')?.strip_suffix('}')?;
+    let (mut filter, mut sort) = (false, false);
+    for word in words.split_whitespace() {
+        match word {
+            ".filter" => filter = true,
+            ".sort" => sort = true,
+            _ => return None,
+        }
+    }
+    match (filter, sort) {
+        (true, true) => Some("data-filter data-sort"),
+        (true, false) => Some("data-filter"),
+        (false, true) => Some("data-sort"),
+        (false, false) => None,
+    }
+}
+
+/// Replace a marker paragraph and wrap the table or list right after it in a `div` with the marker's attributes. A
+/// marker with no table or list after it stays as text, so the author sees it.
+fn mark_blocks<'a>(events: impl Iterator<Item = Event<'a>>) -> Vec<Event<'a>> {
+    let mut events = events.peekable();
+    let mut out = Vec::new();
+    // where the open paragraph starts in `out`
+    let mut paragraph = None;
+    // nesting of tables and lists, and the depths that have a wrapper to close
+    let mut depth = 0_usize;
+    let mut wrapped = Vec::new();
+    while let Some(event) = events.next() {
+        match &event {
+            Event::Start(Tag::Paragraph) => paragraph = Some(out.len()),
+            Event::Start(Tag::Table(_) | Tag::List(_)) => depth += 1,
+            Event::End(TagEnd::Table | TagEnd::List(_)) => {
+                let close = wrapped.last() == Some(&depth);
+                depth = depth.saturating_sub(1);
+                if close {
+                    wrapped.pop();
+                    out.push(event);
+                    out.push(Event::Html(CowStr::Borrowed("</div>\n")));
+                    continue;
+                }
+            }
+            Event::End(TagEnd::Paragraph) => {
+                let next_is_block = matches!(events.peek(), Some(Event::Start(Tag::Table(_) | Tag::List(_))));
+                if let Some(start) = paragraph.take()
+                    && next_is_block
+                    && let Some(attrs) =
+                        paragraph_text(out.get(start + 1..).unwrap_or_default()).and_then(|t| marker(&t))
+                {
+                    out.truncate(start);
+                    out.push(Event::Html(CowStr::from(format!("<div {attrs}>\n"))));
+                    wrapped.push(depth + 1);
+                    continue;
+                }
+            }
+            _ => {}
+        }
+        out.push(event);
+    }
+    out
+}
+
+/// The text of a paragraph that holds nothing but text.
+fn paragraph_text(inner: &[Event<'_>]) -> Option<String> {
+    inner
+        .iter()
+        .map(|e| match e {
+            Event::Text(t) => Some(t.as_ref()),
+            _ => None,
+        })
+        .collect()
 }
 
 /// The start of a fallback block: English content under a note in the page language.
@@ -142,6 +220,49 @@ mod tests {
         );
         assert!(html.contains(r#"<td data-label="Role">Ink</td>"#), "{html}");
         assert!(html.contains("<th>Role</th>"), "{html}");
+    }
+
+    #[test]
+    fn a_marker_wraps_the_table_or_list_after_it() {
+        for md in [
+            "{.filter .sort}\n| A |\n| - |\n| 1 |\n",
+            "{.sort .filter}\n\n| A |\n| - |\n| 1 |\n",
+        ] {
+            let html = to_html(md);
+            assert!(html.starts_with("<div data-filter data-sort>\n<table>"), "{html}");
+            assert!(html.contains("</table>\n</div>"), "{html}");
+            assert!(!html.contains('{'), "{html}");
+        }
+        let html = to_html("{.filter}\n- a\n  - nested\n- b\n\nAfter.\n");
+        assert!(html.starts_with("<div data-filter>\n<ul>"), "{html}");
+        assert!(html.ends_with("</ul>\n</div>\n<p>After.</p>\n"), "{html}");
+        let html = to_html("{.sort}\n1. a\n2. b\n");
+        assert!(html.starts_with("<div data-sort>\n<ol>"), "{html}");
+    }
+
+    #[test]
+    fn a_marker_with_nothing_to_mark_stays_text() {
+        for md in [
+            "{.filter}\n\nText.\n",
+            "{.other}\n| A |\n| - |\n| 1 |\n",
+            "{}\n- a\n",
+            "See {.sort}\n\n- a\n",
+            "`{.sort}`\n\n- a\n",
+        ] {
+            let html = to_html(md);
+            assert!(!html.contains("<div"), "{html}");
+            assert!(html.contains('{'), "{html}");
+        }
+    }
+
+    #[test]
+    fn a_marked_table_keeps_alignment_and_labels() {
+        let html = to_html("{.sort}\n| A |\n| :-: |\n| 1 |\n");
+        assert!(html.contains(r#"<th style="text-align: center">A</th>"#), "{html}");
+        assert!(
+            html.contains(r#"<td data-label="A" style="text-align: center">1</td>"#),
+            "{html}"
+        );
     }
 
     #[test]

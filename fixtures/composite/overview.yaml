@@ -27,6 +27,8 @@ tabs:
       - lang_split:
           - intro: {en: In one line, uk: Одним рядком}
           - section: {n: 1, level: 3}
+          # its table and list carry the `{.filter .sort}` marker
+          - section: {n: 2, level: 3}
   - id: brand
     icon: palette
     label: {en: Brand, uk: Бренд}
