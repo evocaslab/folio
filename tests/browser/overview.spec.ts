@@ -3,7 +3,7 @@
 // pattern, print shows every panel, and no console errors. Pages open from file://, nothing is fetched.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { readdirSync, existsSync } from 'node:fs';
+import { readdirSync, existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -197,9 +197,10 @@ for (const fx of pages) {
   });
 }
 
-// Filter and sort (`{.filter .sort}` in composite, `features: {filter: true}` in mentalang).
+// Filter and sort (`{.filter .sort}` in composite, `features: {filter: true}` in the fixture with feature cards).
 test.describe('filter and sort', () => {
   const file = (name: string): string => join(FIXTURES, name, 'overview.html');
+  const withCards = pages.find((p) => readFileSync(p.file, 'utf8').includes('<ul class="cards features'))?.name ?? '';
   /** The marked table and list of the language on screen. */
   const table = (page: Page) => page.locator('[data-filter]:visible', { has: page.locator('table') });
   const list = (page: Page) => page.locator('[data-filter]:visible', { has: page.locator('ul:not(.cards)') });
@@ -296,7 +297,7 @@ test.describe('filter and sort', () => {
   });
 
   test('the features data block filters its cards', async ({ page }) => {
-    await open(page, url(file('mentalang'), 'en'));
+    await open(page, url(file(withCards), 'en'));
     const block = page.locator('[data-filter]:visible', { has: page.locator('ul.features') }).first();
     const cards = block.locator('li.card:visible');
     const all = await cards.count();

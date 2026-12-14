@@ -202,14 +202,14 @@ a nightly workflow runs them again once a day. Run `prek install` once per clone
 ## Budgets
 
 Measured with `just budgets` (`scripts/budgets.sh`) on the dev machine, 2026-12-14, with filter and sort (which added
-6847 bytes to the Mentalang page: 96284 to 103131 bytes):
+6847 bytes to the measured fixture page: 96284 to 103131 bytes):
 
 | Budget | Limit | Measured |
 | --- | --- | --- |
 | Release binary, stripped (lto, codegen-units=1, strip) | 8 MB | 5546 KB |
 | Clean release build | 90 s | 42 s (loaded machine) |
 | `cargo check` after an edit | 10 s | 1 s (after a warm-up check, touching `folio-core`) |
-| Mentalang page | 400 KB | 100 KB |
+| Largest fixture page | 400 KB | 100 KB |
 
 The page size is also a test (`page_stays_within_its_size_budget`); CI enforces all four.
 
