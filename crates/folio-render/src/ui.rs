@@ -11,7 +11,7 @@ use crate::RenderError;
 
 /// The keys every `ui.<lang>.yaml` has, in a fixed order (the ones `render` asks for).
 #[cfg(test)]
-const KEYS: [&str; 26] = [
+const KEYS: [&str; 28] = [
     "skip",
     "tabs",
     "lang",
@@ -19,6 +19,8 @@ const KEYS: [&str; 26] = [
     "print",
     "search",
     "search-none",
+    "filter",
+    "sort",
     "contents",
     "why",
     "alternatives",

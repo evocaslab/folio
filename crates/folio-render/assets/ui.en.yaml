@@ -25,3 +25,5 @@ feature-partial: Partly built
 feature-planned: Planned
 search: Search
 search-none: No matches
+filter: Filter
+sort: Sort

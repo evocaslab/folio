@@ -14,7 +14,7 @@ mod ui;
 use std::fmt::Write as _;
 
 use askama::Template;
-use folio_core::{Input, Language, Text};
+use folio_core::{Input, Language, Spec, Text};
 
 use html::{esc, one, slash, spans};
 
@@ -143,27 +143,10 @@ pub fn render(input: &Input) -> Result<String, RenderError> {
     for (k, ic) in [("light", "sun"), ("dark", "moon"), ("system", "auto")] {
         let _ = write!(theme_icons, r#"<span data-ti="{k}">{}</span>"#, icons::svg(ic));
     }
-    let tab_ids = format!(
-        "[{}]",
-        spec.tabs
-            .iter()
-            .map(|t| format!("\"{}\"", js_str(&t.id)))
-            .collect::<Vec<_>>()
-            .join(",")
-    );
-    let lang_ids = format!(
-        "[{}]",
-        langs
-            .iter()
-            .map(|l| format!("\"{}\"", js_str(&l.code)))
-            .collect::<Vec<_>>()
-            .join(",")
-    );
-    let key = format!("\"{}-overview\"", js_str(&spec.name.to_lowercase()));
-    let js = JS
-        .replace("%TABS%", &tab_ids)
-        .replace("%LANGS%", &lang_ids)
-        .replace("%KEY%", &key);
+    // The script's own labels, only when a block of the page asks for filter or sort controls.
+    let labels = (panes.contains("data-filter") || panes.contains("data-sort"))
+        .then(|| ["filter", "sort", "search-none"].map(|k| chrome(k, None)));
+    let js = script(spec, langs, labels.as_ref());
 
     let search_box = if spec.search {
         search_box(&chrome("search", None), &chrome("search-none", None), langs)
@@ -208,6 +191,25 @@ fn search_box(label: &Text, none: &Text, langs: &[Language]) -> String {
     format!(
         r#" <div class="search" id="search" hidden><input type="search" id="q" aria-label="{label}" placeholder="{label}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list"><ul id="hits" role="listbox" aria-label="{label}" hidden></ul><p id="nohits" role="status" hidden>{none}</p></div>"#
     )
+}
+
+/// The page script with the page's tab ids, languages, storage key and control labels filled in.
+fn script(spec: &Spec, langs: &[Language], labels: Option<&[Text; 3]>) -> String {
+    let quoted = |s: &str| format!("\"{}\"", js_str(s));
+    let list = |items: Vec<String>| format!("[{}]", items.join(","));
+    let by_lang: Vec<String> = labels.map_or_else(Vec::new, |texts| {
+        langs
+            .iter()
+            .map(|l| {
+                let words = texts.iter().map(|t| quoted(t.get(&l.code).map_or("", String::as_str)));
+                format!("{}:{}", quoted(&l.code), list(words.collect()))
+            })
+            .collect()
+    });
+    JS.replace("%TABS%", &list(spec.tabs.iter().map(|t| quoted(&t.id)).collect()))
+        .replace("%LANGS%", &list(langs.iter().map(|l| quoted(&l.code)).collect()))
+        .replace("%KEY%", &quoted(&format!("{}-overview", spec.name.to_lowercase())))
+        .replace("%TEXT%", &format!("{{{}}}", by_lang.join(",")))
 }
 
 fn text_of(t: &Text, lang: &str) -> String {

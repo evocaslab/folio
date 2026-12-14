@@ -276,6 +276,9 @@ pub enum Block {
 pub struct Features {
     /// Path of the features file, inside the page folder (`docs/features.json`).
     pub from: String,
+    /// Add a filter box above the cards (needs script; without it every card shows). Default off.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub filter: bool,
     /// The features of that file, in its order; filled by the loader, never written in the spec.
     #[serde(skip)]
     #[schemars(skip)]

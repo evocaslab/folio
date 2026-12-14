@@ -25,3 +25,5 @@ feature-partial: Частично готово
 feature-planned: Запланировано
 search: Поиск
 search-none: Ничего не найдено
+filter: Фильтр
+sort: Сортировать
