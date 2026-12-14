@@ -27,3 +27,4 @@ search: Поиск
 search-none: Ничего не найдено
 filter: Фильтр
 sort: Сортировать
+footer: "Обзор {name}, собран командой"

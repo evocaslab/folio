@@ -27,3 +27,4 @@ search: Search
 search-none: No matches
 filter: Filter
 sort: Sort
+footer: "{name} overview, built with"

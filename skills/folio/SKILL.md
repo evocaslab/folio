@@ -19,6 +19,27 @@ yourself: tell the user the exact tag to build.
 Run `folio agent-help` once: it prints every command, flag, exit code and the JSON shapes (`schema_version` 1) on one
 page. `folio schema` prints the JSON Schema of `overview.yaml`; read it before adding a key.
 
+## A new page
+
+The smallest `overview.yaml` needs `name`, `languages`, `title`, `sources` and `tabs` (copy `fixtures/minimal` of the
+folio repo). `theme`, `ui`, `wordmark`, `tagline` and `schema` are optional: add them only when the project needs its
+own. A `theme` file replaces folio's built-in colour tokens as a whole.
+
+```yaml
+name: Minimal
+languages:
+  - {code: en, label: EN, name: English}
+title: Minimal overview
+sources: OVERVIEW.md   # holds `## 1. What it is`
+tabs:
+  - id: overview
+    icon: info
+    label: Overview
+    blocks:
+      - lang_split:
+          - section: {n: 1, level: 3}
+```
+
 ## The loop
 
 1. Edit `overview.yaml` or a Markdown source (keep `## N. Title` section headings; a section is referenced by number).

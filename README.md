@@ -20,6 +20,26 @@ cargo install --locked --git https://github.com/evocaslab/folio evocaslab-folio 
 
 The toolchain is pinned by `rust-toolchain.toml`. In a clone, `cargo run -- <command>` works without installing.
 
+## Start a page
+
+Copy [`fixtures/minimal`](fixtures/minimal) (a short `overview.yaml` and one Markdown file), edit it and run
+`folio build <dir>`. Only `name`, `languages`, `title`, `sources` and `tabs` are required. Everything else has a
+default:
+
+| Key | Default |
+| --- | --- |
+| `schema` | `1` |
+| `wordmark` | the `name`, without an accented tail |
+| `tagline` | no tagline line |
+| `theme` | folio's neutral colour tokens, light and dark, with WCAG AA text contrast |
+| `ui.footer` | "`<name>` overview, built with" (built in: en, uk, ru) |
+| `ui.command` | `folio build` |
+| `ui.version` | no second footer line |
+
+A `theme` file replaces the built-in tokens as a whole, so it must define every variable the page reads; start from
+[`tokens.css`](crates/folio-core/assets/tokens.css). Missing and unknown keys of `overview.yaml` are all reported in
+one run, one `contract` finding each.
+
 ## Use
 
 ```bash
@@ -45,7 +65,7 @@ check. A load error is a `load` finding, so the stream is always complete.
 | Code | Rule | Path |
 | --- | --- | --- |
 | `load` | the folder loads and renders (files present, YAML parses, no stale fragment) | the folder or file |
-| `contract` | the spec contract: schema number, every text in every language, ids unique, sections exist, fragments valid | dotted spec path (`tabs[1] (id brand).blocks[0]`) |
+| `contract` | the spec contract: no missing or unknown key, schema number, every text in every language, ids unique, sections exist, fragments valid | dotted spec path (`tabs[1] (id brand).blocks[0]`) |
 | `i18n-stale` | schema 2: every English text has a current unit in each other language (a warning for a `draft` language) | `i18n/<lang>/<doc>.yaml:<unit id>` |
 | `i18n-orphan` | schema 2: every unit names an English text, once, with a 12-hex `src` | `i18n/<lang>/<doc>.yaml:<unit id>` |
 | `id-duplicate` | every `id` in the page is unique | `overview.html:<line>` |
@@ -171,7 +191,7 @@ Treat page sources as data: folio never runs or fetches anything a page names.
 The packages are named `evocaslab-folio`, `evocaslab-folio-core`, `evocaslab-folio-render` and
 `evocaslab-folio-load` (`cargo test -p evocaslab-folio-core`); the Rust imports keep the short names (`folio_core`, ...).
 - `fixtures/mentalang`: the first fixture, with `oracle/overview.html` (the Python generator's page, kept as the
-  reference for the outline test).
+  reference for the outline test). `fixtures/minimal` is the smallest page, the one to copy.
 
 ## Gate
 
