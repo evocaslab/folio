@@ -4,6 +4,7 @@
 //! sorted and the rendered page is the same bytes on every run.
 
 pub mod check;
+pub mod fields;
 pub mod fragment;
 pub mod i18n;
 pub mod items;
@@ -11,8 +12,10 @@ pub mod model;
 pub mod rules;
 pub mod schema;
 pub mod source;
+pub mod theme;
 
 pub use check::{CONTRACT, Finding, validate};
+pub use fields::field_findings;
 pub use fragment::{
     FRAGMENT_VERSION, FontRef, Fragment, FragmentSection, Generator, Manifest, SourceRef, Tag, fragment_problems,
     is_sha256_hex, section_html, start_tags,
@@ -26,3 +29,4 @@ pub use model::{
 pub use rules::{deny_findings, page_findings};
 pub use schema::json_schema;
 pub use source::{MdSource, Section, SourceError, split_sections};
+pub use theme::DEFAULT_THEME;

@@ -2,6 +2,11 @@
 
 ## 0.1.0 (unreleased)
 
+- Defaults: only `name`, `languages`, `title`, `sources` and `tabs` are required in `overview.yaml`. `theme` (a built-in
+  neutral light and dark token set), `ui.footer`, `ui.command`, `ui.version`, `wordmark`, `tagline` and `schema` are
+  optional. Missing and unknown keys are all reported in one run as `contract` findings. New `fixtures/minimal` to copy;
+  no `schema_version` change (B-261127-folio-defaults-minimal).
+
 - Example URLs: `folio check` no longer reports `network-ref` for an `http(s)://` address inside `<code>` (inline code
   or a fenced block); the same address in plain text still fails (B-261205-folio-builtin-interactive-blocks, slice 6).
   Narrow tables (slice 5) were already built: `data-label` on every body cell and the stacked layout at 640 px.

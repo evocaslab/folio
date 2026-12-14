@@ -59,6 +59,9 @@ pub enum RenderError {
     Template(String),
 }
 
+/// The footer command of a spec that names none.
+const DEFAULT_COMMAND: &str = "folio build";
+
 #[derive(Template)]
 #[template(path = "page.html")]
 struct Page {
@@ -89,21 +92,12 @@ struct Page {
     js: String,
 }
 
-/// Render the whole page: one self-contained HTML file, the same bytes for the same input.
-///
-/// # Errors
-///
-/// A [`RenderError`] when a block cannot be rendered (run `folio_core::validate` first for readable findings).
-pub fn render(input: &Input) -> Result<String, RenderError> {
-    let spec = &input.spec;
-    let langs: &[Language] = &spec.languages;
-    let default_lang = langs.first().map_or("en", |l| l.code.as_str());
-    let ui = ui::Interface::builtin()?;
-    let chrome = |key: &str, over: Option<&Text>| ui.text(key, over, langs);
-
+/// The tab buttons and the tab panels.
+fn tabs(input: &Input) -> Result<(String, String), RenderError> {
+    let langs: &[Language] = &input.spec.languages;
     let mut tablist = String::new();
     let mut panes = String::new();
-    for (k, tab) in spec.tabs.iter().enumerate() {
+    for (k, tab) in input.spec.tabs.iter().enumerate() {
         let id = esc(&tab.id);
         let _ = write!(
             tablist,
@@ -128,6 +122,22 @@ pub fn render(input: &Input) -> Result<String, RenderError> {
             label = spans(&tab.label, langs),
         );
     }
+    Ok((tablist, panes))
+}
+
+/// Render the whole page: one self-contained HTML file, the same bytes for the same input.
+///
+/// # Errors
+///
+/// A [`RenderError`] when a block cannot be rendered (run `folio_core::validate` first for readable findings).
+pub fn render(input: &Input) -> Result<String, RenderError> {
+    let spec = &input.spec;
+    let langs: &[Language] = &spec.languages;
+    let default_lang = langs.first().map_or("en", |l| l.code.as_str());
+    let ui = ui::Interface::builtin()?;
+    let chrome = |key: &str, over: Option<&Text>| ui.text(key, over, langs);
+
+    let (tablist, panes) = tabs(input)?;
 
     let mut lang_buttons = String::new();
     for l in langs {
@@ -171,8 +181,19 @@ pub fn render(input: &Input) -> Result<String, RenderError> {
         String::new()
     };
 
+    let footer = spec.ui.footer.clone().unwrap_or_else(|| {
+        chrome("footer", None)
+            .iter()
+            .map(|(lang, s)| (lang.clone(), s.replace("{name}", &spec.name)))
+            .collect()
+    });
+    let (wordmark_lead, wordmark_tail) = spec
+        .wordmark
+        .as_ref()
+        .map_or((spec.name.as_str(), ""), |w| (w.lead.as_str(), w.tail.as_str()));
+
     let page = Page {
-        command: esc(&spec.ui.command),
+        command: esc(spec.ui.command.as_deref().unwrap_or(DEFAULT_COMMAND)),
         default_lang: esc(default_lang),
         csp: CSP,
         title: text_of(&spec.title, default_lang),
@@ -181,9 +202,9 @@ pub fn render(input: &Input) -> Result<String, RenderError> {
         css: CSS,
         skip: spans(&chrome("skip", spec.ui.skip.as_ref()), langs),
         name: esc(&spec.name),
-        wordmark_lead: esc(&spec.wordmark.lead),
-        wordmark_tail: esc(&spec.wordmark.tail),
-        tagline: spans(&spec.tagline, langs),
+        wordmark_lead: esc(wordmark_lead),
+        wordmark_tail: esc(wordmark_tail),
+        tagline: spec.tagline.as_ref().map_or_else(String::new, |t| spans(t, langs)),
         search_box,
         lang_label: slash(&chrome("lang", spec.ui.lang.as_ref()), langs),
         lang_buttons,
@@ -194,8 +215,8 @@ pub fn render(input: &Input) -> Result<String, RenderError> {
         tabs_label: slash(&chrome("tabs", spec.ui.tabs.as_ref()), langs),
         tablist,
         panes,
-        footer: spans(&spec.ui.footer, langs),
-        version: spans(&spec.ui.version, langs),
+        footer: spans(&footer, langs),
+        version: spec.ui.version.as_ref().map_or_else(String::new, |t| spans(t, langs)),
         js,
     };
     page.render().map_err(|e| RenderError::Template(e.to_string()))
@@ -225,4 +246,23 @@ fn js_str(s: &str) -> String {
             _ => vec![c],
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_default_theme_defines_every_variable_the_page_css_reads() {
+        let read: std::collections::BTreeSet<&str> = super::CSS
+            .split("var(")
+            .skip(1)
+            .filter_map(|s| s.split([')', ',']).next())
+            .collect();
+        assert!(!read.is_empty());
+        for rule in folio_core::DEFAULT_THEME.split("{color-scheme:").skip(1) {
+            let body = rule.split('}').next().unwrap_or_default();
+            for name in &read {
+                assert!(body.contains(&format!("{name}:")), "{name} is not set in: {body}");
+            }
+        }
+    }
 }

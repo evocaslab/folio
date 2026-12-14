@@ -16,7 +16,7 @@
 <a class="skip" href="#main">{{ skip|safe }}</a>
 <header class="top">
  <div class="id"><div><h1 class="wm" aria-label="{{ name|safe }}"><span>{{ wordmark_lead|safe }}</span><span class="lg">{{ wordmark_tail|safe }}</span></h1>
- <p class="sub">{{ tagline|safe }}</p></div></div>
+ {% if !tagline.is_empty() %}<p class="sub">{{ tagline|safe }}</p>{% endif %}</div></div>
  <div class="tools">
 {{ search_box|safe }}
   <div class="seg" role="group" aria-label="{{ lang_label|safe }}">{{ lang_buttons|safe }}</div>
@@ -28,7 +28,7 @@
 <div class="tablist" role="tablist" aria-label="{{ tabs_label|safe }}">{{ tablist|safe }}</div>
 {{ panes|safe }}
 </main>
-<footer><p>{{ footer|safe }} <code>{{ command|safe }}</code>.</p><p>{{ version|safe }}</p></footer>
+<footer><p>{{ footer|safe }} <code>{{ command|safe }}</code>.</p>{% if !version.is_empty() %}<p>{{ version|safe }}</p>{% endif %}</footer>
 <script>{{ js|safe }}</script>
 </body>
 </html>

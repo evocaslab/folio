@@ -99,6 +99,7 @@ fn findings(dir: &std::path::Path) -> Vec<Finding> {
     let load = |e: &dyn std::fmt::Display| vec![Finding::new(rules::LOAD, dir.display().to_string(), e.to_string())];
     let (input, i18n) = match folio_load::load_page(dir) {
         Ok(page) => (page.input, page.i18n),
+        Err(folio_load::LoadError::Fields { findings, .. }) => return findings,
         Err(e) => return load(&format!("{:#}", anyhow::Error::from(e))),
     };
     let mut out = match folio_load::source_texts(dir, &input.spec) {
@@ -186,13 +187,19 @@ fn check(dir: &std::path::Path, format: Format) -> ExitCode {
 }
 
 fn build(dir: &std::path::Path, check: bool) -> Result<ExitCode> {
-    let input = folio_load::load(dir).with_context(|| format!("loading {}", dir.display()))?;
-    if let Err(findings) = folio_core::validate(&input) {
+    let print = |findings: &[Finding]| -> Result<()> {
         let mut err = std::io::stderr();
-        for f in &findings {
+        for f in findings {
             let _ = writeln!(err, "{f}");
         }
         bail!("{} finding(s) in {}", findings.len(), dir.display());
+    };
+    let input = match folio_load::load(dir) {
+        Err(folio_load::LoadError::Fields { findings, .. }) => return print(&findings).map(|()| ExitCode::FAILURE),
+        loaded => loaded.with_context(|| format!("loading {}", dir.display()))?,
+    };
+    if let Err(findings) = folio_core::validate(&input) {
+        print(&findings)?;
     }
     let html = folio_render::render(&input).context("rendering the page")?;
     let out = dir.join(OUTPUT);

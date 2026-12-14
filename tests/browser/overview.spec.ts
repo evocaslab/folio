@@ -176,7 +176,8 @@ for (const fx of pages) {
         last.insertAdjacentHTML('beforeend', '<div style="height:3000px"></div><p id="zz-deep">deep</p>');
         return last.id;
       });
-      await expect(page.locator(`#${pan}`)).toBeHidden();
+      // A one-tab page (fixtures/minimal) has no other tab to start on: its only panel is always shown.
+      if ((await tabs(page)).length > 1) await expect(page.locator(`#${pan}`)).toBeHidden();
       // A link inside the page (a hash change) opens the tab and scrolls to the id.
       await page.evaluate(() => (location.hash = 'zz-deep'));
       await expect(page.locator(`#${pan}`)).toBeVisible();
