@@ -70,6 +70,7 @@ expression: "lines(&between(&html, \"<body>\", \"<script>\"))"
 <ul class="chips">
 <li class="chip">Доступність назви: невідома</li>
 <li class="chip">Набір бренду: чернетка</li></ul></div></div>
+<div data-filter>
 <ul class="cards features">
 <li class="card">
 <p class="feature"><b>Щоденна практика</b> <span class="chip st-built">Готово</span></p>
@@ -79,7 +80,7 @@ expression: "lines(&between(&html, \"<body>\", \"<script>\"))"
 <p>Українська й російська на рівних, а також англійська.</p></li>
 <li class="card">
 <p class="feature"><b>Чесний прогрес</b> <span class="chip st-planned">Заплановано</span></p>
-<p>Що учень уже може пригадати й зрозуміти, а не серії днів заради серій.</p></li></ul></div>
+<p>Що учень уже може пригадати й зрозуміти, а не серії днів заради серій.</p></li></ul></div></div>
 <div data-l="en" lang="en">
 <div class="card lead">
 <h3>In five lines</h3>
@@ -122,6 +123,7 @@ learner's language, small and steady.</p>
 <ul class="chips">
 <li class="chip">Name availability: unknown</li>
 <li class="chip">Brand kit: draft</li></ul></div></div>
+<div data-filter>
 <ul class="cards features">
 <li class="card">
 <p class="feature"><b>Daily practice</b> <span class="chip st-built">Built</span></p>
@@ -131,7 +133,7 @@ learner's language, small and steady.</p>
 <p>Ukrainian and Russian as equals, plus English.</p></li>
 <li class="card">
 <p class="feature"><b>Honest progress</b> <span class="chip st-planned">Planned</span></p>
-<p>What the learner can recall and understand now, not streaks for their own sake.</p></li></ul></div>
+<p>What the learner can recall and understand now, not streaks for their own sake.</p></li></ul></div></div>
 <div data-l="ru" lang="ru">
 <div class="card lead">
 <h3>Коротко, в пяти строках</h3>
@@ -174,6 +176,7 @@ learner's language, small and steady.</p>
 <ul class="chips">
 <li class="chip">Доступность названия: неизвестна</li>
 <li class="chip">Набор бренда: черновик</li></ul></div></div>
+<div data-filter>
 <ul class="cards features">
 <li class="card">
 <p class="feature"><b>Ежедневная практика</b> <span class="chip st-built">Готово</span></p>
@@ -183,7 +186,7 @@ learner's language, small and steady.</p>
 <p>Украинский и русский на равных, а также английский.</p></li>
 <li class="card">
 <p class="feature"><b>Честный прогресс</b> <span class="chip st-planned">Запланировано</span></p>
-<p>Что ученик уже может вспомнить и понять, а не серии дней ради серий.</p></li></ul></div></section>
+<p>Что ученик уже может вспомнить и понять, а не серии дней ради серий.</p></li></ul></div></div></section>
 <section role="tabpanel" id="pan-brand" aria-labelledby="tab-brand" data-title="Brand" tabindex="0">
 <h2><span data-l="uk" lang="uk">Бренд</span><span data-l="en" lang="en">Brand</span><span data-l="ru" lang="ru">Бренд</span></h2>
 <h3><span data-l="uk" lang="uk">Логотип</span><span data-l="en" lang="en">Logo</span><span data-l="ru" lang="ru">Логотип</span></h3>

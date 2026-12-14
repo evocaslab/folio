@@ -469,6 +469,10 @@
       "description": "A `features` block: `from` names the JSON written by HQ's `docs-features list --json` (schema\n[`FEATURES_SCHEMA`]), read by the loader into `items`.",
       "type": "object",
       "properties": {
+        "filter": {
+          "description": "Add a filter box above the cards (needs script; without it every card shows). Default off.",
+          "type": "boolean"
+        },
         "from": {
           "description": "Path of the features file, inside the page folder (`docs/features.json`).",
           "type": "string"

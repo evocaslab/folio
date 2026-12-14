@@ -55,6 +55,7 @@ tabs:
           - "Brand kit: draft"
     - features:
         from: docs/features.json
+        filter: true
 - id: brand
   icon: palette
   label: Brand
