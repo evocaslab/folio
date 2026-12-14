@@ -2,6 +2,12 @@
 
 ## 0.1.0 (unreleased)
 
+- Filter and sort: a line `{.filter}`, `{.sort}` or `{.filter .sort}` before a Markdown table or list, or
+  `filter: true` on a `features` block, adds a filter box, facet chips for short repeating columns (status for feature
+  cards) and sortable headers with `aria-sort`. Without script and in print the whole table or list shows. New
+  interface keys `filter` and `sort` (en, uk, ru); the JSON Schema has the new `filter` key. The Mentalang page grew
+  by 6847 bytes to 103131 (B-261205-folio-builtin-interactive-blocks, slice 3 of 6).
+
 - Example URLs: `folio check` no longer reports `network-ref` for an `http(s)://` address inside `<code>` (inline code
   or a fenced block); the same address in plain text still fails (B-261205-folio-builtin-interactive-blocks, slice 6).
   Narrow tables (slice 5) were already built: `data-label` on every body cell and the stacked layout at 640 px.

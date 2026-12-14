@@ -196,6 +196,158 @@ for (const fx of pages) {
   });
 }
 
+// Filter and sort (`{.filter .sort}` in composite, `features: {filter: true}` in mentalang).
+test.describe('filter and sort', () => {
+  const file = (name: string): string => join(FIXTURES, name, 'overview.html');
+  /** The marked table and list of the language on screen. */
+  const table = (page: Page) => page.locator('[data-filter]:visible', { has: page.locator('table') });
+  const list = (page: Page) => page.locator('[data-filter]:visible', { has: page.locator('ul:not(.cards)') });
+  const rows = (page: Page) => table(page).locator('tbody tr:visible');
+  const limits = (page: Page) => table(page).locator('tbody tr td:nth-child(4)');
+
+  test('text box and facet chips filter rows and announce the count', async ({ page }) => {
+    await open(page, url(file('composite'), 'en'));
+    const box = table(page).getByRole('searchbox', { name: 'Filter' });
+    const status = table(page).getByRole('status');
+    await expect(rows(page)).toHaveCount(6);
+    await box.fill('NETWORK address');
+    await expect(rows(page)).toHaveCount(1);
+    await expect(status).toHaveText('1 / 6');
+    await box.fill('qqqqqq-none');
+    await expect(rows(page)).toHaveCount(0);
+    await expect(status).toHaveText('No matches');
+    await box.press('Escape');
+    await expect(rows(page)).toHaveCount(6);
+    await expect(status).toHaveText('');
+    // Facets only for columns with few values that repeat.
+    await expect(table(page).getByRole('group')).toHaveCount(2);
+    const low = table(page).getByRole('group', { name: 'Severity' }).getByRole('button', { name: 'Low' });
+    await low.focus();
+    await page.keyboard.press('Space');
+    await expect(low).toHaveAttribute('aria-pressed', 'true');
+    await expect(rows(page)).toHaveCount(2);
+    await table(page).getByRole('group', { name: 'Family' }).getByRole('button', { name: 'brand' }).click();
+    await expect(rows(page)).toHaveCount(1);
+    await low.click();
+    await expect(rows(page)).toHaveCount(2);
+    expect(consoleErrors(page)).toEqual([]);
+  });
+
+  test('headers sort by keyboard with aria-sort, numbers in number order; a list has a sort button', async ({ page }) => {
+    await open(page, url(file('composite'), 'en'));
+    const head = table(page).getByRole('columnheader', { name: 'Limit' });
+    const original = ['9', '10', '1', '400', '25', '4'];
+    await expect(head).toHaveAttribute('aria-sort', 'none');
+    await expect(limits(page)).toHaveText(original);
+    await head.getByRole('button').focus();
+    await page.keyboard.press('Enter');
+    await expect(head).toHaveAttribute('aria-sort', 'ascending');
+    await expect(limits(page)).toHaveText(['1', '4', '9', '10', '25', '400']);
+    await page.keyboard.press('Enter');
+    await expect(head).toHaveAttribute('aria-sort', 'descending');
+    await expect(limits(page)).toHaveText(['400', '25', '10', '9', '4', '1']);
+    await page.keyboard.press('Enter');
+    await expect(head).toHaveAttribute('aria-sort', 'none');
+    await expect(limits(page)).toHaveText(original);
+    const items = list(page).locator('li');
+    const sort = list(page).getByRole('button', { name: /^Sort/ });
+    await sort.click();
+    await expect(sort).toHaveText('Sort: A–Z');
+    await expect(items).toHaveText(['Needs no network', 'Prints in full', 'Works from a file']);
+    await sort.click();
+    await expect(items).toHaveText(['Works from a file', 'Prints in full', 'Needs no network']);
+    await sort.click();
+    await expect(sort).toHaveText('Sort');
+    await expect(items).toHaveText(['Works from a file', 'Prints in full', 'Needs no network']);
+    expect(consoleErrors(page)).toEqual([]);
+  });
+
+  test('controls follow the language and reach a table that carries the attributes itself', async ({ page }) => {
+    await open(page, url(file('composite'), 'en'));
+    // What a fragment may do: the attributes on the table, no wrapper.
+    await page.evaluate(() => {
+      document
+        .getElementById('pan-overview')!
+        .insertAdjacentHTML('beforeend', '<table id="zz-own" data-sort><thead><tr><th>N</th></tr></thead><tbody><tr><td>2</td></tr><tr><td>1</td></tr></tbody></table>');
+    });
+    await page.locator('[data-setlang="uk"]').click();
+    await expect(table(page).getByRole('searchbox', { name: 'Фільтр' })).toBeVisible();
+    await expect(table(page).getByRole('group', { name: 'Серйозність' })).toBeVisible();
+    await page.locator('#zz-own th button').click();
+    await expect(page.locator('#zz-own td')).toHaveText(['1', '2']);
+    await page.locator('[data-setlang="en"]').click();
+    // Made again, not added twice: a table and a list in each of two languages; the rebuild restores the order.
+    await expect(page.locator('#pan-overview .fbar')).toHaveCount(4);
+    await expect(page.locator('#zz-own th button')).toHaveCount(1);
+    await expect(page.locator('#zz-own td')).toHaveText(['2', '1']);
+    expect(consoleErrors(page)).toEqual([]);
+  });
+
+  test('a link into a filtered-out row clears the filter', async ({ page }) => {
+    await open(page, url(file('composite'), 'en'));
+    await rows(page).first().evaluate((r) => (r.id = 'zz-row'));
+    await table(page).getByRole('searchbox').fill('qqqqqq-none');
+    await expect(page.locator('#zz-row')).toBeHidden();
+    await page.evaluate(() => (location.hash = 'zz-row'));
+    await expect(page.locator('#zz-row')).toBeVisible();
+    await expect(table(page).getByRole('searchbox')).toHaveValue('');
+    expect(consoleErrors(page)).toEqual([]);
+  });
+
+  test('the features data block filters its cards', async ({ page }) => {
+    await open(page, url(file('mentalang'), 'en'));
+    const block = page.locator('[data-filter]:visible', { has: page.locator('ul.features') }).first();
+    const cards = block.locator('li.card:visible');
+    const all = await cards.count();
+    const name = (await cards.first().locator('b').textContent()) ?? '';
+    await block.getByRole('searchbox', { name: 'Filter' }).fill(name);
+    await expect(cards.first()).toContainText(name);
+    expect(await cards.count()).toBeLessThan(all);
+    expect(consoleErrors(page)).toEqual([]);
+  });
+
+  test('print shows the rows a filter hides, without the controls', async ({ page }) => {
+    await open(page, url(file('composite'), 'en'));
+    await table(page).getByRole('searchbox').fill('network');
+    await expect(rows(page)).toHaveCount(1);
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('#pan-overview [data-l="en"] tbody tr:visible')).toHaveCount(6);
+    await expect(page.locator('.fbar:visible')).toHaveCount(0);
+  });
+
+  for (const theme of THEMES) {
+    test(`at 320 px the controls work, nothing overflows and axe is clean, ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await open(page, url(file('composite'), 'en', theme));
+      await table(page).getByRole('columnheader', { name: 'Limit' }).getByRole('button').click();
+      await table(page).getByRole('button', { name: 'Low' }).click();
+      await list(page).getByRole('button', { name: /^Sort/ }).click();
+      await expect(limits(page).locator('visible=true')).toHaveText(['25', '400']);
+      expect(await overflow(page)).toEqual([]);
+      const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+      expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join('; ')}`)).toEqual([]);
+      expect(consoleErrors(page)).toEqual([]);
+    });
+  }
+
+  test.describe('script off', () => {
+    test.use({ javaScriptEnabled: false });
+    for (const theme of THEMES) {
+      test(`the plain tables and lists, no controls, ${theme}`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await page.emulateMedia({ colorScheme: theme });
+        await open(page, url(file('composite')));
+        const english = page.locator('#pan-overview [data-l="en"]');
+        await expect(english.locator('tbody tr:visible')).toHaveCount(6);
+        await expect(english.locator('[data-filter] li:visible')).toHaveCount(3);
+        await expect(page.locator('.fbar, .sortb, [aria-sort]')).toHaveCount(0);
+        await expect(page.locator('#pan-overview')).not.toContainText('{.filter');
+        expect(await overflow(page)).toEqual([]);
+      });
+    }
+  });
+});
+
 // The reflow check must catch a real regression: a pill chip that cannot wrap is wider than 320 px.
 test('reflow check fails on a pill chip that overflows at 320 px', async ({ page }) => {
   const fx = pages.find((p) => p.name === 'mentalang');

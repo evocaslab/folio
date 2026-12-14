@@ -93,6 +93,30 @@ With schema 2 the names and summaries translate through the spec's units, keyed 
     - features: {from: docs/features.json}
 ```
 
+### Filter and sort
+
+A line that is only `{.filter}`, `{.sort}` or `{.filter .sort}`, right before a Markdown table or list (no blank line
+between, so it stays one translation unit), adds controls to it:
+
+```markdown
+{.filter .sort}
+| Check | Family | Severity |
+| ----- | ------ | -------- |
+| Missing anchor | links | High |
+```
+
+- `filter`: a filter box (every word must be in the row) and, for a table, facet chips for each column with two to six
+  short values that repeat (at most 24 characters each); values of one column are alternatives, columns combine. A count
+  `shown / all` or "No matches" is announced.
+- `sort`: each table header is a button that cycles ascending, descending and the original order, with `aria-sort` on
+  the header; numbers sort as numbers. A list gets one Sort button.
+- `features: {from: docs/features.json, filter: true}` does the same for the feature cards, with facet chips for the
+  status.
+- A fragment may put `data-filter` / `data-sort` on its own `<table>`, `<ul>` or `<ol>`.
+
+Without script the plain table or list shows, and print shows every row and no controls. A link or a search hit into a
+filtered-out row clears that filter. Decisions and questions blocks have no filter.
+
 ## Translations (schema 2)
 
 With `schema: 2` every text in `overview.yaml` is one English string (`title: "Mentalang: project overview"`) and
@@ -157,14 +181,15 @@ a nightly workflow runs them again once a day. Run `prek install` once per clone
 
 ## Budgets
 
-Measured with `just budgets` (`scripts/budgets.sh`) on the dev machine, 2026-11-24, slice 1:
+Measured with `just budgets` (`scripts/budgets.sh`) on the dev machine, 2026-12-14, with filter and sort (which added
+6847 bytes to the Mentalang page: 96284 to 103131 bytes):
 
 | Budget | Limit | Measured |
 | --- | --- | --- |
-| Release binary, stripped (lto, codegen-units=1, strip) | 8 MB | 2486 KB |
-| Clean release build | 90 s | 23 s |
+| Release binary, stripped (lto, codegen-units=1, strip) | 8 MB | 5546 KB |
+| Clean release build | 90 s | 42 s (loaded machine) |
 | `cargo check` after an edit | 10 s | 1 s (after a warm-up check, touching `folio-core`) |
-| Mentalang page | 400 KB | 75 KB |
+| Mentalang page | 400 KB | 100 KB |
 
 The page size is also a test (`page_stays_within_its_size_budget`); CI enforces all four.
 
@@ -178,7 +203,9 @@ The page size is also a test (`page_stays_within_its_size_budget`); CI enforces 
   reaches past 320 CSS px (WCAG 2.2 1.4.10; a box that scrolls on its own is allowed), axe with the WCAG 2.0 to 2.2 A
   and AA tags plus best-practice reports zero violations, the tabs follow the keyboard pattern (arrows, Home, End, one
   tab in the Tab order), print media shows every panel, and the console has no errors. A negative test makes a pill
-  chip unable to wrap and expects the reflow check to name it. Node and pnpm are needed only for these tests.
+  chip unable to wrap and expects the reflow check to name it. Filter and sort are tested with script (rows, facets,
+  count, keyboard sort with `aria-sort`, language switch, print, 320 px and axe in both themes) and without it (the
+  plain tables and lists, no controls). Node and pnpm are needed only for these tests.
 - `two_builds_give_the_same_bytes`, `committed_fixture_output_is_current`, and checks that the page holds no network
   references or external resources.
 - Page goldens (`crates/folio/tests/page.rs`, insta): the fixture page's head and body, one block element per line, in

@@ -18,6 +18,11 @@ COMMANDS
   folio agent-help                  This page.
   folio --version                   Version and build stamp.
 
+FILTER AND SORT
+  A line that is only {.filter}, {.sort} or {.filter .sort}, right before a Markdown table or list (no blank line
+  between), adds a filter box, facet chips for short repeating columns and sortable headers. For the feature cards:
+  features: {from: docs/features.json, filter: true}. Without script and in print the whole table or list shows.
+
 EXIT CODES
   0  done; for check: no error finding (warnings may be printed).
   1  check found an error finding, build --check found a stale page, or the command failed (message on stderr).

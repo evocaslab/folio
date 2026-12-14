@@ -38,6 +38,9 @@ page. `folio schema` prints the JSON Schema of `overview.yaml`; read it before a
 ## Rules
 
 - Never hand-edit `overview.html`: change the sources and rebuild (`output-stale` catches it).
+- To make a long table or list filterable or sortable, put a line `{.filter}`, `{.sort}` or `{.filter .sort}` right
+  before it (no blank line between), in every language source or translation that has the block; the feature cards take
+  `features: {from: …, filter: true}`. Do not write your own script for it.
 - Keep the page offline: no `http(s)://` outside a link's `href` (`network-ref`), no scripts in fragments.
 - Decision ids are `D-<n>`, question ids `Q-<n>`; a `D-<n>` / `Q-<n>` in a text must name an item on the page.
 - Do not rewrite a fragment's HTML: it is generated (brandforge); regenerate it there.
