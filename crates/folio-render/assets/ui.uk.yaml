@@ -25,4 +25,6 @@ feature-partial: Частково готово
 feature-planned: Заплановано
 search: Пошук
 search-none: Нічого не знайдено
+filter: Фільтр
+sort: Сортувати
 footer: "Огляд {name}, зібраний командою"
