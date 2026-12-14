@@ -179,8 +179,8 @@ pub struct Wordmark {
 }
 
 /// Strings of the page chrome. The interface labels are built into folio (en, uk, ru); a key given here overrides
-/// them, which a content language without a built-in map needs.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+/// them, which a content language without a built-in map needs. Every key is optional.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Ui {
     /// Skip link text. Optional: overrides folio's built-in interface text.
@@ -198,12 +198,23 @@ pub struct Ui {
     /// Label of the print button. Optional: overrides folio's built-in interface text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub print: Option<Text>,
-    /// First footer sentence.
-    pub footer: Text,
-    /// The command shown after the footer sentence.
-    pub command: String,
-    /// Second footer line.
-    pub version: Text,
+    /// First footer sentence. Optional: folio's built-in sentence with the page `name`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub footer: Option<Text>,
+    /// The command shown after the footer sentence. Optional: `folio build`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
+    /// Second footer line. Optional: left out of the page when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<Text>,
+}
+
+impl Ui {
+    /// True when nothing is set (the key is then left out when written).
+    #[must_use]
+    pub fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 /// One part of a card: a heading with optional text and chips.
@@ -454,23 +465,28 @@ pub struct Tab {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Spec {
-    /// Schema number; must be [`SCHEMA`].
+    /// Schema number: [`SCHEMA`] (the default) or [`SCHEMA_I18N`].
+    #[serde(default = "default_schema")]
     pub schema: u32,
     /// Product name, for accessible labels.
     pub name: String,
-    /// The wordmark of the header.
-    pub wordmark: Wordmark,
+    /// The wordmark of the header. Optional: the `name`, without an accented tail.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wordmark: Option<Wordmark>,
     /// Content languages, in switch order; the first is the page default.
     pub languages: Vec<Language>,
     /// Page title per language.
     pub title: Text,
-    /// Tagline per language.
-    pub tagline: Text,
+    /// Tagline per language. Optional.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tagline: Option<Text>,
     /// Markdown source file per language, relative to the spec; in schema 2 the one English file.
     pub sources: Text,
-    /// File with the colour token CSS, relative to the spec.
-    pub theme: String,
-    /// Interface strings.
+    /// File with the colour token CSS, relative to the spec. Optional: folio's neutral light and dark tokens.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theme: Option<String>,
+    /// Interface strings. Optional.
+    #[serde(default, skip_serializing_if = "Ui::is_default")]
     pub ui: Ui,
     /// The tabs, in order.
     pub tabs: Vec<Tab>,
@@ -480,6 +496,11 @@ pub struct Spec {
     /// Settings of `folio check`. Optional: every key has a default.
     #[serde(default, skip_serializing_if = "CheckConfig::is_default")]
     pub check: CheckConfig,
+}
+
+/// The schema number of a spec that names none.
+const fn default_schema() -> u32 {
+    SCHEMA
 }
 
 /// Default page size budget of `folio check` (400 KiB).

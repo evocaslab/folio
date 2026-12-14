@@ -1,0 +1,6 @@
+/* folio's built-in neutral colour tokens, used when overview.yaml names no `theme`: every variable the page CSS
+   reads, in light and dark. */
+:root{color-scheme:light;--paper:#F7F7F5;--surface:#FFFFFF;--ink:#1C1D20;--muted:#50545C;--primary:#2F4A8A;--on-primary:#FFFFFF;--accent:#8A5A00;--error:#A4262C;--focus:#1C1D20;--line:#6B6F78}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#141518;--surface:#1D1F23;--ink:#ECEDEF;--muted:#B4B7BE;--primary:#9DB4F0;--on-primary:#141518;--accent:#E0A84A;--error:#F09A96;--focus:#ECEDEF;--line:#868A94}}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#141518;--surface:#1D1F23;--ink:#ECEDEF;--muted:#B4B7BE;--primary:#9DB4F0;--on-primary:#141518;--accent:#E0A84A;--error:#F09A96;--focus:#ECEDEF;--line:#868A94}
+:root[data-theme="light"]{color-scheme:light;--paper:#F7F7F5;--surface:#FFFFFF;--ink:#1C1D20;--muted:#50545C;--primary:#2F4A8A;--on-primary:#FFFFFF;--accent:#8A5A00;--error:#A4262C;--focus:#1C1D20;--line:#6B6F78}

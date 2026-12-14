@@ -1,0 +1,13 @@
+# The smallest page folio accepts: copy this folder to start a new one, then `folio build <folder>`.
+name: Minimal
+languages:
+  - {code: en, label: EN, name: English}
+title: Minimal overview
+sources: OVERVIEW.md
+tabs:
+  - id: overview
+    icon: info
+    label: Overview
+    blocks:
+      - lang_split:
+          - section: {n: 1, level: 3}
