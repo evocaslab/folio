@@ -86,13 +86,18 @@ fn codes(dir: &Path) -> Vec<String> {
 
 #[test]
 fn committed_fixtures_pass_every_check() {
-    for name in ["mentalang", "composite", "minimal"] {
-        let dir = fixtures().join(name);
-        assert_eq!(findings(&dir), Vec::<Value>::new(), "{name}");
-        let text = run(&dir, false);
-        assert!(text.status.success());
-        assert!(String::from_utf8_lossy(&text.stdout).starts_with("ok: "));
+    for name in ["mentalang", "composite"] {
+        assert_passes(name);
     }
+    assert_passes("minimal");
+}
+
+fn assert_passes(name: &str) {
+    let dir = fixtures().join(name);
+    assert_eq!(findings(&dir), Vec::<Value>::new(), "{name}");
+    let text = run(&dir, false);
+    assert!(text.status.success());
+    assert!(String::from_utf8_lossy(&text.stdout).starts_with("ok: "));
 }
 
 #[test]
