@@ -103,15 +103,17 @@ pub fn validate(input: &Input) -> Result<(), Vec<Finding>> {
 
 fn check_header(spec: &Spec, langs: &[&str], out: &mut Vec<Finding>) {
     text(langs, &spec.title, "title", out);
-    text(langs, &spec.tagline, "tagline", out);
+    if let Some(t) = &spec.tagline {
+        text(langs, t, "tagline", out);
+    }
     for (name, t) in [
         ("skip", spec.ui.skip.as_ref()),
         ("tabs", spec.ui.tabs.as_ref()),
         ("lang", spec.ui.lang.as_ref()),
         ("theme", spec.ui.theme.as_ref()),
         ("print", spec.ui.print.as_ref()),
-        ("footer", Some(&spec.ui.footer)),
-        ("version", Some(&spec.ui.version)),
+        ("footer", spec.ui.footer.as_ref()),
+        ("version", spec.ui.version.as_ref()),
     ] {
         if let Some(t) = t {
             text(langs, t, &format!("ui.{name}"), out);

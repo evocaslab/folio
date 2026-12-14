@@ -184,7 +184,9 @@ pub fn md_join<'a>(blocks: impl IntoIterator<Item = &'a str>) -> String {
 /// interface overrides, tab labels and every text in the tab blocks), in document order.
 pub fn spec_texts_mut(spec: &mut Spec, f: &mut dyn FnMut(&str, &mut Text)) {
     f("title", &mut spec.title);
-    f("tagline", &mut spec.tagline);
+    if let Some(t) = &mut spec.tagline {
+        f("tagline", t);
+    }
     let ui = &mut spec.ui;
     for (key, t) in [
         ("ui.skip", &mut ui.skip),
@@ -192,13 +194,13 @@ pub fn spec_texts_mut(spec: &mut Spec, f: &mut dyn FnMut(&str, &mut Text)) {
         ("ui.lang", &mut ui.lang),
         ("ui.theme", &mut ui.theme),
         ("ui.print", &mut ui.print),
+        ("ui.footer", &mut ui.footer),
+        ("ui.version", &mut ui.version),
     ] {
         if let Some(t) = t {
             f(key, t);
         }
     }
-    f("ui.footer", &mut ui.footer);
-    f("ui.version", &mut ui.version);
     for tab in &mut spec.tabs {
         let at = format!("tabs.{}", tab.id);
         f(&format!("{at}.label"), &mut tab.label);
