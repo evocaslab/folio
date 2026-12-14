@@ -56,6 +56,14 @@ pub enum LoadError {
         /// The parser's message.
         message: String,
     },
+    /// The spec misses required keys or has unknown ones: every one of them.
+    #[error("parsing {path}: {}", field_list(findings))]
+    Fields {
+        /// The file.
+        path: PathBuf,
+        /// One `contract` finding per key.
+        findings: Vec<Finding>,
+    },
     /// A file could not be written.
     #[error("writing {path}")]
     Write {
@@ -112,6 +120,14 @@ pub enum LoadError {
     },
 }
 
+fn field_list(findings: &[Finding]) -> String {
+    findings
+        .iter()
+        .map(|f| format!("{} {}", f.path, f.message))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
 /// A loaded page with the findings of its translation units.
 #[derive(Debug, Clone)]
 pub struct Page {
@@ -147,6 +163,17 @@ pub fn load(dir: &Path) -> Result<Input, LoadError> {
 pub fn read_spec(dir: &Path) -> Result<Spec, LoadError> {
     let spec_path = dir.join(SPEC_FILE);
     let spec_text = read_text(&spec_path)?;
+    // the typed parse stops at its first error; name every missing and unknown key first. A file that is not even
+    // YAML falls through to the typed parse, which reports it.
+    if let Ok(doc) = serde_saphyr::from_str::<serde_json::Value>(&spec_text) {
+        let findings = folio_core::field_findings(&doc);
+        if !findings.is_empty() {
+            return Err(LoadError::Fields {
+                path: spec_path,
+                findings,
+            });
+        }
+    }
     let mut spec: Spec = serde_saphyr::from_str(&spec_text).map_err(|e| LoadError::Parse {
         path: spec_path.clone(),
         message: e.to_string(),
@@ -240,7 +267,10 @@ pub fn load_page(dir: &Path) -> Result<Page, LoadError> {
         }
         (sources, Vec::new())
     };
-    let theme_css = read_text(&inside(dir, &spec.theme)?)?;
+    let theme_css = match &spec.theme {
+        Some(name) => read_text(&inside(dir, name)?)?,
+        None => folio_core::DEFAULT_THEME.to_owned(),
+    };
     let mut fragments = BTreeMap::new();
     for id in spec.included_fragments() {
         let frag = load_fragment(dir, &id)?;

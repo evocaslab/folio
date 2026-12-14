@@ -20,9 +20,10 @@
       "type": "string"
     },
     "schema": {
-      "description": "Schema number; must be [`SCHEMA`].",
+      "description": "Schema number: [`SCHEMA`] (the default) or [`SCHEMA_I18N`].",
       "type": "integer",
       "format": "uint32",
+      "default": 1,
       "minimum": 0
     },
     "search": {
@@ -41,37 +42,49 @@
       }
     },
     "tagline": {
-      "description": "Tagline per language.",
-      "$ref": "#/$defs/Text"
+      "description": "Tagline per language. Optional.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Text"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "theme": {
-      "description": "File with the colour token CSS, relative to the spec.",
-      "type": "string"
+      "description": "File with the colour token CSS, relative to the spec. Optional: folio's neutral light and dark tokens.",
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "title": {
       "description": "Page title per language.",
       "$ref": "#/$defs/Text"
     },
     "ui": {
-      "description": "Interface strings.",
+      "description": "Interface strings. Optional.",
       "$ref": "#/$defs/Ui"
     },
     "wordmark": {
-      "description": "The wordmark of the header.",
-      "$ref": "#/$defs/Wordmark"
+      "description": "The wordmark of the header. Optional: the `name`, without an accented tail.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Wordmark"
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "additionalProperties": false,
   "required": [
-    "schema",
     "name",
-    "wordmark",
     "languages",
     "title",
-    "tagline",
     "sources",
-    "theme",
-    "ui",
     "tabs"
   ],
   "$defs": {
@@ -662,16 +675,26 @@
       ]
     },
     "Ui": {
-      "description": "Strings of the page chrome. The interface labels are built into folio (en, uk, ru); a key given here overrides\nthem, which a content language without a built-in map needs.",
+      "description": "Strings of the page chrome. The interface labels are built into folio (en, uk, ru); a key given here overrides\nthem, which a content language without a built-in map needs. Every key is optional.",
       "type": "object",
       "properties": {
         "command": {
-          "description": "The command shown after the footer sentence.",
-          "type": "string"
+          "description": "The command shown after the footer sentence. Optional: `folio build`.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "footer": {
-          "description": "First footer sentence.",
-          "$ref": "#/$defs/Text"
+          "description": "First footer sentence. Optional: folio's built-in sentence with the page `name`.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "lang": {
           "description": "Label of the language switch. Optional: overrides folio's built-in interface text.",
@@ -729,16 +752,18 @@
           ]
         },
         "version": {
-          "description": "Second footer line.",
-          "$ref": "#/$defs/Text"
+          "description": "Second footer line. Optional: left out of the page when absent.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
-      "additionalProperties": false,
-      "required": [
-        "footer",
-        "command",
-        "version"
-      ]
+      "additionalProperties": false
     },
     "Wordmark": {
       "description": "The two halves of the page wordmark (`Mental` + `ang`).",
