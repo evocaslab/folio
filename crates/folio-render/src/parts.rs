@@ -63,6 +63,7 @@ pub(crate) fn block(input: &Input, b: &Block, lang: Option<&str>) -> Result<Stri
         Block::Include(inc) => crate::fragments::include(input, inc),
         Block::Decisions(items) => crate::items::decisions(input, items),
         Block::Questions(items) => crate::items::questions(input, items),
+        Block::Glossary(g) => crate::glossary::block(input, &g.items),
         Block::Features(feat) => {
             let out = features(input, &feat.items, in_split(lang, "features")?)?;
             Ok(if feat.filter {

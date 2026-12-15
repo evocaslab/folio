@@ -278,6 +278,78 @@ pub enum Block {
     Questions(Vec<Question>),
     /// The repo's features with their status, read from a features file (see [`Features`]). Only inside a split.
     Features(Features),
+    /// The vocabulary: one entry per term, read from a glossary file (see [`Glossary`]); the first use of each term
+    /// in the page text links to its entry. Not inside a split: every text carries every language. At most one per
+    /// page.
+    Glossary(Glossary),
+}
+
+/// A `glossary` block: `from` names a YAML file `{terms: [..]}` of [`Term`]s, read by the loader into `items`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Glossary {
+    /// Path of the glossary file, inside the page folder (`glossary.yaml`).
+    pub from: String,
+    /// The terms of that file, in its order; filled by the loader, never written in the spec.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub items: Vec<Term>,
+}
+
+/// One glossary entry. In schema 2 `term` and `def` are English and translate through the spec's units, keyed
+/// `glossary.<id>.term` and `glossary.<id>.def`; in schema 1 each is a map of languages.
+///
+/// A definition may name another entry as `[[id]]` (a link to it).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Term {
+    /// Lower-case letters, digits and single dashes; unique in the file. Also the `[[id]]` marker in texts.
+    pub id: String,
+    /// The name of the term, per language.
+    #[serde(rename = "term")]
+    pub name: Text,
+    /// What it means, per language.
+    pub def: Text,
+    /// Further patterns that count as a use of the term (the `term` itself always does).
+    #[serde(default, rename = "match")]
+    pub matches: Matches,
+    /// Ids of related entries, shown as links under the definition.
+    #[serde(default)]
+    pub see: Vec<String>,
+}
+
+/// The words that link to a glossary entry besides its term: matched without regard to case, as whole words.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(untagged)]
+pub enum Matches {
+    /// The same patterns in every language (`[API, APIs]`).
+    All(Vec<String>),
+    /// Patterns per language code (`{uk: [шлюз, шлюзи]}`), for inflected forms.
+    ByLang(BTreeMap<String, Vec<String>>),
+}
+
+impl Default for Matches {
+    fn default() -> Self {
+        Self::All(Vec::new())
+    }
+}
+
+impl Term {
+    /// Every pattern that links to this entry in `lang`: its term in that language, then the given patterns.
+    #[must_use]
+    pub fn patterns(&self, lang: &str) -> Vec<&str> {
+        let extra: &[String] = match &self.matches {
+            Matches::All(all) => all,
+            Matches::ByLang(by) => by.get(lang).map_or(&[], Vec::as_slice),
+        };
+        self.name
+            .get(lang)
+            .map(String::as_str)
+            .into_iter()
+            .chain(extra.iter().map(String::as_str))
+            .filter(|p| !p.trim().is_empty())
+            .collect()
+    }
 }
 
 /// A `features` block: `from` names the JSON written by HQ's `docs-features list --json` (schema
@@ -593,6 +665,47 @@ impl Spec {
             walk(&tab.blocks, &mut ids);
         }
         ids.into_iter().collect()
+    }
+
+    /// The entries of the page's glossary block (empty when it has none).
+    #[must_use]
+    pub fn glossary_terms(&self) -> &[Term] {
+        self.glossary().map_or(&[], |g| g.items.as_slice())
+    }
+
+    /// The page's glossary block, if it has one.
+    #[must_use]
+    pub fn glossary(&self) -> Option<&Glossary> {
+        fn walk(blocks: &[Block]) -> Option<&Glossary> {
+            blocks.iter().find_map(|b| match b {
+                Block::Glossary(g) => Some(g),
+                Block::LangSplit(inner) => walk(inner),
+                _ => None,
+            })
+        }
+        self.tabs.iter().find_map(|t| walk(&t.blocks))
+    }
+
+    /// Call `f` with every `glossary` block, in document order (the loader fills their items).
+    ///
+    /// # Errors
+    ///
+    /// The first error `f` returns; the blocks after it are not visited.
+    pub fn glossaries_mut<E>(&mut self, f: &mut dyn FnMut(&mut Glossary) -> Result<(), E>) -> Result<(), E> {
+        fn walk<E>(blocks: &mut [Block], f: &mut dyn FnMut(&mut Glossary) -> Result<(), E>) -> Result<(), E> {
+            for b in blocks {
+                match b {
+                    Block::Glossary(g) => f(g)?,
+                    Block::LangSplit(inner) => walk(inner, f)?,
+                    _ => {}
+                }
+            }
+            Ok(())
+        }
+        for tab in &mut self.tabs {
+            walk(&mut tab.blocks, f)?;
+        }
+        Ok(())
     }
 
     /// Call `f` with every `features` block, in document order (the loader fills their items).

@@ -4,6 +4,7 @@
 //! depend on where the binary runs.
 
 mod fragments;
+mod glossary;
 mod html;
 mod icons;
 mod items;
@@ -93,8 +94,9 @@ struct Page {
 }
 
 /// The tab buttons and the tab panels.
-fn tabs(input: &Input) -> Result<(String, String), RenderError> {
+fn tabs(input: &Input, report: &mut glossary::Report) -> Result<(String, String), RenderError> {
     let langs: &[Language] = &input.spec.languages;
+    let linker = glossary::Linker::new(input.spec.glossary_terms(), langs);
     let mut tablist = String::new();
     let mut panes = String::new();
     for (k, tab) in input.spec.tabs.iter().enumerate() {
@@ -110,6 +112,9 @@ fn tabs(input: &Input) -> Result<(String, String), RenderError> {
         let mut body = fragments::toc(input, &tab.blocks)?;
         for b in &tab.blocks {
             body.push_str(&parts::block(input, b, None)?);
+        }
+        if linker.applies(&body) {
+            body = linker.link(&body, report);
         }
         let _ = write!(
             panes,
@@ -131,13 +136,27 @@ fn tabs(input: &Input) -> Result<(String, String), RenderError> {
 ///
 /// A [`RenderError`] when a block cannot be rendered (run `folio_core::validate` first for readable findings).
 pub fn render(input: &Input) -> Result<String, RenderError> {
+    render_report(input).map(|(html, _)| html)
+}
+
+/// Render the page and also check what the glossary linker saw: `[[id]]` markers that name no entry
+/// (`glossary-unknown`) and entries linked nowhere (`glossary-unused`). The findings are empty for a page with
+/// no glossary and no markers.
+///
+/// # Errors
+///
+/// A [`RenderError`] when a block cannot be rendered (run `folio_core::validate` first for readable findings).
+pub fn render_report(input: &Input) -> Result<(String, Vec<folio_core::Finding>), RenderError> {
     let spec = &input.spec;
     let langs: &[Language] = &spec.languages;
     let default_lang = langs.first().map_or("en", |l| l.code.as_str());
     let ui = ui::Interface::builtin()?;
     let chrome = |key: &str, over: Option<&Text>| ui.text(key, over, langs);
 
-    let (tablist, panes) = tabs(input)?;
+    let mut linked = glossary::Report::default();
+    let (tablist, panes) = tabs(input, &mut linked)?;
+    let codes: Vec<&str> = langs.iter().map(|l| l.code.as_str()).collect();
+    let findings = folio_core::glossary::usage_findings(spec.glossary_terms(), &codes, &linked.used, &linked.unknown);
 
     let mut lang_buttons = String::new();
     for l in langs {
@@ -202,7 +221,8 @@ pub fn render(input: &Input) -> Result<String, RenderError> {
         version: spec.ui.version.as_ref().map_or_else(String::new, |t| spans(t, langs)),
         js,
     };
-    page.render().map_err(|e| RenderError::Template(e.to_string()))
+    let html = page.render().map_err(|e| RenderError::Template(e.to_string()))?;
+    Ok((html, findings))
 }
 
 /// The header search box: hidden until the script shows it, so a page without script has no dead control.

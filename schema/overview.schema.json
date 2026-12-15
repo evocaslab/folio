@@ -296,6 +296,19 @@
           "required": [
             "features"
           ]
+        },
+        {
+          "description": "The vocabulary: one entry per term, read from a glossary file (see [`Glossary`]); the first use of each term\nin the page text links to its entry. Not inside a split: every text carries every language. At most one per\npage.",
+          "type": "object",
+          "properties": {
+            "glossary": {
+              "$ref": "#/$defs/Glossary"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "glossary"
+          ]
         }
       ]
     },
@@ -475,6 +488,20 @@
         },
         "from": {
           "description": "Path of the features file, inside the page folder (`docs/features.json`).",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "from"
+      ]
+    },
+    "Glossary": {
+      "description": "A `glossary` block: `from` names a YAML file `{terms: [..]}` of [`Term`]s, read by the loader into `items`.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "description": "Path of the glossary file, inside the page folder (`glossary.yaml`).",
           "type": "string"
         }
       },

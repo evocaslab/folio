@@ -44,10 +44,10 @@ tabs:
             status: accepted
             date: 2026-11
             title: {en: Include fragments natively, uk: Включати фрагменти напряму}
-            text: {en: The page inlines each fragment's HTML and CSS., uk: Сторінка вбудовує HTML і CSS кожного фрагмента.}
+            text: {en: "The page inlines each [[fragment]]'s HTML and CSS, so it works without a network.", uk: "Сторінка вбудовує HTML і CSS кожного [[fragment|фрагмента]], тож працює без мережі."}
             why: {en: One file that works offline., uk: "Один файл, що працює без мережі."}
             alternatives:
-              - {en: An iframe per fragment, uk: Окремий iframe на фрагмент}
+              - {en: "An [[iframe]] per fragment", uk: "Окремий [[iframe]] на фрагмент"}
             supersedes: D-2
             evidence: [logo-lockup]
           - id: D-2
@@ -77,3 +77,8 @@ tabs:
             text: {en: Does the page need a network?, uk: Чи потрібна сторінці мережа?}
             answer: {en: No; see D-1., uk: Ні; див. D-1.}
             issue: example#2
+  - id: vocabulary
+    icon: info
+    label: {en: Vocabulary, uk: Словник}
+    blocks:
+      - glossary: {from: glossary.yaml}

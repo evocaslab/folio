@@ -1,0 +1,21 @@
+# The vocabulary of the composite fixture. Schema 1: each text is a map of languages.
+terms:
+  - id: fragment
+    term: {en: Fragment, uk: Фрагмент}
+    match: [fragments]
+    def:
+      en: A piece of generated HTML with its own styles that a page includes whole.
+      uk: Згенерований шматок HTML зі своїми стилями, який сторінка вбудовує цілком.
+    see: [iframe]
+  - id: iframe
+    term: {en: iframe, uk: iframe}
+    def:
+      en: A frame that loads another page inside the page; folio does not use it.
+      uk: Рамка, що вантажить іншу сторінку всередині сторінки; folio її не використовує.
+  - id: offline
+    term: {en: Works offline, uk: Працює без мережі}
+    match: {en: [without a network, offline], uk: [без мережі]}
+    def:
+      en: The page needs no server and no network once it is saved.
+      uk: Сторінці не потрібні ні сервер, ні мережа після збереження.
+    see: [fragment]

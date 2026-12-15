@@ -78,6 +78,9 @@ check. A load error is a `load` finding, so the stream is always complete.
 | `item-ref-unresolved` | `supersedes` and `blocks` name another item; a superseded decision is named by a later one's `supersedes` | dotted spec path |
 | `question-answer` | an `answered` question has an `answer`; an `open` or `dropped` one has none | dotted spec path |
 | `text-ref-unresolved` | every `D-<n>` / `Q-<n>` word in an item text or a Markdown source names an item of the page | spec path or `<source>:<line>` |
+| `glossary-entry` | a glossary entry has a well-formed unique id and a unique term per language, `see` names another entry, `match` names page languages | dotted spec path |
+| `glossary-unknown` | every `[[id]]` marker in a page text names a glossary entry | `[[id]] (lang)` |
+| `glossary-unused` | every glossary entry is linked from the text in every language (an error when in none, a warning when in some) | `glossary.<id>` |
 | `output-stale` | the committed `overview.html` equals what the sources build | `overview.html` |
 
 The repo's settings, all optional, in `overview.yaml`:
@@ -112,6 +115,38 @@ With schema 2 the names and summaries translate through the spec's units, keyed 
 - lang_split:
     - features: {from: docs/features.json}
 ```
+
+### Glossary
+
+A `glossary` block (one per page, not inside `lang_split`) is a vocabulary tab: an A-Z strip, a filterable list of
+entries (search box, clear button and a worded live count with script; the plain list without), and links from the
+text to the entries.
+
+```yaml
+- glossary: {from: glossary.yaml}
+```
+
+```yaml
+# glossary.yaml (schema 2: plain English strings, translated through units; schema 1: {en: …, uk: …} maps)
+terms:
+  - id: gate                       # lower-case letters, digits, single dashes; also the [[gate]] marker
+    term: Gate                     # glossary.<id>.term
+    def: Where a check stops a change.   # glossary.<id>.def
+    match: [gates, quality gate]   # extra patterns; or {en: […], uk: […]}; the term itself always matches
+    see: [check]                   # other ids, shown as "See also"
+```
+
+The text links to entries in two ways, after the page is rendered and in every language: the first whole-word,
+case-insensitive match of a term or a `match` pattern in each section (a section runs from one `h2`/`h3` to the next)
+becomes `<a class="gl" href="#g-<lang>-<id>" title="<definition>">`, and an explicit marker `[[id]]` or
+`[[id|shown words]]` in any page text (Markdown, item texts) links the same way and is how a term used without an
+entry is caught. Nothing links inside a heading, a link, code, a button, the contents list or an included fragment (a
+marker there shows as plain words). Entry ids are `g-<lang>-<id>`: each language has its own list in its own order.
+Known limit: the A-Z order is by Unicode code point, not a language's collation.
+
+`folio check` fails on an entry with a bad or repeated id or term, an unknown or self `see` id (`glossary-entry`), on a
+`[[id]]` naming no entry (`glossary-unknown`), and on an entry linked in no language (`glossary-unused`; linked in
+some languages only is a warning).
 
 ### Code blocks
 

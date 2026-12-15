@@ -399,3 +399,93 @@ fn agent_help_names_every_command_and_the_json_contract() {
         assert!(page.contains(word), "agent-help does not name {word:?}");
     }
 }
+
+/// The finding messages of rule `code` in `dir`; warnings count (they carry a `warning` key).
+fn messages(dir: &Path, code: &str) -> Vec<String> {
+    String::from_utf8(run(dir, true).stdout)
+        .unwrap()
+        .lines()
+        .map(|l| serde_json::from_str::<Value>(l).unwrap())
+        .filter(|f| f["code"] == code)
+        .map(|f| f["message"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[test]
+fn a_marker_naming_no_entry_is_glossary_unknown_and_leaves_its_entry_unused() {
+    let dir = variant(
+        "gl-unknown",
+        "overview.yaml",
+        "[[iframe]] per fragment",
+        "[[nope]] per fragment",
+    );
+    assert_eq!(messages(&dir, "glossary-unknown").len(), 1);
+    // iframe is still linked in Ukrainian, so only English lacks it: a warning, not an error
+    let unused = messages(&dir, "glossary-unused");
+    assert_eq!(unused, ["is not linked in en"]);
+}
+
+#[test]
+fn an_entry_linked_nowhere_is_glossary_unused() {
+    let dir = variant(
+        "gl-unused",
+        "glossary.yaml",
+        "    see: [fragment]\n",
+        "    see: [fragment]\n  - id: spare\n    term: {en: Spare, uk: Запасний}\n    def: {en: Nothing uses it., uk: Ніщо його не вживає.}\n",
+    );
+    let found = findings(&dir);
+    let unused: Vec<&Value> = found.iter().filter(|f| f["code"] == "glossary-unused").collect();
+    assert_eq!(unused.len(), 1, "{found:?}");
+    assert_eq!(unused[0]["path"], "glossary.spare");
+}
+
+#[test]
+fn a_bad_see_and_a_repeated_term_are_glossary_entry_findings() {
+    let dir = variant("gl-see", "glossary.yaml", "see: [iframe]", "see: [nope]");
+    assert!(messages(&dir, "glossary-entry").iter().any(|m| m.contains("nope")));
+    let dir = variant(
+        "gl-dup",
+        "glossary.yaml",
+        "term: {en: iframe, uk: iframe}",
+        "term: {en: Fragment, uk: iframe}",
+    );
+    assert!(
+        messages(&dir, "glossary-entry")
+            .iter()
+            .any(|m| m.contains("also the term"))
+    );
+}
+
+#[test]
+fn a_second_glossary_block_is_a_contract_finding() {
+    let dir = variant(
+        "gl-two",
+        "overview.yaml",
+        "      - glossary: {from: glossary.yaml}\n",
+        "      - glossary: {from: glossary.yaml}\n      - glossary: {from: glossary.yaml}\n",
+    );
+    assert!(
+        messages(&dir, "contract")
+            .iter()
+            .any(|m| m.contains("more than one glossary"))
+    );
+}
+
+#[test]
+fn the_glossary_links_resolve_and_never_sit_inside_a_heading() {
+    let page = fs::read_to_string(fixtures().join("composite/overview.html")).unwrap();
+    assert!(page.contains(r##"class="gl" href="#g-en-fragment""##));
+    assert!(page.contains(r##"class="gl" href="#g-uk-fragment""##));
+    // the page rules (`link-unresolved`, `id-duplicate`) pass on the committed fixture
+    assert_passes("composite");
+    let mut headings = 0;
+    for piece in page.split("<h").skip(1) {
+        if !piece.starts_with(|c: char| ('1'..='6').contains(&c)) {
+            continue;
+        }
+        headings += 1;
+        let heading = piece.split("</h").next().unwrap_or_default();
+        assert!(!heading.contains("class=\"gl\""), "a link inside a heading: {heading}");
+    }
+    assert!(headings > 3, "the page has headings to check");
+}
