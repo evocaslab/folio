@@ -24,3 +24,9 @@ Why it inlines them: D-1.
 - Works from a file
 - Prints in full
 - Needs no network
+
+Run it:
+
+```bash
+folio build --check fixtures/composite   # a long line to wrap on a phone, a long line to wrap on a phone
+```

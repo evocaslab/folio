@@ -27,4 +27,7 @@ search: Search
 search-none: No matches
 filter: Filter
 sort: Sort
+copy: Copy
+copied: Copied
+wrap: Wrap lines
 footer: "{name} overview, built with"

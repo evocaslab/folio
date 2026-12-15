@@ -22,3 +22,9 @@
 - Працює з файлу
 - Друкується повністю
 - Не потребує мережі
+
+Запуск:
+
+```bash
+folio build --check fixtures/composite   # a long line to wrap on a phone, a long line to wrap on a phone
+```

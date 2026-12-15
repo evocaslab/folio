@@ -2,6 +2,10 @@
 
 ## 0.1.0 (unreleased)
 
+- Code blocks: a fenced block is styled with the theme colours and gets a Copy button and a Wrap lines toggle (keyboard
+  reachable; the block scrolls by keyboard). New interface keys `copy`, `copied`, `wrap` (en, uk, ru). The largest
+  fixture page grew by 2366 bytes to 105497 (B-261205-folio-builtin-interactive-blocks, slice 4 of 6).
+
 - Filter and sort: a line `{.filter}`, `{.sort}` or `{.filter .sort}` before a Markdown table or list, or
   `filter: true` on a `features` block, adds a filter box, facet chips for short repeating columns (status for feature
   cards) and sortable headers with `aria-sort`. Without script and in print the whole table or list shows. New
