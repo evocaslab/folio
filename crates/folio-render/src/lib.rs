@@ -154,8 +154,8 @@ pub fn render(input: &Input) -> Result<String, RenderError> {
         let _ = write!(theme_icons, r#"<span data-ti="{k}">{}</span>"#, icons::svg(ic));
     }
     // The script's own labels, only when a block of the page asks for filter or sort controls.
-    let labels = (panes.contains("data-filter") || panes.contains("data-sort"))
-        .then(|| ["filter", "sort", "search-none"].map(|k| chrome(k, None)));
+    let labels = (panes.contains("data-filter") || panes.contains("data-sort") || panes.contains("<pre"))
+        .then(|| ["filter", "sort", "search-none", "copy", "copied", "wrap"].map(|k| chrome(k, None)));
     let js = script(spec, langs, labels.as_ref());
 
     let search_box = if spec.search {
@@ -215,7 +215,7 @@ fn search_box(label: &Text, none: &Text, langs: &[Language]) -> String {
 }
 
 /// The page script with the page's tab ids, languages, storage key and control labels filled in.
-fn script(spec: &Spec, langs: &[Language], labels: Option<&[Text; 3]>) -> String {
+fn script(spec: &Spec, langs: &[Language], labels: Option<&[Text; 6]>) -> String {
     let quoted = |s: &str| format!("\"{}\"", js_str(s));
     let list = |items: Vec<String>| format!("[{}]", items.join(","));
     let by_lang: Vec<String> = labels.map_or_else(Vec::new, |texts| {

@@ -113,6 +113,11 @@ With schema 2 the names and summaries translate through the spec's units, keyed 
     - features: {from: docs/features.json}
 ```
 
+### Code blocks
+
+Every fenced code block (`pre`) is styled with the theme colours and, with script, gets a Copy button and a Wrap lines
+toggle (labels follow the language). Without script and in print the code shows as is.
+
 ### Filter and sort
 
 A line that is only `{.filter}`, `{.sort}` or `{.filter .sort}`, right before a Markdown table or list (no blank line
