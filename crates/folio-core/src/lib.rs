@@ -6,6 +6,7 @@
 pub mod check;
 pub mod fields;
 pub mod fragment;
+pub mod glossary;
 pub mod i18n;
 pub mod items;
 pub mod model;
@@ -23,8 +24,8 @@ pub use fragment::{
 pub use items::{item_findings, item_refs};
 pub use model::{
     Block, Card, CardPart, CheckConfig, DEFAULT_MAX_BYTES, Decision, DecisionStatus, DenyPattern, FEATURES_SCHEMA,
-    Feature, FeatureStatus, Features, Include, Input, LangStatus, Language, Question, QuestionStatus, SCHEMA,
-    SCHEMA_I18N, SOURCE_LANG, Spec, Tab, Text, Ui, Wordmark,
+    Feature, FeatureStatus, Features, Glossary, Include, Input, LangStatus, Language, Matches, Question,
+    QuestionStatus, SCHEMA, SCHEMA_I18N, SOURCE_LANG, Spec, Tab, Term, Text, Ui, Wordmark,
 };
 pub use rules::{deny_findings, page_findings};
 pub use schema::json_schema;

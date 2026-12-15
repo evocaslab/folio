@@ -136,6 +136,28 @@ fn todo_and_set_round_trip() {
 }
 
 #[test]
+fn a_schema_2_glossary_is_english_only_and_its_texts_become_units() {
+    let dir = variant(
+        "glossary",
+        "overview.yaml",
+        "- id: questions\n",
+        "- id: vocabulary\n  icon: info\n  label: Vocabulary\n  blocks:\n  - glossary:\n      from: docs/glossary.yaml\n- id: questions\n",
+    );
+    fs::write(
+        dir.join("docs/glossary.yaml"),
+        "terms:\n  - id: gate\n    term: Gate\n    def: Where a check stops a change.\n",
+    )
+    .unwrap();
+    let out = folio(&["i18n", "todo", dir.to_str().unwrap(), "--lang", "uk", "--json"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let todo: Vec<Value> = serde_json::from_slice(&out.stdout).unwrap();
+    let ids: Vec<&str> = todo.iter().filter_map(|t| t["id"].as_str()).collect();
+    for key in ["glossary.gate.term", "glossary.gate.def"] {
+        assert!(ids.contains(&key), "{key} is not a todo unit: {ids:?}");
+    }
+}
+
+#[test]
 fn update_keeps_units_with_their_paragraph_when_one_is_inserted() {
     let dir = variant(
         "update",

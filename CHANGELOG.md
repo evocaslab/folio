@@ -2,6 +2,13 @@
 
 ## 0.1.0 (unreleased)
 
+- Glossary block: `glossary: {from: glossary.yaml}` renders a vocabulary (A-Z strip, filterable list with a live count,
+  `See also` links) in every language from one entry, and links the first use of each term per section (or an explicit
+  `[[id]]` marker) to its entry, never inside headings, links, code or fragments. Schema 2 translates entries through
+  units `glossary.<id>.term|def`. New rules `glossary-entry`, `glossary-unknown` and `glossary-unused` (an entry no text
+  uses fails the check); new interface keys `see-also` and `glossary-az` (en, uk, ru); new
+  `folio_render::render_report`; the JSON Schema has the new block. Every page grew by the glossary CSS (B-261127-folio-glossary-block).
+
 - Code blocks: a fenced block is styled with the theme colours and gets a Copy button and a Wrap lines toggle (keyboard
   reachable; the block scrolls by keyboard). New interface keys `copy`, `copied`, `wrap` (en, uk, ru). The largest
   fixture page grew by 2366 bytes to 105497 (B-261205-folio-builtin-interactive-blocks, slice 4 of 6).

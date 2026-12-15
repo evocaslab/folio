@@ -30,4 +30,6 @@ sort: Sort
 copy: Copy
 copied: Copied
 wrap: Wrap lines
+see-also: See also
+glossary-az: Terms by first letter
 footer: "{name} overview, built with"
