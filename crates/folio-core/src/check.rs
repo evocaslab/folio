@@ -93,12 +93,29 @@ pub fn validate(input: &Input) -> Result<(), Vec<Finding>> {
             check_block(input, &langs, block, false, &format!("{at}.blocks[{j}]"), &mut out);
         }
     }
+    if glossary_blocks(spec.tabs.iter().flat_map(|t| t.blocks.iter())) > 1 {
+        out.push(finding(
+            "glossary",
+            "the page has more than one glossary block; keep one",
+        ));
+    }
     for lang in &langs {
         if !input.sources.contains_key(*lang) {
             out.push(finding("sources", format!("no Markdown source for language {lang}")));
         }
     }
     if out.is_empty() { Ok(()) } else { Err(out) }
+}
+
+/// How many glossary blocks `blocks` hold, also inside splits.
+fn glossary_blocks<'a>(blocks: impl Iterator<Item = &'a Block>) -> usize {
+    blocks
+        .map(|b| match b {
+            Block::Glossary(_) => 1,
+            Block::LangSplit(inner) => glossary_blocks(inner.iter()),
+            _ => 0,
+        })
+        .sum()
 }
 
 fn check_header(spec: &Spec, langs: &[&str], out: &mut Vec<Finding>) {
@@ -169,6 +186,15 @@ fn check_block(input: &Input, langs: &[&str], block: &Block, split: bool, at: &s
         Block::Include(inc) => check_include(input, langs, inc, split, at, out),
         // the loader already read and checked the file; its texts are translated through units
         Block::Features(_) => needs_split(split, "features", at, out),
+        Block::Glossary(g) => {
+            not_in_split(split, "glossary", at, out);
+            for (k, t) in g.items.iter().enumerate() {
+                let tat = format!("{at}.glossary[{k}] (id {})", t.id);
+                text(langs, &t.name, &format!("{tat}.term"), out);
+                text(langs, &t.def, &format!("{tat}.def"), out);
+            }
+            out.extend(crate::glossary::entry_findings(&g.items, langs, at));
+        }
         Block::Decisions(items) => {
             not_in_split(split, "decisions", at, out);
             for (k, d) in items.iter().enumerate() {

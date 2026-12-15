@@ -23,6 +23,11 @@ FILTER AND SORT
   between), adds a filter box, facet chips for short repeating columns and sortable headers. For the feature cards:
   features: {from: docs/features.json, filter: true}. Without script and in print the whole table or list shows.
 
+GLOSSARY
+  One block per page: glossary: {from: glossary.yaml}; the file is terms: [{id, term, def, match?, see?}] (strings in
+  schema 2, language maps in schema 1). The first use of a term per section links to its entry; write [[id]] or
+  [[id|shown words]] in a text to link it by hand. Rules: glossary-entry, glossary-unknown, glossary-unused.
+
 OVERVIEW.YAML
   Required: name, languages, title, sources, tabs. Optional, with a default: schema (1), wordmark (the name), tagline
   (none), theme (built-in neutral light and dark tokens), ui.footer (built-in sentence with the name), ui.command

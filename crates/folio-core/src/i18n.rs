@@ -8,7 +8,8 @@
 //!
 //! Keys: a spec text's key is its YAML path ([`spec_texts_mut`]): `title`, `ui.footer`, `tabs.<tab id>.label`,
 //! `tabs.<tab id>.<block>.<inner>.intro`, a decision's or question's texts under its own id (`D-1.why`), and a
-//! feature's from a `features` file under its id (`features.f.backlog.summary`). A
+//! feature's from a `features` file under its id (`features.f.backlog.summary`), a glossary entry's under its id
+//! (`glossary.gate.def`, `glossary.gate.term`). A
 //! Markdown block (text between blank lines, a fenced code block kept whole) is keyed by its section number:
 //! `s<N>.h` for the `## N. Title` line, `s<N>.b<k>` for the k-th block after it, `top.b<k>` before the first section
 //! ([`md_blocks`]). Section numbers are what the spec already names, so a reworded heading keeps its keys. Keys move
@@ -256,6 +257,12 @@ fn blocks_mut(at: &str, blocks: &mut [Block], f: &mut dyn FnMut(&str, &mut Text)
                 for item in &mut feat.items {
                     f(&format!("features.{}.name", item.id), &mut item.name);
                     f(&format!("features.{}.summary", item.id), &mut item.summary);
+                }
+            }
+            Block::Glossary(g) => {
+                for item in &mut g.items {
+                    f(&format!("glossary.{}.term", item.id), &mut item.name);
+                    f(&format!("glossary.{}.def", item.id), &mut item.def);
                 }
             }
             Block::Section { .. } | Block::Sections { .. } | Block::Include(_) => {}

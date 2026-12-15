@@ -12,7 +12,7 @@ use std::path::{Component, Path, PathBuf};
 use folio_core::i18n::{self, Unit, UnitFile};
 use folio_core::{
     FEATURES_SCHEMA, Feature, FeatureStatus, Finding, Fragment, Input, Language, Manifest, MdSource, SCHEMA_I18N,
-    SOURCE_LANG, SourceError, Spec, Text, split_sections,
+    SOURCE_LANG, SourceError, Spec, Term, Text, split_sections,
 };
 use sha2::{Digest as _, Sha256};
 
@@ -186,7 +186,38 @@ pub fn read_spec(dir: &Path) -> Result<Spec, LoadError> {
         feat.items = read_features(dir, &feat.from, &langs)?;
         Ok(())
     })?;
+    let english_only = spec.schema == SCHEMA_I18N;
+    spec.glossaries_mut(&mut |g| {
+        g.items = read_glossary(dir, &g.from, english_only)?;
+        Ok(())
+    })?;
     Ok(spec)
+}
+
+/// A glossary file: `terms:` and nothing else.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GlossaryFile {
+    terms: Vec<Term>,
+}
+
+/// Read the glossary file `name`. In schema 2 (`english_only`) only the English of each term and definition is kept:
+/// the units translate them.
+fn read_glossary(dir: &Path, name: &str, english_only: bool) -> Result<Vec<Term>, LoadError> {
+    let path = inside(dir, name)?;
+    let text = read_text(&path)?;
+    let file: GlossaryFile = serde_saphyr::from_str(&text).map_err(|e| LoadError::Parse {
+        path: path.clone(),
+        message: e.to_string(),
+    })?;
+    let mut terms = file.terms;
+    if english_only {
+        for t in &mut terms {
+            t.name.retain(|k, _| k == SOURCE_LANG);
+            t.def.retain(|k, _| k == SOURCE_LANG);
+        }
+    }
+    Ok(terms)
 }
 
 /// A features file: the JSON of HQ's `docs-features list --json` (its `schema` is checked before). Keys folio does
@@ -483,6 +514,9 @@ pub fn source_texts(dir: &Path, spec: &Spec) -> Result<Vec<(String, String)>, Lo
         .values()
         .map(|name| Ok((name.clone(), read_text(&inside(dir, name)?)?)))
         .collect::<Result<_, LoadError>>()?;
+    if let Some(g) = spec.glossary() {
+        out.push((g.from.clone(), read_text(&inside(dir, &g.from)?)?));
+    }
     if spec.schema == SCHEMA_I18N {
         // the unit files as written, so a line number points into the file to fix
         let docs = [i18n::SPEC_DOC.to_owned(), md_doc(english_md(spec)?)];

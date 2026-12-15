@@ -117,10 +117,11 @@ fn findings(dir: &std::path::Path) -> Vec<Finding> {
         all.append(&mut out);
         return all;
     }
-    let html = match folio_render::render(&input) {
-        Ok(html) => html,
+    let (html, linking) = match folio_render::render_report(&input) {
+        Ok(done) => done,
         Err(e) => return load(&format!("rendering the page: {e}")),
     };
+    out.extend(linking);
     out.extend(folio_core::page_findings(OUTPUT, &html, &input.spec));
     match folio_load::read_page(&dir.join(OUTPUT)) {
         Ok(Some(committed)) if committed == html => {}

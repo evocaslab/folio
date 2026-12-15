@@ -51,6 +51,12 @@ main{max-width:60rem;margin:0 auto;padding:16px 16px 48px}
 .feature{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .feature .chip{padding:2px 8px;font-size:.8rem}
 .chip.st-planned{border-style:dashed;color:var(--muted)}
+a.gl{text-decoration:underline dotted;text-underline-offset:.2em}
+.az{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0}
+.az a{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;border:1px solid var(--line);border-radius:6px;text-decoration:none}
+.gloss{grid-template-columns:1fr}
+.gloss .card{scroll-margin-top:4rem}
+.gloss .meta{color:var(--muted);font-size:.9rem}
 .items{display:grid;gap:12px;margin:16px 0}
 .item{scroll-margin-top:4rem;min-width:0;overflow-wrap:anywhere}
 .item h3{margin:.1em 0 .3em}

@@ -62,6 +62,10 @@ tabs:
 - To make a long table or list filterable or sortable, put a line `{.filter}`, `{.sort}` or `{.filter .sort}` right
   before it (no blank line between), in every language source or translation that has the block; the feature cards take
   `features: {from: …, filter: true}`. Do not write your own script for it.
+- A vocabulary tab is a `glossary: {from: glossary.yaml}` block (`terms: [{id, term, def, match?, see?}]`), one per
+  page. Link a term by hand with `[[id]]` or `[[id|shown words]]` in any text; the first plain use of a term per section
+  links by itself. A marker naming no entry (`glossary-unknown`) or an entry no text uses (`glossary-unused`) fails the
+  check: add the entry, fix the id, or remove the entry.
 - Keep the page offline: no `http(s)://` outside a link's `href` (`network-ref`), no scripts in fragments.
 - Decision ids are `D-<n>`, question ids `Q-<n>`; a `D-<n>` / `Q-<n>` in a text must name an item on the page.
 - Do not rewrite a fragment's HTML: it is generated (brandforge); regenerate it there.
