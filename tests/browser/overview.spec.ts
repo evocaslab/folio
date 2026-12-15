@@ -351,6 +351,28 @@ test.describe('filter and sort', () => {
 });
 
 // The reflow check must catch a real regression: a pill chip that cannot wrap is wider than 320 px.
+// Code blocks: a copy button and a wrap toggle on each `pre` (composite has a fenced block in both languages).
+test.describe('code blocks', () => {
+  test('copy puts the code on the clipboard; wrap toggles; controls follow the language', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => undefined);
+    await open(page, url(join(FIXTURES, 'composite', 'overview.html'), 'en'));
+    const pre = page.locator('pre:visible').first();
+    const bar = page.locator('.cbar:visible').first();
+    const copy = bar.getByRole('button', { name: 'Copy' });
+    await copy.focus();
+    await page.keyboard.press('Enter');
+    await expect(bar.getByRole('button', { name: 'Copied' })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('folio build --check');
+    const wrap = bar.getByRole('button', { name: 'Wrap lines' });
+    await wrap.click();
+    await expect(wrap).toHaveAttribute('aria-pressed', 'true');
+    await expect(pre).toHaveAttribute('data-wrap', '');
+    await page.locator('[data-setlang="uk"]').click();
+    await expect(page.locator('.cbar:visible').first().getByRole('button', { name: 'Копіювати' })).toBeVisible();
+    expect(consoleErrors(page)).toEqual([]);
+  });
+});
+
 test('reflow check fails on a pill chip that overflows at 320 px', async ({ page }) => {
   const fx = pages.find((p) => p.name === 'mentalang');
   if (!fx) throw new Error('fixtures/mentalang/overview.html is missing');
