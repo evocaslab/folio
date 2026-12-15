@@ -200,7 +200,7 @@ for (const fx of pages) {
 // Filter and sort (`{.filter .sort}` in composite, `features: {filter: true}` in the fixture with feature cards).
 test.describe('filter and sort', () => {
   const file = (name: string): string => join(FIXTURES, name, 'overview.html');
-  const withCards = pages.find((p) => readFileSync(p.file, 'utf8').includes('<ul class="cards features'))?.name ?? '';
+  const withCards = pages.find((p) => readFileSync(p.file, 'utf8').includes('<ul class="cards features">'))?.name ?? '';
   /** The marked table and list of the language on screen. */
   const table = (page: Page) => page.locator('[data-filter]:visible', { has: page.locator('table') });
   const list = (page: Page) => page.locator('[data-filter]:visible', { has: page.locator('ul:not(.cards)') });
