@@ -202,6 +202,22 @@ fn network_ref_fails_on_a_bare_address_and_passes_in_a_link_href() {
 }
 
 #[test]
+fn theme_rules_read_the_theme_file_and_name_it() {
+    let bad = variant("theme-bad", "tokens.css", "--muted:#505873", "--muted:#AAAAAA");
+    let found = findings(&bad);
+    let theme: Vec<&Value> = found.iter().filter(|f| f["code"] == "theme-contrast").collect();
+    assert_eq!(theme.len(), 1, "{found:?}");
+    assert_eq!(theme[0]["path"], "tokens.css");
+    assert!(
+        theme[0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("--muted on --surface is 2.32:1"),
+        "{found:?}"
+    );
+}
+
+#[test]
 fn size_budget_fails_over_the_budget_and_passes_within_it() {
     let bad = variant(
         "size-bad",
