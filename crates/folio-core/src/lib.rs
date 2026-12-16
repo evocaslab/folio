@@ -9,6 +9,7 @@ pub mod fragment;
 pub mod glossary;
 pub mod i18n;
 pub mod items;
+pub mod mark;
 pub mod model;
 pub mod rules;
 pub mod schema;
@@ -22,6 +23,7 @@ pub use fragment::{
     is_sha256_hex, section_html, start_tags,
 };
 pub use items::{item_findings, item_refs};
+pub use mark::{MARK_SCHEMA, Mark, utc_time};
 pub use model::{
     Block, Card, CardPart, CheckConfig, DEFAULT_MAX_BYTES, Decision, DecisionStatus, DenyPattern, FEATURES_SCHEMA,
     Feature, FeatureStatus, Features, Glossary, Include, Input, LangStatus, Language, Matches, Question,

@@ -40,7 +40,7 @@ browser:
 
 # Rebuild the committed fixture page.
 build-fixture:
-    cargo run -q -- build fixtures/mentalang
+    cargo run -q -- build --reproducible fixtures/mentalang
 
 # Measure the budgets: release binary size, clean release build time, check time after an edit.
 budgets:

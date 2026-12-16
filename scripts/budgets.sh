@@ -38,7 +38,7 @@ start=$(date +%s)
 cargo check --quiet --workspace
 check_s=$(($(date +%s) - start))
 
-"$CARGO_TARGET_DIR/release/folio" build fixtures/mentalang >/dev/null
+"$CARGO_TARGET_DIR/release/folio" build --reproducible fixtures/mentalang >/dev/null
 page_kb=$(($(wc -c <fixtures/mentalang/overview.html) / 1024))
 
 report binary "$bin_kb" KB 8192

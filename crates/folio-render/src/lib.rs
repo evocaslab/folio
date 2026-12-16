@@ -8,6 +8,7 @@ mod glossary;
 mod html;
 mod icons;
 mod items;
+mod kit;
 mod markdown;
 mod parts;
 mod ui;
@@ -15,14 +16,16 @@ mod ui;
 use std::fmt::Write as _;
 
 use askama::Template;
-use folio_core::{Input, Language, Spec, Text};
+use folio_core::{Input, Language, MARK_SCHEMA, Mark, Spec, Text};
+
+pub use kit::tag as ui_tag;
 
 use html::{esc, one, slash, spans};
 
 const CSS: &str = include_str!("../assets/page.css");
 const JS: &str = include_str!("../assets/page.js");
-const CSP: &str = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; \
-                   font-src data:; base-uri 'none'; form-action 'none'";
+/// The folio version of the version mark.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Why a page could not be rendered.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -68,11 +71,14 @@ const DEFAULT_COMMAND: &str = "folio build";
 struct Page {
     command: String,
     default_lang: String,
-    csp: &'static str,
+    csp: String,
     title: String,
+    folio_version: &'static str,
     theme_css: String,
     fragment_css: String,
+    kit_css: &'static str,
     css: &'static str,
+    mark: String,
     skip: String,
     name: String,
     wordmark_lead: String,
@@ -81,8 +87,7 @@ struct Page {
     search_box: String,
     lang_label: String,
     lang_buttons: String,
-    theme_label: String,
-    theme_icons: String,
+    theme_switch: String,
     print_label: String,
     print_icon: String,
     tabs_label: String,
@@ -90,6 +95,8 @@ struct Page {
     panes: String,
     footer: String,
     version: String,
+    about: String,
+    kit_js: &'static str,
     js: String,
 }
 
@@ -168,10 +175,26 @@ pub fn render_report(input: &Input) -> Result<(String, Vec<folio_core::Finding>)
             lb = esc(&l.label),
         );
     }
-    let mut theme_icons = String::new();
-    for (k, ic) in [("light", "sun"), ("dark", "moon"), ("system", "auto")] {
-        let _ = write!(theme_icons, r#"<span data-ti="{k}">{}</span>"#, icons::svg(ic));
-    }
+    let choices = ["light", "dark", "system"].map(|v| (v, chrome(&format!("theme-{v}"), None)));
+    let theme_switch = kit::theme_switch(&chrome("theme", spec.ui.theme.as_ref()), &choices, langs);
+    let mark = Mark {
+        schema: MARK_SCHEMA.to_owned(),
+        folio: VERSION.to_owned(),
+        ui: kit::tag().to_owned(),
+        ..input.mark.clone()
+    };
+    let about = kit::about(
+        &mark,
+        default_lang,
+        &kit::AboutText {
+            about: chrome("about", None),
+            close: chrome("close", None),
+            copy: chrome("copy-diagnostics", None),
+            copied: chrome("copied", None),
+            failed: chrome("copy-failed", None),
+        },
+        langs,
+    );
     // The script's own labels, only when a block of the page asks for filter or sort controls.
     let labels = (panes.contains("data-filter") || panes.contains("data-sort") || panes.contains("<pre"))
         .then(|| ["filter", "sort", "search-none", "copy", "copied", "wrap"].map(|k| chrome(k, None)));
@@ -197,11 +220,14 @@ pub fn render_report(input: &Input) -> Result<(String, Vec<folio_core::Finding>)
     let page = Page {
         command: esc(spec.ui.command.as_deref().unwrap_or(DEFAULT_COMMAND)),
         default_lang: esc(default_lang),
-        csp: CSP,
+        csp: kit::csp(&[kit::JS, &js]),
         title: text_of(&spec.title, default_lang),
+        folio_version: VERSION,
         theme_css: input.theme_css.clone(),
         fragment_css: fragments::page_css(input),
+        kit_css: kit::CSS,
         css: CSS,
+        mark: mark.to_json(),
         skip: spans(&chrome("skip", spec.ui.skip.as_ref()), langs),
         name: esc(&spec.name),
         wordmark_lead: esc(wordmark_lead),
@@ -210,8 +236,7 @@ pub fn render_report(input: &Input) -> Result<(String, Vec<folio_core::Finding>)
         search_box,
         lang_label: slash(&chrome("lang", spec.ui.lang.as_ref()), langs),
         lang_buttons,
-        theme_label: slash(&chrome("theme", spec.ui.theme.as_ref()), langs),
-        theme_icons,
+        theme_switch,
         print_label: slash(&chrome("print", spec.ui.print.as_ref()), langs),
         print_icon: icons::svg("print"),
         tabs_label: slash(&chrome("tabs", spec.ui.tabs.as_ref()), langs),
@@ -219,6 +244,8 @@ pub fn render_report(input: &Input) -> Result<(String, Vec<folio_core::Finding>)
         panes,
         footer: spans(&footer, langs),
         version: spec.ui.version.as_ref().map_or_else(String::new, |t| spans(t, langs)),
+        about,
+        kit_js: kit::JS,
         js,
     };
     let html = page.render().map_err(|e| RenderError::Template(e.to_string()))?;

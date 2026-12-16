@@ -13,7 +13,9 @@ fn fixture() -> PathBuf {
 }
 
 fn page() -> String {
-    let input = folio_load::load(&fixture()).unwrap();
+    let mut input = folio_load::load(&fixture()).unwrap();
+    // the commit and the spec path change with the checkout; the snapshots keep the empty mark
+    input.mark = folio_core::Mark::default();
     folio_core::validate(&input).unwrap();
     folio_render::render(&input).unwrap()
 }
@@ -61,7 +63,51 @@ fn page_body_matches_snapshot() {
 fn page_head_matches_snapshot() {
     let html = page();
     let head = between(&html, "<!doctype html>", "<style>");
+    // the script hashes change with every edit of a script: `the_policy_allows_exactly_the_inline_scripts` checks them
+    let head = head
+        .split('\'')
+        .map(|part| {
+            if part.starts_with("sha256-") {
+                "sha256-..."
+            } else {
+                part
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("'");
     insta::assert_snapshot!("mentalang_head", head);
+}
+
+#[test]
+fn the_policy_allows_exactly_the_inline_scripts() {
+    use base64::Engine as _;
+    use sha2::{Digest as _, Sha256};
+
+    let of = |script: &str| base64::engine::general_purpose::STANDARD.encode(Sha256::digest(script.as_bytes()));
+
+    let html = page();
+    let (_, csp) = html.split_once(r#"Content-Security-Policy" content=""#).unwrap();
+    let (csp, _) = csp.split_once('"').unwrap();
+    let script_src = csp
+        .split(';')
+        .map(str::trim)
+        .find_map(|d| d.strip_prefix("script-src "))
+        .unwrap();
+    assert!(!script_src.contains("unsafe"), "{script_src}");
+    let want: Vec<String> = html
+        .split("<script>")
+        .skip(1)
+        .map(|s| format!("'sha256-{}'", of(s.split_once("</script>").unwrap().0)))
+        .collect();
+    assert_eq!(want.len(), 2);
+    assert_eq!(script_src, want.join(" "));
+    // no event handler attribute, which the policy would block
+    let doc = scraper::Html::parse_document(&html);
+    let all = scraper::Selector::parse("*").unwrap();
+    assert!(
+        doc.select(&all)
+            .all(|e| e.value().attrs().all(|(name, _)| !name.starts_with("on")))
+    );
 }
 
 #[test]

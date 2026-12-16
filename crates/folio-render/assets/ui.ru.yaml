@@ -3,6 +3,13 @@ skip: Перейти к содержимому
 tabs: Разделы обзора
 lang: Язык
 theme: Тема
+theme-light: Светлая
+theme-dark: Тёмная
+theme-system: Системная
+about: О странице
+close: Закрыть
+copy-diagnostics: Скопировать диагностику
+copy-failed: Не удалось скопировать
 print: Печать
 contents: Содержание
 why: Почему
