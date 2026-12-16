@@ -38,6 +38,7 @@ start=$(date +%s)
 cargo check --quiet --workspace
 check_s=$(($(date +%s) - start))
 
+export SOURCE_DATE_EPOCH=0
 "$CARGO_TARGET_DIR/release/folio" build fixtures/mentalang >/dev/null
 page_kb=$(($(wc -c <fixtures/mentalang/overview.html) / 1024))
 

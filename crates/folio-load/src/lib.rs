@@ -8,16 +8,19 @@ use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::Read as _;
 use std::path::{Component, Path, PathBuf};
+use std::process::Command;
 
 use folio_core::i18n::{self, Unit, UnitFile};
 use folio_core::{
-    FEATURES_SCHEMA, Feature, FeatureStatus, Finding, Fragment, Input, Language, Manifest, MdSource, SCHEMA_I18N,
+    FEATURES_SCHEMA, Feature, FeatureStatus, Finding, Fragment, Input, Language, Manifest, Mark, MdSource, SCHEMA_I18N,
     SOURCE_LANG, SourceError, Spec, Term, Text, split_sections,
 };
 use sha2::{Digest as _, Sha256};
 
 /// Name of the spec file inside a page folder.
 pub const SPEC_FILE: &str = "overview.yaml";
+/// The built page inside a page folder.
+pub const OUTPUT_FILE: &str = "overview.html";
 
 /// Largest file folio reads (4 MiB): sources are text documents, anything bigger is a mistake.
 pub const MAX_FILE_BYTES: u64 = 4 * 1024 * 1024;
@@ -313,6 +316,7 @@ pub fn load_page(dir: &Path) -> Result<Page, LoadError> {
             sources,
             theme_css,
             fragments,
+            mark: provenance(dir)?,
         },
         i18n: found,
     })
@@ -545,6 +549,74 @@ pub fn read_page(path: &Path) -> Result<Option<String>, LoadError> {
     }
 }
 
+/// The provenance of the page in `dir` for its version mark: the spec's path and hash and, when `dir` is in a git
+/// work tree, the origin repository and the last commit of the folder's sources. The built page is not a source, so
+/// committing it does not change the answer. Reads the local repository only.
+fn provenance(dir: &Path) -> Result<Mark, LoadError> {
+    let spec_sha256 = sha256_hex(&read_bytes(&dir.join(SPEC_FILE))?);
+    let mut mark = Mark {
+        // relative to the page folder: a published page does not show the source's folder layout
+        spec: SPEC_FILE.to_owned(),
+        spec_sha256,
+        ..Mark::default()
+    };
+    if git(dir, &["rev-parse", "--show-prefix"]).is_none() {
+        return Ok(mark);
+    }
+    mark.repo = git(dir, &["config", "--get", "remote.origin.url"]).and_then(|url| repo_name(&url));
+    let not_output = format!(":(exclude){OUTPUT_FILE}");
+    let paths = ["--", ".", not_output.as_str()];
+    mark.commit = git(dir, &[&["log", "-1", "--format=%H"][..], &paths].concat()).filter(|c| !c.is_empty());
+    mark.dirty = git(dir, &[&["status", "--porcelain"][..], &paths].concat()).is_some_and(|s| !s.is_empty());
+    Ok(mark)
+}
+
+/// The trimmed stdout of `git <args>` in `dir`, or `None` when git is missing or fails.
+fn git(dir: &Path, args: &[&str]) -> Option<String> {
+    let dir = if dir.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        dir
+    };
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        // `status` would otherwise run the program a page folder's own git config names
+        .args(["-c", "core.fsmonitor=false"])
+        .args(args)
+        // a caller's git hook must not point these commands at its own repository
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_INDEX_FILE")
+        .env("GIT_OPTIONAL_LOCKS", "0")
+        .output()
+        .ok()?;
+    out.status
+        .success()
+        .then(|| String::from_utf8_lossy(&out.stdout).trim().to_owned())
+}
+
+/// `host/path` of a remote URL, without scheme, user, password, port or `.git`; `None` for a local path, so the page
+/// never carries one.
+fn repo_name(url: &str) -> Option<String> {
+    let (host, path) = if let Some((scheme, rest)) = url.split_once("://") {
+        if !matches!(scheme, "https" | "http" | "ssh" | "git") {
+            return None;
+        }
+        let (authority, path) = rest.split_once('/')?;
+        let host = authority.rsplit('@').next()?;
+        (host.split(':').next()?, path)
+    } else {
+        // scp form, `user@host:path`
+        let (authority, path) = url.split_once(':')?;
+        let (_, host) = authority.split_once('@')?;
+        (host, path)
+    };
+    let path = path.split(['?', '#']).next()?.trim_matches('/');
+    let path = path.strip_suffix(".git").unwrap_or(path);
+    (!host.is_empty() && !path.is_empty()).then(|| format!("{host}/{path}"))
+}
+
 /// Lower-case hex SHA-256 of `bytes`.
 #[must_use]
 pub fn sha256_hex(bytes: &[u8]) -> String {
@@ -609,6 +681,21 @@ mod tests {
             sha256_hex(b"abc"),
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
+    }
+
+    #[test]
+    fn repo_names_drop_scheme_credentials_and_local_paths() {
+        for (url, want) in [
+            ("https://github.com/o/r.git", Some("github.com/o/r")),
+            ("https://user:secret@host:8443/o/r", Some("host/o/r")),
+            ("git@github.com:o/r.git", Some("github.com/o/r")),
+            ("ssh://git@github.com:22/o/r.git", Some("github.com/o/r")),
+            ("/srv/repos/r.git", None),
+            ("../r", None),
+            ("file:///srv/r.git", None),
+        ] {
+            assert_eq!(repo_name(url).as_deref(), want, "{url}");
+        }
     }
 
     #[test]

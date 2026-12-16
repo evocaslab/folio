@@ -2,8 +2,8 @@
 default_install_hook_types: [pre-commit]
 default_stages: [pre-commit]
 
-# Committed fixture pages and brand files are compared byte for byte: no fixer touches them.
-exclude: ^(fixtures|brand)/
+# Committed fixture pages, brand files and the vendored UI kit are compared byte for byte: no fixer touches them.
+exclude: ^(fixtures|brand|crates/folio-render/assets/ui)/
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

@@ -24,6 +24,15 @@ h4{font-size:1rem;margin:0 0 .4em}
 .tb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:6px 12px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:.95rem;cursor:pointer}
 .seg .tb[aria-pressed="true"]{background:var(--primary);color:var(--on-primary);font-weight:700}
 .tb.solo{border:1px solid var(--line);border-radius:10px}
+/* the kit's elements take folio's tokens; without script the theme radios would do nothing */
+:root{--ui-primary:var(--primary);--ui-on-primary:var(--on-primary);--ui-border-strong:var(--line);--ui-control-radius:10px}
+.tools ui-theme-switch label{padding:0 .7rem;font-size:.95rem}
+.no-js ui-theme-switch{display:none}
+ui-about{display:block;margin:8px 0}
+ui-about dialog{background:var(--surface);color:var(--ink);padding:16px}
+ui-about dialog form{margin:8px 0 0}
+.about-h{margin:0 0 8px;font-size:1.2rem;font-weight:700}
+ui-about button[data-open]{border-color:var(--line);color:var(--ink)}
 .search{position:relative;flex:1 1 12rem;min-width:0}
 .search[hidden],#hits[hidden],#nohits[hidden]{display:none}
 #q{width:100%;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;font-size:.95rem}
