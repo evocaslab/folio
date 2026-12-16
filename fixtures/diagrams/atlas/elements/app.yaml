@@ -1,0 +1,4 @@
+id: app
+kind: container
+name: "Courier app"
+parent: lockers

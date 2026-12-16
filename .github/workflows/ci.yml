@@ -45,12 +45,15 @@ jobs:
         run: cargo run -q -- build --check fixtures/minimal
       - name: charts fixture page is current
         run: cargo run -q -- build --check fixtures/charts
+      - name: diagrams fixture page is current
+        run: cargo run -q -- build --check fixtures/diagrams
       - name: folio check on the fixtures
         run: |
           cargo run -q -- check fixtures/mentalang
           cargo run -q -- check fixtures/composite
           cargo run -q -- check fixtures/minimal
           cargo run -q -- check fixtures/charts
+          cargo run -q -- check fixtures/diagrams
       - name: budgets
         run: |
           chmod +x scripts/budgets.sh

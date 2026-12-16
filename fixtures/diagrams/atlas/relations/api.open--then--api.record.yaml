@@ -1,0 +1,4 @@
+id: api.open--then--api.record
+from: api.open
+to: api.record
+label: "door closed"

@@ -1,0 +1,35 @@
+# The `diagram` block: two Atlas views of a made-up parcel locker service. The model is in atlas/; after a change there,
+# render the SVGs again, then `folio build`:
+#   atlas render containers atlas --format svg --interactive --id-prefix containers -o diagrams/containers.svg
+#   atlas render pickup atlas --format svg --interactive --id-prefix pickup -o diagrams/pickup.svg
+name: Diagrams
+languages:
+  - {code: en, label: EN, name: English}
+  - {code: uk, label: UK, name: Українська}
+title: {en: Diagram examples, uk: Приклади схем}
+sources: {en: OVERVIEW.md, uk: OVERVIEW.uk.md}
+tabs:
+  - id: parts
+    icon: info
+    label: {en: Parts, uk: Частини}
+    blocks:
+      - lang_split:
+          - section: {n: 1, level: 3}
+      - diagram:
+          svg: diagrams/containers.svg
+          title: {en: The parts of the service., uk: Частини сервісу.}
+          summary:
+            en: The courier app and the customer talk to one locker service, which keeps a store and sends the code.
+            uk: Застосунок кур'єра та клієнт звертаються до одного сервісу поштоматів, який веде сховище й надсилає код.
+  - id: pickup
+    icon: info
+    label: {en: Pickup, uk: Отримання}
+    blocks:
+      - lang_split:
+          - section: {n: 2, level: 3}
+      - diagram:
+          svg: diagrams/pickup.svg
+          title: {en: Picking up a parcel., uk: Отримання посилки.}
+          summary:
+            en: A known code opens the door and the pickup is recorded; an unknown one shows what to do.
+            uk: Відомий код відчиняє дверцята, і отримання записується; на невідомий показується, що робити.

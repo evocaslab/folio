@@ -35,6 +35,11 @@ CHART
   x: {field, label, type?: time}, y: {field, label, unit?, min?, max?}, series?, reference?: {line: "y = x"}}. Texts
   carry every page language. Drawn at build time, with the data table under it.
 
+DIAGRAM
+  A tab block: diagram: {svg: diagrams/x.svg, title, summary}. The SVG is an Atlas interactive picture, rendered before
+  the build: evocaslab-atlas render <view> <atlas-dir> --format svg --interactive --id-prefix <view> -o x.svg. Any
+  script but the vendored Atlas one fails the build; other active or outside content is dropped.
+
 OVERVIEW.YAML
   Required: name, languages, title, sources, tabs. Optional, with a default: schema (1), wordmark (the name), tagline
   (none), theme (built-in neutral light and dark tokens), ui.footer (built-in sentence with the name), ui.command

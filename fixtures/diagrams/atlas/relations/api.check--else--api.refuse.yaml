@@ -1,0 +1,4 @@
+id: api.check--else--api.refuse
+from: api.check
+to: api.refuse
+guard: "no"

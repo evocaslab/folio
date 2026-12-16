@@ -1,0 +1,5 @@
+id: api.open
+kind: component
+name: "Open the door"
+parent: api
+tags: [step]

@@ -1,0 +1,4 @@
+id: db
+kind: store
+name: "Parcel store"
+parent: lockers

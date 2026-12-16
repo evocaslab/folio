@@ -1,0 +1,3 @@
+id: sms
+kind: external-system
+name: "SMS gateway"

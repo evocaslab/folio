@@ -1,0 +1,5 @@
+id: api.refuse
+kind: component
+name: "Show what to do"
+parent: api
+tags: [step]

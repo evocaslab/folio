@@ -4,6 +4,7 @@
 //! depend on where the binary runs.
 
 mod chart;
+mod diagram;
 mod fragments;
 mod glossary;
 mod html;
@@ -33,6 +34,9 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Why a page could not be rendered.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum RenderError {
+    /// A diagram's SVG cannot go into the page.
+    #[error("{0}")]
+    Diagram(String),
     /// A block that needs a language was used outside `lang_split`.
     #[error("{0} is only allowed inside lang_split")]
     OutsideSplit(&'static str),
@@ -105,6 +109,10 @@ struct Page {
     chart_css: String,
     /// The `script` elements of pages with live charts, each on a new line; empty without.
     chart_scripts: String,
+    /// Styles of pages with diagrams; empty without.
+    diagram_css: String,
+    /// The one script of a page's diagrams, on a new line; empty without.
+    diagram_script: String,
 }
 
 /// What a page's charts add to it: the styles, the script elements and the scripts the policy must allow.
@@ -250,6 +258,8 @@ pub fn render_report(input: &Input) -> Result<(String, Vec<folio_core::Finding>)
     let (chart_css, chart_scripts, chart_js) = chart_assets(&panes);
     let mut scripts = vec![kit::JS, js.as_str()];
     scripts.extend(chart_js);
+    let (diagram_css, diagram_script, diagram_js) = diagram::assets(spec)?;
+    scripts.extend(diagram_js);
     let csp = kit::csp(&scripts);
 
     let page = Page {
@@ -284,6 +294,8 @@ pub fn render_report(input: &Input) -> Result<(String, Vec<folio_core::Finding>)
         js,
         chart_css,
         chart_scripts,
+        diagram_css,
+        diagram_script,
     };
     let html = page.render().map_err(|e| RenderError::Template(e.to_string()))?;
     Ok((html, findings))
