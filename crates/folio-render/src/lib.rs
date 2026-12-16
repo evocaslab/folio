@@ -364,3 +364,29 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod theme_token_tests {
+    #![allow(clippy::unwrap_used, reason = "test code: a panic is the failure report")]
+
+    use std::collections::BTreeSet;
+
+    /// The variables a theme must define are the ones folio's stylesheets read and do not set themselves.
+    #[test]
+    fn theme_tokens_are_what_the_stylesheets_read() {
+        let css = [
+            include_str!("../assets/page.css"),
+            include_str!("../assets/chart-page.css"),
+            include_str!("../assets/diagram-page.css"),
+        ]
+        .concat();
+        let read: BTreeSet<&str> = css
+            .split("var(--")
+            .skip(1)
+            .map(|rest| rest.split([')', ',']).next().unwrap())
+            .filter(|name| !name.starts_with("ui-") && !css.contains(&format!("{{--{name}:")))
+            .collect();
+        let listed: BTreeSet<&str> = folio_core::THEME_TOKENS.into_iter().collect();
+        assert_eq!(read, listed);
+    }
+}
