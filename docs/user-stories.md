@@ -25,8 +25,10 @@ goal: build one offline overview page from sources
 why: so that the overview opens anywhere, from a file, with nothing to install or fetch
 status: built
 accept:
-  - gwt: Given a page folder, when folio build runs twice, then both runs write the same bytes.
-    test: two_builds_give_the_same_bytes
+  - gwt: Given a page folder, when folio build --reproducible runs twice, then both runs write the same bytes.
+    test: reproducible_builds_give_the_same_bytes_without_a_time
+  - gwt: Given a built page, when folio check runs, then it reads the page's version mark back and prints it.
+    test: a_build_records_the_time_and_check_reads_the_mark_back
   - gwt: Given the built page, when it is scanned, then it has no network reference outside a link and no external resource.
     test: page_has_no_inline_event_handlers_or_external_resources
   - gwt: Given the committed fixture, when folio build --check runs, then the committed page equals what the sources build.

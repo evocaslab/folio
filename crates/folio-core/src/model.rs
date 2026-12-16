@@ -623,6 +623,8 @@ pub struct Input {
     pub theme_css: String,
     /// Included fragments by id.
     pub fragments: BTreeMap<String, Fragment>,
+    /// Where the page came from, for its version mark; empty when unknown.
+    pub mark: crate::Mark,
 }
 
 impl Spec {

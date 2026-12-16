@@ -3,6 +3,13 @@ skip: Skip to content
 tabs: Overview sections
 lang: Language
 theme: Theme
+theme-light: Light
+theme-dark: Dark
+theme-system: System
+about: About
+close: Close
+copy-diagnostics: Copy diagnostics
+copy-failed: Copy failed
 print: Print
 contents: Contents
 why: Why

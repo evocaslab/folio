@@ -350,6 +350,97 @@ test.describe('filter and sort', () => {
   });
 });
 
+// The shared kit's parts (B-261205-folio-ui-parity-and-version-mark): the theme choice and the About panel.
+test.describe('theme choice and About', () => {
+  const file = join(FIXTURES, 'composite', 'overview.html');
+  const theme = (page: Page, value: string) => page.locator('ui-theme-switch label', { has: page.locator(`[value="${value}"]`) });
+  const root = (page: Page) => page.locator('html');
+
+  test('the choice sets the theme, survives a reload and follows the language', async ({ page }) => {
+    await open(page, url(file, 'en'));
+    await expect(root(page)).toHaveAttribute('data-theme', 'light');
+    await theme(page, 'dark').click();
+    await expect(root(page)).toHaveAttribute('data-theme', 'dark');
+    await page.reload();
+    await expect(page.locator('ui-theme-switch [value="dark"]')).toBeChecked();
+    await expect(root(page)).toHaveAttribute('data-theme', 'dark');
+    // "system" follows the browser.
+    await theme(page, 'system').click();
+    await expect(root(page)).toHaveAttribute('data-theme', 'light');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(root(page)).toHaveAttribute('data-theme', 'dark');
+    await page.locator('[data-setlang="uk"]').click();
+    await expect(page.getByRole('radio', { name: 'Темна', exact: true })).toBeVisible();
+    expect(consoleErrors(page)).toEqual([]);
+  });
+
+  test('a theme in the link wins without being stored', async ({ page }) => {
+    await open(page, url(file, 'en', 'dark'));
+    await expect(root(page)).toHaveAttribute('data-theme', 'dark');
+    await page.goto(url(file, 'en'));
+    await page.reload();
+    await expect(root(page)).toHaveAttribute('data-theme', 'light');
+    expect(consoleErrors(page)).toEqual([]);
+  });
+
+  test('About shows the version mark and copies the diagnostics', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => undefined);
+    await open(page, url(file, 'en'));
+    const mark = JSON.parse((await page.locator('#folio-page').textContent()) ?? '') as Record<string, string>;
+    expect(mark.schema).toBe('folio.page/1');
+    await page.locator('ui-about button[data-open]').click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    for (const want of [`folio: ${mark.folio}`, `ui: ${mark.ui}`, mark.commit!, 'language: en', 'theme: system']) {
+      await expect(dialog.locator('pre')).toContainText(want);
+    }
+    await dialog.locator('ui-copy button').click();
+    await expect(dialog.locator('ui-copy')).toHaveAttribute('data-state', 'copied');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(`ui: ${mark.ui}`);
+    await dialog.locator('form button').click();
+    await expect(dialog).toBeHidden();
+    expect(consoleErrors(page)).toEqual([]);
+  });
+
+  test('print uses the light theme and then restores the choice', async ({ page }) => {
+    await open(page, url(file, 'en', 'dark'));
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    await expect(root(page)).toHaveAttribute('data-theme', 'light');
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    await expect(root(page)).toHaveAttribute('data-theme', 'dark');
+    expect(consoleErrors(page)).toEqual([]);
+  });
+
+  for (const th of THEMES) {
+    test(`the open About panel at 320 px: nothing overflows and axe is clean, ${th}`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await open(page, url(file, 'uk', th));
+      await page.locator('ui-about button[data-open]').click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      expect(await overflow(page)).toEqual([]);
+      const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+      expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join('; ')}`)).toEqual([]);
+      expect(consoleErrors(page)).toEqual([]);
+    });
+  }
+
+  test.describe('script off', () => {
+    test.use({ javaScriptEnabled: false });
+    for (const th of THEMES) {
+      test(`no theme choice, About is plain text, nothing overflows, ${th}`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await page.emulateMedia({ colorScheme: th });
+        await open(page, url(file));
+        await expect(page.locator('ui-theme-switch')).toBeHidden();
+        await expect(page.locator('ui-about pre')).toBeVisible();
+        await expect(page.locator('ui-about pre')).toContainText('ui: v');
+        await expect(page.locator('ui-about ui-copy')).toBeHidden();
+        expect(await overflow(page)).toEqual([]);
+      });
+    }
+  });
+});
+
 // The reflow check must catch a real regression: a pill chip that cannot wrap is wider than 320 px.
 // Code blocks: a copy button and a wrap toggle on each `pre` (composite has a fenced block in both languages).
 test.describe('code blocks', () => {

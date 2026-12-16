@@ -3,13 +3,12 @@
 use std::io::Write as _;
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context as _, Result, bail};
 use clap::{Parser, Subcommand};
-use folio_core::{Finding, rules};
-
-/// Output file name inside the page folder.
-const OUTPUT: &str = "overview.html";
+use folio_core::{Finding, Mark, rules, utc_time};
+use folio_load::OUTPUT_FILE as OUTPUT;
 
 #[derive(Debug, Parser)]
 #[command(name = "folio", version = concat!(env!("CARGO_PKG_VERSION"), " (", env!("FOLIO_BUILD"), ")"), about = "Build a self-contained overview page")]
@@ -27,6 +26,10 @@ enum Command {
         /// Write nothing; exit 1 when the committed page is stale.
         #[arg(long)]
         check: bool,
+        /// Leave the build time out of the page, so the same sources give the same bytes. Setting
+        /// `SOURCE_DATE_EPOCH` does the same.
+        #[arg(long)]
+        reproducible: bool,
     },
     /// Check a page folder: the spec contract and the page rules (ids, links, network, size, deny list, current
     /// output). Exit 1 when anything is found.
@@ -79,7 +82,15 @@ fn main() -> ExitCode {
 
 fn run(cli: &Cli) -> Result<ExitCode> {
     match &cli.command {
-        Command::Build { dir, check } => build(dir, *check),
+        Command::Build {
+            dir,
+            check,
+            reproducible,
+        } => build(
+            dir,
+            *check,
+            *reproducible || std::env::var_os("SOURCE_DATE_EPOCH").is_some(),
+        ),
         Command::Check { dir, format } => Ok(check(dir, *format)),
         Command::Schema => {
             let _ = write!(std::io::stdout(), "{}", folio_core::json_schema());
@@ -97,7 +108,7 @@ fn run(cli: &Cli) -> Result<ExitCode> {
 /// the JSON stream is always complete.
 fn findings(dir: &std::path::Path) -> Vec<Finding> {
     let load = |e: &dyn std::fmt::Display| vec![Finding::new(rules::LOAD, dir.display().to_string(), e.to_string())];
-    let (input, i18n) = match folio_load::load_page(dir) {
+    let (mut input, i18n) = match folio_load::load_page(dir) {
         Ok(page) => (page.input, page.i18n),
         Err(folio_load::LoadError::Fields { findings, .. }) => return findings,
         Err(e) => return load(&format!("{:#}", anyhow::Error::from(e))),
@@ -117,18 +128,30 @@ fn findings(dir: &std::path::Path) -> Vec<Finding> {
         all.append(&mut out);
         return all;
     }
+    let committed = folio_load::read_page(&dir.join(OUTPUT));
+    let mark = committed
+        .as_ref()
+        .ok()
+        .and_then(Option::as_deref)
+        .and_then(Mark::from_page);
+    if let Some(mark) = &mark {
+        input.mark.carry_provenance(mark);
+    }
     let (html, linking) = match folio_render::render_report(&input) {
         Ok(done) => done,
         Err(e) => return load(&format!("rendering the page: {e}")),
     };
     out.extend(linking);
     out.extend(folio_core::page_findings(OUTPUT, &html, &input.spec));
-    match folio_load::read_page(&dir.join(OUTPUT)) {
+    match committed {
         Ok(Some(committed)) if committed == html => {}
         Ok(Some(_)) => out.push(Finding::new(
             rules::OUTPUT_STALE,
             OUTPUT,
-            "differs from what its sources build (run `folio build`)",
+            format!(
+                "differs from what its sources build (run `folio build`){}",
+                mark_difference(mark.as_ref(), &input.mark.spec_sha256)
+            ),
         )),
         Ok(None) => out.push(Finding::new(
             rules::OUTPUT_STALE,
@@ -142,6 +165,41 @@ fn findings(dir: &std::path::Path) -> Vec<Finding> {
         )),
     }
     out
+}
+
+/// What the committed page's version mark says against this folio and these sources; empty when it agrees.
+fn mark_difference(mark: Option<&Mark>, spec_sha256: &str) -> String {
+    let Some(mark) = mark else {
+        return format!("; it has no {} version mark", folio_core::MARK_SCHEMA);
+    };
+    let mut said = Vec::new();
+    for (name, committed, now) in [
+        ("folio", mark.folio.as_str(), folio_render::VERSION),
+        ("ui", mark.ui.as_str(), folio_render::ui_tag()),
+        ("spec sha256", mark.spec_sha256.as_str(), spec_sha256),
+    ] {
+        if committed != now {
+            said.push(format!("{name} {committed}, now {now}"));
+        }
+    }
+    if said.is_empty() {
+        String::new()
+    } else {
+        format!("; its version mark says {}", said.join("; "))
+    }
+}
+
+/// The version mark of the committed page as one phrase for the `ok` line of `folio check`.
+fn mark_summary(dir: &std::path::Path) -> Option<String> {
+    let page = folio_load::read_page(&dir.join(OUTPUT)).ok()??;
+    let mark = Mark::from_page(&page)?;
+    let commit = mark.commit.as_deref().map_or("no commit", |c| c.get(..12).unwrap_or(c));
+    let dirty = if mark.dirty { " (modified)" } else { "" };
+    let built = mark.built.as_deref().unwrap_or("time not recorded");
+    Some(format!(
+        "built by folio {}, ui {}, {commit}{dirty}, {built}",
+        mark.folio, mark.ui
+    ))
 }
 
 fn check(dir: &std::path::Path, format: Format) -> ExitCode {
@@ -176,6 +234,9 @@ fn check(dir: &std::path::Path, format: Format) -> ExitCode {
                 format!(" ({warned} warning(s))")
             };
             let _ = writeln!(stdout, "ok: {} passes every check{note}", dir.display());
+            if let Some(summary) = mark_summary(dir) {
+                let _ = writeln!(stdout, "{summary}");
+            }
         } else {
             let _ = writeln!(std::io::stderr(), "{errors} finding(s) in {}", dir.display());
         }
@@ -187,7 +248,7 @@ fn check(dir: &std::path::Path, format: Format) -> ExitCode {
     }
 }
 
-fn build(dir: &std::path::Path, check: bool) -> Result<ExitCode> {
+fn build(dir: &std::path::Path, check: bool, reproducible: bool) -> Result<ExitCode> {
     let print = |findings: &[Finding]| -> Result<()> {
         let mut err = std::io::stderr();
         for f in findings {
@@ -195,18 +256,35 @@ fn build(dir: &std::path::Path, check: bool) -> Result<ExitCode> {
         }
         bail!("{} finding(s) in {}", findings.len(), dir.display());
     };
-    let input = match folio_load::load(dir) {
+    let mut input = match folio_load::load(dir) {
         Err(folio_load::LoadError::Fields { findings, .. }) => return print(&findings).map(|()| ExitCode::FAILURE),
         loaded => loaded.with_context(|| format!("loading {}", dir.display()))?,
     };
     if let Err(findings) = folio_core::validate(&input) {
         print(&findings)?;
     }
-    let html = folio_render::render(&input).context("rendering the page")?;
     let out = dir.join(OUTPUT);
+    let current = if check {
+        std::fs::read_to_string(&out).unwrap_or_default()
+    } else {
+        String::new()
+    };
+    if check {
+        if let Some(mark) = Mark::from_page(&current) {
+            input.mark.carry_provenance(&mark);
+        }
+    } else if !reproducible {
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .context("the clock is before 1970")?;
+        input.mark.built = Some(utc_time(now.as_secs()));
+    }
+    if reproducible {
+        input.mark.built = None;
+    }
+    let html = folio_render::render(&input).context("rendering the page")?;
     let mut stdout = std::io::stdout();
     if check {
-        let current = std::fs::read_to_string(&out).unwrap_or_default();
         if current == html {
             let _ = writeln!(stdout, "ok: {} is current", out.display());
             return Ok(ExitCode::SUCCESS);

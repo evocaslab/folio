@@ -40,6 +40,9 @@ browser:
 
 # Rebuild the committed fixture page.
 build-fixture:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export SOURCE_DATE_EPOCH=0
     cargo run -q -- build fixtures/mentalang
 
 # Measure the budgets: release binary size, clean release build time, check time after an edit.
