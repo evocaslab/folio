@@ -40,6 +40,13 @@ A `theme` file replaces the built-in tokens as a whole, so it must define every 
 [`tokens.css`](crates/folio-core/assets/tokens.css). Missing and unknown keys of `overview.yaml` are all reported in
 one run, one `contract` finding each.
 
+### Theme variables
+
+`--paper`, `--surface`, `--ink`, `--muted`, `--primary`, `--on-primary`, `--accent`, `--error`, `--focus`, `--line`.
+
+Light values go in `:root`; dark values in `@media (prefers-color-scheme:dark){:root:not([data-theme="light"])}` and
+again in `:root[data-theme="dark"]` (the page's theme switch). `folio check` reads only these `:root` rules.
+
 ## Use
 
 ```bash
@@ -102,6 +109,8 @@ check. A load error is a `load` finding, so the stream is always complete.
 | `network-ref` | no `http://` or `https://` outside a link's `href` (or an `xmlns` name, or the SVG namespace name in a script): the page works offline | `overview.html:<line>` |
 | `size-budget` | the page is at most `check.max_bytes` (default 400 KiB) | `overview.html` |
 | `deny-pattern` | no line of a spec text or a Markdown source matches `check.deny_patterns` | spec path or `<source>:<line>` |
+| `theme-token` | every [theme variable](#theme-variables) has a value in the light and the dark scheme | the theme file |
+| `theme-contrast` | `--ink` on `--paper` and `--surface`, `--muted` on `--surface` and `--on-primary` on `--primary` reach 4.5:1 in both schemes (a warning for a colour that is not opaque `#rgb`, `#rrggbb` or `rgb()`) | the theme file |
 | `item-id-form` | a decision id is `D-<n>` and a question id `Q-<n>` (`n` from 1, no leading zero) | dotted spec path |
 | `item-id-duplicate` | every decision and question id is unique on the page | dotted spec path |
 | `item-ref-unresolved` | `supersedes` and `blocks` name another item; a superseded decision is named by a later one's `supersedes` | dotted spec path |

@@ -32,7 +32,7 @@ pub const OUTPUT_STALE: &str = "output-stale";
 pub const LOAD: &str = "load";
 
 /// Every rule code `folio check` can print, in the order of the README table.
-pub const CODES: [&str; 18] = [
+pub const CODES: [&str; 20] = [
     LOAD,
     CONTRACT,
     crate::i18n::I18N_STALE,
@@ -42,6 +42,8 @@ pub const CODES: [&str; 18] = [
     NETWORK_REF,
     SIZE_BUDGET,
     DENY_PATTERN,
+    crate::theme_check::THEME_TOKEN,
+    crate::theme_check::THEME_CONTRAST,
     items::ITEM_ID_FORM,
     items::ITEM_ID_DUPLICATE,
     items::ITEM_REF_UNRESOLVED,
