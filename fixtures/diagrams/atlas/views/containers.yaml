@@ -1,0 +1,4 @@
+id: containers
+title: "Parcel lockers: containers"
+direction: LR
+include: ["parent = lockers", "neighbours(parent = lockers)"]

@@ -2,6 +2,12 @@
 
 ## 0.1.0 (unreleased)
 
+- Diagram block: `diagram: {svg, title, summary}` puts an Atlas interactive SVG (C4 view or flow) on the page as a
+  figure with its caption. The SVG is sanitised (allowlisted elements and attributes, nothing that leaves the file,
+  styles scoped per picture and following the theme), and the page carries one copy of Atlas's script, listed in the
+  CSP by hash; any other script fails the build. Atlas's script and style are vendored
+  (`scripts/atlas-vendor.sh`) (B-261205-folio-atlas-diagram-block).
+
 - Chart block: `chart: {kind: bar | grouped-bar | line | scatter, …}` with inline rows or a CSV, YAML or JSON data
   file (and `type: time` on the x axis, series, an optional `y = x` line). folio draws the SVG at build time, the same
   bytes as the shared kit's fixtures, with the data table folded under it; with script the kit's `ui-chart` adds

@@ -192,6 +192,10 @@ pub fn read_spec(dir: &Path) -> Result<Spec, LoadError> {
         Ok(())
     })?;
     let mut number = 0;
+    spec.diagrams_mut(&mut |d| {
+        d.loaded = read_text(&inside(dir, &d.svg)?)?;
+        Ok::<(), LoadError>(())
+    })?;
     spec.charts_mut(&mut |chart| {
         number += 1;
         chart.number = number;
@@ -533,6 +537,10 @@ pub fn source_texts(dir: &Path, spec: &Spec) -> Result<Vec<(String, String)>, Lo
         out.push((g.from.clone(), read_text(&inside(dir, &g.from)?)?));
     }
     let mut spec_copy = spec.clone();
+    spec_copy.diagrams_mut(&mut |d| {
+        out.push((d.svg.clone(), read_text(&inside(dir, &d.svg)?)?));
+        Ok::<(), LoadError>(())
+    })?;
     spec_copy.charts_mut(&mut |chart| {
         if let Some(data) = &chart.data {
             out.push((data.from.clone(), read_text(&inside(dir, &data.from)?)?));

@@ -1,0 +1,5 @@
+id: api.end
+kind: component
+name: "Done"
+parent: api
+tags: [final]

@@ -188,6 +188,14 @@ fn check_block(input: &Input, langs: &[&str], block: &Block, split: bool, at: &s
             not_in_split(split, "chart", at, out);
             crate::chart::chart_findings(chart, langs, at, out);
         }
+        Block::Diagram(diagram) => {
+            not_in_split(split, "diagram", at, out);
+            text(langs, &diagram.title, &format!("{at}.title"), out);
+            text(langs, &diagram.summary, &format!("{at}.summary"), out);
+            if let Err(why) = crate::diagram::clean_svg(&diagram.loaded) {
+                out.push(finding(at, format!("{}: {why}", diagram.svg)));
+            }
+        }
         // the loader already read and checked the file; its texts are translated through units
         Block::Features(_) => needs_split(split, "features", at, out),
         Block::Glossary(g) => {

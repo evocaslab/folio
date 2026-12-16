@@ -5,6 +5,7 @@
 
 pub mod chart;
 pub mod check;
+pub mod diagram;
 pub mod fields;
 pub mod fragment;
 pub mod glossary;
@@ -19,6 +20,7 @@ pub mod theme;
 
 pub use chart::{AxisType, CHART_POINT_BUDGET, Chart, ChartAxis, ChartData, ChartKind, ChartReference, Row};
 pub use check::{CONTRACT, Finding, validate};
+pub use diagram::{ATLAS_PAGE_SCRIPT, ATLAS_STYLE, CleanDiagram, Diagram, clean_svg};
 pub use fields::field_findings;
 pub use fragment::{
     FRAGMENT_VERSION, FontRef, Fragment, FragmentSection, Generator, Manifest, SourceRef, Tag, fragment_problems,

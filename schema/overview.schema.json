@@ -342,6 +342,19 @@
           "required": [
             "chart"
           ]
+        },
+        {
+          "description": "A picture Atlas rendered as SVG, cleaned and written into the page (see [`Diagram`]). Not inside a split:\nits texts carry every language.",
+          "type": "object",
+          "properties": {
+            "diagram": {
+              "$ref": "#/$defs/Diagram"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "diagram"
+          ]
         }
       ]
     },
@@ -684,6 +697,30 @@
       "required": [
         "pattern",
         "why"
+      ]
+    },
+    "Diagram": {
+      "description": "A `diagram` block. Not inside a split: its texts carry every language.",
+      "type": "object",
+      "properties": {
+        "summary": {
+          "description": "One sentence saying what the picture shows, for those who do not see it.",
+          "$ref": "#/$defs/Text"
+        },
+        "svg": {
+          "description": "The SVG file, inside the page folder: `atlas render <view> --format svg --interactive --id-prefix <name>`.",
+          "type": "string"
+        },
+        "title": {
+          "description": "The diagram's name, the start of its caption.",
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "svg",
+        "title",
+        "summary"
       ]
     },
     "Features": {

@@ -1,0 +1,6 @@
+# A made-up parcel locker service, drawn into ../diagrams/*.svg (see ../README.md).
+format: atlas/0
+workspace: lockers
+title: "Parcel lockers (made up)"
+sources: []
+imports: []

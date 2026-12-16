@@ -1,0 +1,4 @@
+id: api.check--then--api.open
+from: api.check
+to: api.open
+guard: "yes"

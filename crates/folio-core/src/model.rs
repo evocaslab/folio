@@ -15,6 +15,7 @@ pub const SCHEMA_I18N: u32 = 2;
 pub const SOURCE_LANG: &str = "en";
 
 use crate::chart::Chart;
+use crate::diagram::Diagram;
 use crate::fragment::Fragment;
 use crate::source::MdSource;
 
@@ -286,6 +287,9 @@ pub enum Block {
     /// A bar, grouped-bar, line or scatter chart with its data table (see [`Chart`]). Not inside a split: its
     /// texts carry every language.
     Chart(Box<Chart>),
+    /// A picture Atlas rendered as SVG, cleaned and written into the page (see [`Diagram`]). Not inside a split:
+    /// its texts carry every language.
+    Diagram(Box<Diagram>),
 }
 
 /// A `glossary` block: `from` names a YAML file `{terms: [..]}` of [`Term`]s, read by the loader into `items`.
@@ -734,6 +738,41 @@ impl Spec {
             walk(&mut tab.blocks, f)?;
         }
         Ok(())
+    }
+
+    /// Call `f` with every `diagram` block, in document order (the loader reads their files).
+    ///
+    /// # Errors
+    ///
+    /// The first error `f` returns; the blocks after it are not visited.
+    pub fn diagrams_mut<E>(&mut self, f: &mut dyn FnMut(&mut Diagram) -> Result<(), E>) -> Result<(), E> {
+        fn walk<E>(blocks: &mut [Block], f: &mut dyn FnMut(&mut Diagram) -> Result<(), E>) -> Result<(), E> {
+            for b in blocks {
+                match b {
+                    Block::Diagram(d) => f(d)?,
+                    Block::LangSplit(inner) => walk(inner, f)?,
+                    _ => {}
+                }
+            }
+            Ok(())
+        }
+        for tab in &mut self.tabs {
+            walk(&mut tab.blocks, f)?;
+        }
+        Ok(())
+    }
+
+    /// The `diagram` blocks outside a split, in document order (a split allows none).
+    #[must_use]
+    pub fn diagrams(&self) -> Vec<&Diagram> {
+        self.tabs
+            .iter()
+            .flat_map(|t| &t.blocks)
+            .filter_map(|b| match b {
+                Block::Diagram(d) => Some(d.as_ref()),
+                _ => None,
+            })
+            .collect()
     }
 
     /// Call `f` with every `features` block, in document order (the loader fills their items).

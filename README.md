@@ -199,6 +199,32 @@ Up to 1000 rows. A CSV cell is a number only when written as one (`5`, not `05`)
 the data are shown as written in every language. A chart with a `reference` line stays the static drawing: the kit's
 script draws no such line.
 
+### Diagrams
+
+A `diagram` block (a tab block, not inside `lang_split`) puts an [Atlas](https://github.com/evocaslab/atlas)
+interactive picture on the page: hover or click lights the path through a box, the arrow keys move along the arrows,
+a flow plays step by step. folio reads the SVG and does not run Atlas: the repository that owns the model renders it
+first, then builds the page. `fixtures/diagrams` shows a C4 view and a flow.
+
+```bash
+evocaslab-atlas render containers docs/atlas --format svg --interactive --id-prefix containers \
+  -o docs/diagrams/containers.svg
+```
+
+```yaml
+- diagram:
+    svg: diagrams/containers.svg   # inside the spec directory
+    title: {en: The parts}         # texts carry every page language
+    summary: {en: The app and the customer talk to one service.}
+```
+
+Give each picture its own `--id-prefix`, or `folio check` finds duplicate ids. The SVG is treated as untrusted input:
+only known drawing elements and attributes stay, event attributes, `foreignObject` and references that leave the file
+are dropped, and styles are scoped to their own picture and follow the page's theme. The page carries one copy of
+Atlas's script, listed in the CSP by hash; an SVG with any other script, or a script of another Atlas version, fails
+the build. folio vendors the script and style (`scripts/atlas-vendor.sh <rev> <atlas clone>`), so render with the same
+version. Atlas's control bar takes its language from the page when it loads and does not follow the language switch.
+
 ### Code blocks
 
 Every fenced code block (`pre`) is styled with the theme colours and, with script, gets a Copy button and a Wrap lines
