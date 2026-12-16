@@ -9,7 +9,7 @@
   `SOURCE_DATE_EPOCH`) leaves the build time out: a plain `build` now records it, so use the flag for a page that must
   rebuild byte for byte. `script-src` lists a hash per inline script, without `'unsafe-inline'`. A change to the spec
   file alone now makes the committed page stale. New interface keys `theme-light`, `theme-dark`, `theme-system`,
-  `about`, `close`, `copy-diagnostics`, `copy-failed`. Every page grew by about 13 KB
+  `about`, `close`, `copy-diagnostics`, `copy-failed`. Every page grew by about 15 KB
   (B-261205-folio-ui-parity-and-version-mark).
 
 - Glossary block: `glossary: {from: glossary.yaml}` renders a vocabulary (A-Z strip, filterable list with a live count,
