@@ -581,6 +581,8 @@ fn git(dir: &Path, args: &[&str]) -> Option<String> {
     let out = Command::new("git")
         .arg("-C")
         .arg(dir)
+        // `status` would otherwise run the program a page folder's own git config names
+        .args(["-c", "core.fsmonitor=false"])
         .args(args)
         // a caller's git hook must not point these commands at its own repository
         .env_remove("GIT_DIR")

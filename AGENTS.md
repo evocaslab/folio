@@ -35,7 +35,8 @@ Conformance: dev-flow
 - Rust workspace by HQ `practices/rust-service.md`: crates `folio-core` (model, pure), `folio-render` (HTML, pure),
   `folio-load` (the only crate that touches the file system), `folio` (CLI wiring only). Package names carry the
   `evocaslab-` prefix (`evocaslab-folio-core`, ...); each `[lib] name` keeps the short import name (`folio_core`).
-- Deterministic output: same input, same bytes. No time, no env, no `HashMap` in output, sorted walks, LF endings.
+- Deterministic output: same input, same bytes. No `HashMap` in output, sorted walks, LF endings. No time and no env,
+  with one exception: the version mark records the build time unless `--reproducible` or `SOURCE_DATE_EPOCH` is set.
 - No network at build or run time, no HTTP client crates (`deny.toml` bans them).
 - Gate: `just check` (fmt, clippy `-D warnings`, tests, cargo-deny). It must pass before a commit.
 - Work in a worktree branch under `.worktrees/`; push right away; land by a pull request after its required checks.
