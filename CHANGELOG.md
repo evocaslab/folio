@@ -2,6 +2,9 @@
 
 ## 0.1.0 (unreleased)
 
+- Fragment fonts take an optional `unicode_range` (subset files of one weight no longer override each other) and a
+  weight range such as `"100 900"` for a variable font (B-261126-folio-fragment-font-unicode-range).
+
 - `folio check` checks the theme: `theme-token` fails a theme that leaves a page colour variable without a light or
   dark value, and `theme-contrast` a text pair below 4.5:1 (B-261127-folio-theme-token-check).
 

@@ -123,6 +123,34 @@ fn unknown_section_in_include_fails() {
 }
 
 #[test]
+fn two_subsets_of_one_weight_each_carry_their_unicode_range() {
+    let dir = variant(
+        "font-subsets",
+        "brand.fragment.json",
+        r#""weight": 400,"#,
+        r#""weight": 400, "unicode_range": "U+0000-00FF","#,
+    );
+    let path = dir.join("brand.fragment.json");
+    let text = fs::read_to_string(&path).unwrap();
+    let text = text.replace(r#""weight": 700,"#, r#""weight": 400, "unicode_range": "U+0400-045F","#);
+    fs::write(&path, text).unwrap();
+
+    let input = folio_load::load(&dir).unwrap();
+    folio_core::validate(&input).unwrap();
+    let html = folio_render::render(&input).unwrap();
+    let faces: Vec<&str> = html.split("@font-face").skip(1).collect();
+    assert_eq!(faces.len(), 2);
+    for range in ["U+0000-00FF", "U+0400-045F"] {
+        let with: Vec<_> = faces
+            .iter()
+            .filter(|f| f.contains(&format!("unicode-range:{range};")))
+            .collect();
+        assert_eq!(with.len(), 1, "{range}");
+        assert!(with[0].contains("font-weight:400;"), "{range}");
+    }
+}
+
+#[test]
 fn each_font_file_is_inlined_once() {
     let html = page();
     let faces: Vec<&str> = html.split("@font-face").skip(1).collect();

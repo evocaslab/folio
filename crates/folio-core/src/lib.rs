@@ -24,8 +24,8 @@ pub use check::{CONTRACT, Finding, validate};
 pub use diagram::{ATLAS_PAGE_SCRIPT, ATLAS_STYLE, CleanDiagram, Diagram, clean_svg};
 pub use fields::field_findings;
 pub use fragment::{
-    FRAGMENT_VERSION, FontRef, Fragment, FragmentSection, Generator, Manifest, SourceRef, Tag, fragment_problems,
-    is_sha256_hex, section_html, start_tags,
+    FRAGMENT_VERSION, FontRef, FontWeight, Fragment, FragmentSection, Generator, Manifest, SourceRef, Tag,
+    fragment_problems, is_sha256_hex, section_html, start_tags,
 };
 pub use items::{item_findings, item_refs};
 pub use mark::{MARK_SCHEMA, Mark, utc_time};

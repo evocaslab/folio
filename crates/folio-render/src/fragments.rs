@@ -110,11 +110,16 @@ pub(crate) fn page_css(input: &Input) -> String {
         }
     }
     for (font, bytes) in fonts.values() {
+        let range = font
+            .unicode_range
+            .as_deref()
+            .map_or_else(String::new, |r| format!("unicode-range:{};", r.trim()));
         let _ = writeln!(
             out,
-            r#"@font-face{{font-family:"{family}";font-weight:{weight};font-style:{style};font-display:swap;src:url(data:font/woff2;base64,{data}) format("woff2")}}"#,
+            r#"@font-face{{font-family:"{family}";font-weight:{weight};font-style:{style};{range}font-display:swap;src:url(data:font/woff2;base64,{data}) format("woff2")}}"#,
             family = font.family,
-            weight = font.weight,
+            // a fragment with a bad weight does not pass the contract
+            weight = font.weight.css().unwrap_or_else(|| "normal".to_owned()),
             style = font.style.as_deref().unwrap_or("normal"),
             data = base64(bytes),
         );
