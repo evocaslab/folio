@@ -2,6 +2,9 @@
 
 ## 0.1.0 (unreleased)
 
+- Fragment fonts take an optional `unicode_range` (subset files of one weight no longer override each other) and a
+  weight range such as `\"100 900\"` for a variable font (B-261126-folio-fragment-font-unicode-range).
+
 - Diagram block: `diagram: {svg, title, summary}` puts an Atlas interactive SVG (C4 view or flow) on the page as a
   figure with its caption. The SVG is sanitised (allowlisted elements and attributes, nothing that leaves the file,
   styles scoped per picture and following the theme), and the page carries one copy of Atlas's script, listed in the
