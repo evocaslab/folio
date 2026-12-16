@@ -42,8 +42,8 @@ pub struct FragmentSection {
 pub struct FontRef {
     /// CSS `font-family`.
     pub family: String,
-    /// CSS `font-weight`.
-    pub weight: u16,
+    /// CSS `font-weight`: one number, or `"100 900"` for a variable font.
+    pub weight: FontWeight,
     /// CSS `font-style`; `normal` when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<String>,
@@ -51,6 +51,62 @@ pub struct FontRef {
     pub file: String,
     /// Lower-case hex SHA-256 of the file.
     pub sha256: String,
+    /// CSS `unicode-range` of a subset file, such as `U+0000-00FF, U+0400-045F`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unicode_range: Option<String>,
+}
+
+/// The weight of a font file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum FontWeight {
+    /// One weight, `400`.
+    One(u16),
+    /// The range a variable font covers, `"100 900"`.
+    Range(String),
+}
+
+impl FontWeight {
+    /// The value of the CSS `font-weight` descriptor; `None` unless each weight is in 1..=1000 and a range ascends.
+    #[must_use]
+    pub fn css(&self) -> Option<String> {
+        let valid = |w: &u16| (1..=1000).contains(w);
+        match self {
+            Self::One(w) => valid(w).then(|| w.to_string()),
+            Self::Range(range) => {
+                let (from, to) = range.split_once(' ')?;
+                let (from, to) = (from.parse().ok()?, to.parse().ok()?);
+                (valid(&from) && valid(&to) && from <= to).then(|| format!("{from} {to}"))
+            }
+        }
+    }
+}
+
+/// Whether `s` is a CSS `unicode-range` list: `U+26`, `U+0000-00FF` or `U+4??`, separated by commas.
+fn is_unicode_range(s: &str) -> bool {
+    let code = |hex: &str| {
+        ((1..=6).contains(&hex.len()) && hex.bytes().all(|b| b.is_ascii_hexdigit()))
+            .then(|| u32::from_str_radix(hex, 16).ok())
+            .flatten()
+            .filter(|c| *c <= 0x0010_FFFF)
+    };
+    s.split(',').all(|part| {
+        let Some(part) = part
+            .trim()
+            .strip_prefix("U+")
+            .or_else(|| part.trim().strip_prefix("u+"))
+        else {
+            return false;
+        };
+        if let Some((from, to)) = part.split_once('-') {
+            matches!((code(from), code(to)), (Some(a), Some(b)) if a <= b)
+        } else if part.ends_with('?') {
+            // `4??` stands for 400-4FF.
+            part.len() <= 6 && code(&part.replace('?', "F")).is_some() && !part.trim_end_matches('?').contains('?')
+        } else {
+            code(part).is_some()
+        }
+    })
 }
 
 /// A file the fragment was built from, with its hash at build time.
@@ -369,8 +425,17 @@ fn font_problems(m: &Manifest, out: &mut Vec<String>) {
                 f.file
             ));
         }
-        if !(1..=1000).contains(&f.weight) {
-            out.push(format!("font {} has a weight outside 1..=1000", f.file));
+        if f.weight.css().is_none() {
+            out.push(format!(
+                "font {} has a weight that is not 1..=1000 or a range such as \"100 900\"",
+                f.file
+            ));
+        }
+        if f.unicode_range.as_deref().is_some_and(|r| !is_unicode_range(r)) {
+            out.push(format!(
+                "font {} has a unicode_range that is not a list such as \"U+0000-00FF, U+0131\"",
+                f.file
+            ));
         }
     }
 }
@@ -443,8 +508,9 @@ mod tests {
                 style_file: None,
                 fonts: vec![FontRef {
                     family: "Inter".to_owned(),
-                    weight: 400,
+                    weight: FontWeight::One(400),
                     style: None,
+                    unicode_range: None,
                     file: "inter.woff2".to_owned(),
                     sha256: HASH.to_owned(),
                 }],
@@ -461,6 +527,32 @@ mod tests {
     #[test]
     fn a_good_fragment_has_no_problems() {
         assert_eq!(fragment_problems("brand", &frag(GOOD), &["en"]), Vec::<String>::new());
+    }
+
+    #[test]
+    fn weights_and_unicode_ranges_are_validated() {
+        for (weight, css) in [("400", Some("400")), (r#""100 900""#, Some("100 900"))] {
+            let w: FontWeight = serde_json::from_str(weight).unwrap();
+            assert_eq!(w.css().as_deref(), css);
+        }
+        for weight in [r#""900 100""#, r#""400""#, r#""1 2 3""#, r#""a b""#, "0", "1001"] {
+            let w: FontWeight = serde_json::from_str(weight).unwrap();
+            assert_eq!(w.css(), None, "{weight}");
+        }
+        for ok in ["U+0000-00FF, U+0131", "u+4??", "U+26"] {
+            assert!(is_unicode_range(ok), "{ok}");
+        }
+        for bad in [
+            "",
+            "0000-00FF",
+            "U+00FF-0000",
+            "U+110000",
+            "U+?4",
+            "U+1;}body{color:red",
+            "U+26,",
+        ] {
+            assert!(!is_unicode_range(bad), "{bad}");
+        }
     }
 
     #[test]
