@@ -71,13 +71,17 @@ fn english_only_spec_with_units_builds_the_committed_page() {
         "{spec}"
     );
     assert!(!fixture().join("OVERVIEW.uk.md").exists());
-    let input = folio_load::load(&fixture()).unwrap();
+    let mut input = folio_load::load(&fixture()).unwrap();
     for lang in ["uk", "en", "ru"] {
         assert!(input.spec.title.contains_key(lang), "title misses {lang}");
         assert!(input.sources.contains_key(lang), "no {lang} source");
     }
-    let html = folio_render::render(&input).unwrap();
     let committed = fs::read_to_string(fixture().join("overview.html")).unwrap();
+    // as `folio check` does: the last commit depends on the checkout (a shallow CI clone answers with its HEAD)
+    input
+        .mark
+        .carry_provenance(&folio_core::Mark::from_page(&committed).unwrap());
+    let html = folio_render::render(&input).unwrap();
     assert!(
         html == committed,
         "the schema-2 fixture no longer builds the committed page"
