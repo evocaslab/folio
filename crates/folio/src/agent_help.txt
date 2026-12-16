@@ -30,6 +30,11 @@ GLOSSARY
   schema 2, language maps in schema 1). The first use of a term per section links to its entry; write [[id]] or
   [[id|shown words]] in a text to link it by hand. Rules: glossary-entry, glossary-unknown, glossary-unused.
 
+CHART
+  A tab block: chart: {kind: bar|grouped-bar|line|scatter, title, summary, data: {from: file.csv} or rows: [...],
+  x: {field, label, type?: time}, y: {field, label, unit?, min?, max?}, series?, reference?: {line: "y = x"}}. Texts
+  carry every page language. Drawn at build time, with the data table under it.
+
 OVERVIEW.YAML
   Required: name, languages, title, sources, tabs. Optional, with a default: schema (1), wordmark (the name), tagline
   (none), theme (built-in neutral light and dark tokens), ui.footer (built-in sentence with the name), ui.command

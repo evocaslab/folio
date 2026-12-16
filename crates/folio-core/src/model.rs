@@ -14,6 +14,7 @@ pub const SCHEMA_I18N: u32 = 2;
 /// The language every schema-2 text and source is written in.
 pub const SOURCE_LANG: &str = "en";
 
+use crate::chart::Chart;
 use crate::fragment::Fragment;
 use crate::source::MdSource;
 
@@ -282,6 +283,9 @@ pub enum Block {
     /// in the page text links to its entry. Not inside a split: every text carries every language. At most one per
     /// page.
     Glossary(Glossary),
+    /// A bar, grouped-bar, line or scatter chart with its data table (see [`Chart`]). Not inside a split: its
+    /// texts carry every language.
+    Chart(Box<Chart>),
 }
 
 /// A `glossary` block: `from` names a YAML file `{terms: [..]}` of [`Term`]s, read by the loader into `items`.
@@ -698,6 +702,28 @@ impl Spec {
             for b in blocks {
                 match b {
                     Block::Glossary(g) => f(g)?,
+                    Block::LangSplit(inner) => walk(inner, f)?,
+                    _ => {}
+                }
+            }
+            Ok(())
+        }
+        for tab in &mut self.tabs {
+            walk(&mut tab.blocks, f)?;
+        }
+        Ok(())
+    }
+
+    /// Call `f` with every `chart` block, in document order (the loader fills their rows and numbers them).
+    ///
+    /// # Errors
+    ///
+    /// The first error `f` returns; the blocks after it are not visited.
+    pub fn charts_mut<E>(&mut self, f: &mut dyn FnMut(&mut Chart) -> Result<(), E>) -> Result<(), E> {
+        fn walk<E>(blocks: &mut [Block], f: &mut dyn FnMut(&mut Chart) -> Result<(), E>) -> Result<(), E> {
+            for b in blocks {
+                match b {
+                    Block::Chart(c) => f(c)?,
                     Block::LangSplit(inner) => walk(inner, f)?,
                     _ => {}
                 }

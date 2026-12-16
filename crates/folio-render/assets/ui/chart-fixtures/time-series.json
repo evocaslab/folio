@@ -1,0 +1,22 @@
+{
+  "spec": {
+    "kind": "line",
+    "title": "Queue length over time",
+    "summary": "The queue grows through the week and drops after the Friday run.",
+    "x": { "field": "at", "label": "Date", "type": "time" },
+    "y": { "field": "jobs", "label": "Queue length", "unit": "jobs" },
+    "series": "queue"
+  },
+  "rows": [
+    { "at": "2026-11-02", "queue": "main", "jobs": 4 },
+    { "at": "2026-11-03", "queue": "main", "jobs": 9 },
+    { "at": "2026-11-04", "queue": "main", "jobs": 15 },
+    { "at": "2026-11-05", "queue": "main", "jobs": 22 },
+    { "at": "2026-11-06", "queue": "main", "jobs": 6 },
+    { "at": "2026-11-02", "queue": "retry", "jobs": 1 },
+    { "at": "2026-11-03", "queue": "retry", "jobs": 2 },
+    { "at": "2026-11-04", "queue": "retry", "jobs": 5 },
+    { "at": "2026-11-05", "queue": "retry", "jobs": 7 },
+    { "at": "2026-11-06", "queue": "retry", "jobs": 2 }
+  ]
+}

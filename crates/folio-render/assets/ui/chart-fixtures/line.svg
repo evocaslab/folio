@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="ui-chart-svg" viewBox="0 0 640 320" width="640" height="320" role="img" font-size="12" font-family="inherit" aria-labelledby="line-title line-desc">
+<title id="line-title">Recall over versions</title>
+<desc id="line-desc">Recall rose from 61 % to 78 % over five versions.</desc>
+<g class="ui-chart-grid" stroke="currentColor" stroke-opacity="0.2" fill="none">
+<line x1="59" x2="624" y1="266" y2="266"/>
+<line x1="59" x2="624" y1="139" y2="139"/>
+<line x1="59" x2="624" y1="12" y2="12"/>
+</g>
+<g class="ui-chart-axes" stroke="currentColor" stroke-opacity="0.6" fill="none">
+<line x1="59" x2="59" y1="12" y2="266"/>
+<line x1="59" x2="624" y1="266" y2="266"/>
+</g>
+<g class="ui-chart-ticks" fill="currentColor">
+<text x="53" y="270" text-anchor="end">0</text>
+<text x="53" y="143" text-anchor="end">50</text>
+<text x="53" y="16" text-anchor="end">100</text>
+<text x="115.5" y="282" text-anchor="middle">v1</text>
+<text x="228.5" y="282" text-anchor="middle">v2</text>
+<text x="341.5" y="282" text-anchor="middle">v3</text>
+<text x="454.5" y="282" text-anchor="middle">v4</text>
+<text x="567.5" y="282" text-anchor="middle">v5</text>
+</g>
+<g class="ui-chart-titles" fill="currentColor" font-weight="600"><text x="341.5" y="312" text-anchor="middle">Version</text><text transform="translate(22 139) rotate(-90)" text-anchor="middle">Recall (%)</text></g>
+<g class="ui-chart-marks">
+<path data-series="Recall" d="M115.5 111.06L228.5 98.36L341.5 103.44L454.5 80.58L567.5 67.88" fill="none" stroke-width="2" stroke-linejoin="round" style="stroke:var(--ui-chart-1, #0072b2)"/>
+<circle cx="115.5" cy="111.06" r="3" data-series="Recall" style="fill:var(--ui-chart-1, #0072b2)"/>
+<circle cx="228.5" cy="98.36" r="3" data-series="Recall" style="fill:var(--ui-chart-1, #0072b2)"/>
+<circle cx="341.5" cy="103.44" r="3" data-series="Recall" style="fill:var(--ui-chart-1, #0072b2)"/>
+<circle cx="454.5" cy="80.58" r="3" data-series="Recall" style="fill:var(--ui-chart-1, #0072b2)"/>
+<circle cx="567.5" cy="67.88" r="3" data-series="Recall" style="fill:var(--ui-chart-1, #0072b2)"/>
+</g></svg>

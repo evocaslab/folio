@@ -1,0 +1,16 @@
+{
+  "spec": {
+    "kind": "line",
+    "title": "Recall over versions",
+    "summary": "Recall rose from 61 % to 78 % over five versions.",
+    "x": { "field": "version", "label": "Version" },
+    "y": { "field": "recall", "label": "Recall", "unit": "%", "min": 0, "max": 100 }
+  },
+  "rows": [
+    { "version": "v1", "recall": 61 },
+    { "version": "v2", "recall": 66 },
+    { "version": "v3", "recall": 64 },
+    { "version": "v4", "recall": 73 },
+    { "version": "v5", "recall": 78 }
+  ]
+}

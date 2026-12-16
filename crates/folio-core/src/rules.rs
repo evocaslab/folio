@@ -101,8 +101,20 @@ pub fn page_findings(file: &str, html: &str, spec: &Spec) -> Vec<Finding> {
     out
 }
 
+/// The SVG namespace name as a script writes it: in markup it builds, or as the argument of `createElementNS`.
+const SVG_NAMESPACE: &str = "http://www.w3.org/2000/svg\"";
+const NAMESPACE_USES: [&str; 2] = ["xmlns=\"", "createElementNS(\""];
+
+/// Whether the address at `p` is the SVG namespace name in one of those two places (nothing is fetched).
+fn is_svg_namespace(html: &str, p: usize) -> bool {
+    html.get(p..).is_some_and(|s| s.starts_with(SVG_NAMESPACE))
+        && html
+            .get(..p)
+            .is_some_and(|s| NAMESPACE_USES.iter().any(|u| s.ends_with(u)))
+}
+
 /// `http(s)://` anywhere but at the start of a link's `href` value or an `xmlns` value (a namespace name, not
-/// fetched).
+/// fetched), also the SVG namespace name inside a script (the chart script draws SVG).
 fn network_refs(file: &str, html: &str, tags: &[Tag], out: &mut Vec<Finding>) {
     let lower = html.to_ascii_lowercase();
     let code_spans = code_spans(&lower);
@@ -114,7 +126,7 @@ fn network_refs(file: &str, html: &str, tags: &[Tag], out: &mut Vec<Finding>) {
         if !(rest.starts_with("http://") || rest.starts_with("https://")) {
             continue;
         }
-        if code_spans.iter().any(|r| r.contains(&p)) {
+        if code_spans.iter().any(|r| r.contains(&p)) || is_svg_namespace(html, p) {
             continue;
         }
         let allowed = tags.iter().any(|t| {
@@ -331,6 +343,23 @@ mod tests {
             "<img src=\"http://example.org/a.png\">",
             "<a href=\"#x\" id=\"x\">https://example.org</a>",
             "<style>body{background:url(https://example.org/a.png)}</style>",
+        ] {
+            let f = page_findings("p.html", html, &spec(CheckConfig::default()));
+            assert_eq!(codes(&f), [NETWORK_REF], "{html}");
+        }
+    }
+
+    #[test]
+    fn only_the_svg_namespace_name_is_allowed_in_a_script() {
+        let ok = "<script>a(`<svg xmlns=\"http://www.w3.org/2000/svg\">`);\
+            d.createElementNS(\"http://www.w3.org/2000/svg\", \"svg\")</script>";
+        let found = page_findings("p.html", ok, &spec(CheckConfig::default()));
+        assert_eq!(codes(&found), Vec::<&str>::new());
+        for html in [
+            "<script>fetch(\"http://www.w3.org/2000/svg\")</script>",
+            "<script>d.createElementNS(\"http://example.org/svg\", \"a\")</script>",
+            "<script>d.createElementNS(\"http://www.w3.org/2000/svg/x\", \"a\")</script>",
+            "<img src=\"http://www.w3.org/2000/svg\">",
         ] {
             let f = page_findings("p.html", html, &spec(CheckConfig::default()));
             assert_eq!(codes(&f), [NETWORK_REF], "{html}");

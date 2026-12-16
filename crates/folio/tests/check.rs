@@ -90,6 +90,7 @@ fn committed_fixtures_pass_every_check() {
         assert_passes(name);
     }
     assert_passes("minimal");
+    assert_passes("charts");
 }
 
 fn assert_passes(name: &str) {

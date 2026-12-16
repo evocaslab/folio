@@ -30,6 +30,10 @@ untranslated: Ще не перекладено; показано англійс�
 feature-built: Готово
 feature-partial: Частково готово
 feature-planned: Заплановано
+chart-data: Таблиця даних
+chart-zoom-in: Наблизити
+chart-zoom-out: Віддалити
+chart-plot: "{title}. Стрілки переміщують між точками."
 search: Пошук
 search-none: Нічого не знайдено
 filter: Фільтр

@@ -3,6 +3,7 @@
 //! Pure: no file system, no clock, no environment. Every map in the model is a `BTreeMap`, so any walk over it is
 //! sorted and the rendered page is the same bytes on every run.
 
+pub mod chart;
 pub mod check;
 pub mod fields;
 pub mod fragment;
@@ -16,6 +17,7 @@ pub mod schema;
 pub mod source;
 pub mod theme;
 
+pub use chart::{AxisType, CHART_POINT_BUDGET, Chart, ChartAxis, ChartData, ChartKind, ChartReference, Row};
 pub use check::{CONTRACT, Finding, validate};
 pub use fields::field_findings;
 pub use fragment::{

@@ -1,0 +1,18 @@
+{
+  "spec": {
+    "kind": "grouped-bar",
+    "title": "Errors by quarter and region",
+    "summary": "The north region has fewer errors than the south in every quarter.",
+    "x": { "field": "quarter", "label": "Quarter" },
+    "y": { "field": "errors", "label": "Errors" },
+    "series": "region"
+  },
+  "rows": [
+    { "quarter": "Q1", "region": "North", "errors": 12 },
+    { "quarter": "Q1", "region": "South", "errors": 19 },
+    { "quarter": "Q2", "region": "North", "errors": 9 },
+    { "quarter": "Q2", "region": "South", "errors": 17 },
+    { "quarter": "Q3", "region": "North", "errors": 7 },
+    { "quarter": "Q3", "region": "South", "errors": 14 }
+  ]
+}
