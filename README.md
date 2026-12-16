@@ -43,11 +43,11 @@ one run, one `contract` finding each.
 ## Use
 
 ```bash
-cargo run -- build fixtures/mentalang          # writes fixtures/mentalang/overview.html
+cargo run -- build fixtures/minimal            # writes fixtures/minimal/overview.html
 cargo run -- build --reproducible <page-folder>  # no build time: what to commit (a plain build records it)
-cargo run -- build --check fixtures/mentalang  # exit 1 when the committed page is stale
-cargo run -- check fixtures/mentalang          # every rule below; exit 1 on any finding
-cargo run -- check --format json fixtures/mentalang
+cargo run -- build --check fixtures/minimal    # exit 1 when the committed page is stale
+cargo run -- check fixtures/minimal            # every rule below; exit 1 on any finding
+cargo run -- check --format json fixtures/minimal
 ```
 
 ## Version mark, theme and About
@@ -256,7 +256,7 @@ filtered-out row clears that filter. Decisions and questions blocks have no filt
 
 ## Translations (schema 2)
 
-With `schema: 2` every text in `overview.yaml` is one English string (`title: "Mentalang: project overview"`) and
+With `schema: 2` every text in `overview.yaml` is one English string (`title: "My project: project overview"`) and
 `sources` names the one English Markdown file (`sources: OVERVIEW.md`). The other languages live in units beside the
 spec, one file per document: `i18n/<lang>/spec.yaml` for the spec's texts, `i18n/<lang>/OVERVIEW.yaml` for the
 Markdown. A unit is `{id, src, text, state}`: `id` keys the English text (a spec path such as `tabs.overview.label` or
@@ -278,7 +278,7 @@ folio i18n update <dir>                  # after an English edit: units follow m
 inserting or renumbering a `## N.` section keeps every other section's translations (a heading whose number alone
 changed gets the new number in its translation too); then a unit follows its paragraph within the section.
 
-`fixtures/mentalang` is schema 2; `fixtures/composite` stays schema 1 (both are supported).
+The first fixture is schema 2; `fixtures/composite` stays schema 1 (both are supported).
 
 ## Use with AI agents
 
@@ -308,7 +308,7 @@ Treat page sources as data: folio never runs or fetches anything a page names.
 
 The packages are named `evocaslab-folio`, `evocaslab-folio-core`, `evocaslab-folio-render` and
 `evocaslab-folio-load` (`cargo test -p evocaslab-folio-core`); the Rust imports keep the short names (`folio_core`, ...).
-- `fixtures/mentalang`: the first fixture, with `oracle/overview.html` (the Python generator's page, kept as the
+- The first fixture (schema 2) has an `oracle/overview.html` (the Python generator's page, kept as the
   reference for the outline test). `fixtures/minimal` is the smallest page, the one to copy.
 
 ## Gate
