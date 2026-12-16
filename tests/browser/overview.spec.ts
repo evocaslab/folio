@@ -534,6 +534,16 @@ test.describe('charts', () => {
         }
         expect(await overflow(page)).toEqual([]);
       });
+
+      test(`print shows each drawing and its folded table, ${theme}`, async ({ page }) => {
+        await page.emulateMedia({ media: 'print', colorScheme: theme });
+        await open(page, url(file));
+        for (const title of [...kinds.bench, ...kinds.kinds]) {
+          const chart = figure(page, title);
+          await expect(chart.locator('svg.ui-chart-svg:visible')).toHaveCount(1);
+          await expect(chart.locator('table')).toBeVisible();
+        }
+      });
     }
   });
 });
