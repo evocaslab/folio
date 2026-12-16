@@ -13,7 +13,12 @@ fn fixture() -> PathBuf {
 }
 
 fn build() -> String {
-    let input = folio_load::load(&fixture()).unwrap();
+    let mut input = folio_load::load(&fixture()).unwrap();
+    // as `folio check` does: the last commit depends on the checkout (a shallow CI clone answers with its HEAD)
+    let committed = std::fs::read_to_string(fixture().join("overview.html")).unwrap();
+    input
+        .mark
+        .carry_provenance(&folio_core::Mark::from_page(&committed).unwrap());
     folio_core::validate(&input).unwrap();
     folio_render::render(&input).unwrap()
 }
