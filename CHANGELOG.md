@@ -2,6 +2,16 @@
 
 ## 0.1.0 (unreleased)
 
+- Shared UI kit and version mark: every page now has the kit's Light / Dark / System theme choice (in place of the
+  theme button) and an About panel with the folio version, kit tag, source commit and a copy of the diagnostics; the
+  kit's `ui.css` and `ui.js` are vendored at v0.68.0 (`scripts/ui-vendor.sh`). The page carries a `folio.page/1` mark
+  that `folio check` reads back, and `meta name="generator"`. New `folio build --reproducible` (also
+  `SOURCE_DATE_EPOCH`) leaves the build time out: a plain `build` now records it, so use the flag for a page that must
+  rebuild byte for byte. `script-src` lists a hash per inline script, without `'unsafe-inline'`. A change to the spec
+  file alone now makes the committed page stale. New interface keys `theme-light`, `theme-dark`, `theme-system`,
+  `about`, `close`, `copy-diagnostics`, `copy-failed`. Every page grew by about 13 KB
+  (B-261205-folio-ui-parity-and-version-mark).
+
 - Glossary block: `glossary: {from: glossary.yaml}` renders a vocabulary (A-Z strip, filterable list with a live count,
   `See also` links) in every language from one entry, and links the first use of each term per section (or an explicit
   `[[id]]` marker) to its entry, never inside headings, links, code or fragments. Schema 2 translates entries through

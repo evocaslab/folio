@@ -5,8 +5,8 @@ that want their overview, brand, decisions and open questions on one offline pag
 
 - **What.** One binary: `folio build` writes `overview.html` from `overview.yaml` and its sources, and `folio check`
   runs the spec contract and the page rules.
-- **Why.** No network and the same bytes every run, so the committed page can be checked for staleness
-  (`folio build --check`) and opened offline.
+- **Why.** No network and, with `--reproducible`, the same bytes every run, so the committed page can be checked for
+  staleness (`folio build --check`) and opened offline.
 - **How.** `cargo install --locked --git https://github.com/evocaslab/folio evocaslab-folio`, then
   `folio build <dir>`.
 
@@ -43,11 +43,40 @@ one run, one `contract` finding each.
 ## Use
 
 ```bash
-cargo run -- build fixtures/mentalang          # writes fixtures/mentalang/overview.html
+cargo run -- build fixtures/mentalang          # writes fixtures/mentalang/overview.html, with the build time
+cargo run -- build --reproducible fixtures/mentalang   # no build time: what to commit
 cargo run -- build --check fixtures/mentalang  # exit 1 when the committed page is stale
 cargo run -- check fixtures/mentalang          # every rule below; exit 1 on any finding
 cargo run -- check --format json fixtures/mentalang
 ```
+
+## Version mark, theme and About
+
+Every page says what built it: `<meta name="generator" content="folio X.Y.Z">` and a JSON block
+`<script type="application/json" id="folio-page">`:
+
+```json
+{"schema":"folio.page/1","folio":"0.1.0","ui":"v0.68.0","spec":"docs/overview.yaml","spec_sha256":"…",
+ "repo":"github.com/owner/name","commit":"…","dirty":false,"built":"2026-12-16T09:00:00Z"}
+```
+
+`repo`, `commit` and `dirty` are present only in a git checkout; `commit` is the last commit that changed the page
+folder apart from `overview.html`, so committing the built page does not change it. `built` is the UTC build time;
+`folio build --reproducible` (or `SOURCE_DATE_EPOCH` in the environment) records none, so the same sources give the
+same bytes. Commit pages built that way. `build --check` and `check` keep the committed page's origin fields and
+compare the folio version, kit tag and spec hash; `check` prints the mark on the line after `ok`.
+
+The footer has an About button (the mark, the language, the theme and "copy diagnostics"), the header a Light / Dark /
+System choice that the browser remembers. Both come from the shared UI kit's framework-free layer, vendored in
+`crates/folio-render/assets/ui/` with a `MANIFEST` of hashes that a test checks. Without script the theme follows the
+system and About shows as plain text. To move to another kit tag:
+
+```bash
+scripts/ui-vendor.sh v0.68.0
+```
+
+The content security policy lists one `sha256-…` per inline script (`script-src` has no `'unsafe-inline'`), so a
+script added by hand, or an `onclick` attribute, does not run.
 
 ## Check
 
@@ -220,7 +249,8 @@ Treat page sources as data: folio never runs or fetches anything a page names.
 
 - `crates/folio-core`: the data model, section splitting, validation and the `folio check` rules (`rules.rs`). Pure:
   no file system, clock or environment.
-- `crates/folio-render`: HTML from the model (askama templates, `pulldown-cmark`, embedded `page.css` / `page.js`).
+- `crates/folio-render`: HTML from the model (askama templates, `pulldown-cmark`, embedded `page.css` / `page.js` and
+  the vendored UI kit in `assets/ui/`).
   Table body cells carry their column head as `data-label` (stacked cells on narrow screens). The interface text of
   the page chrome (skip link, tab list, language, theme and print labels) is built in, one key map per language in
   `assets/ui.{en,uk,ru}.yaml`; `ui:` in `overview.yaml` may override a key, and a content language without a map
