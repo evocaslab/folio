@@ -3,9 +3,10 @@
 <html lang="en" class="no-js">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-joJXf19vmH6ZF8vW0F6KDt47n448ltzHKK+W4QQnMY4=' 'sha256-yRY0Iq5nrYAdViMwQqErY2JAeiytUj/0IzzbS7GArO0='; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<meta name="generator" content="folio 0.1.0">
 <title>Minimal overview</title>
 <style>
 /* folio's built-in neutral colour tokens, used when overview.yaml names no `theme`: every variable the page CSS
@@ -15,6 +16,199 @@
 :root[data-theme="dark"]{color-scheme:dark;--paper:#141518;--surface:#1D1F23;--ink:#ECEDEF;--muted:#B4B7BE;--primary:#9DB4F0;--on-primary:#141518;--accent:#E0A84A;--error:#F09A96;--focus:#ECEDEF;--line:#868A94}
 :root[data-theme="light"]{color-scheme:light;--paper:#F7F7F5;--surface:#FFFFFF;--ink:#1C1D20;--muted:#50545C;--primary:#2F4A8A;--on-primary:#FFFFFF;--accent:#8A5A00;--error:#A4262C;--focus:#1C1D20;--line:#6B6F78}
 
+/* Framework-free kit layer (docs/static-layer.md). Tokens fall back to system colours; no script needed to read it. */
+ui-theme-switch,
+ui-copy {
+  display: inline-block;
+}
+/* A copy button does nothing without script, so it stays hidden until the element is defined. */
+ui-copy:not(:defined) {
+  display: none;
+}
+/* No script: the opener does nothing and the dialog's content shows inline, so the information is never lost. */
+ui-about:not(:defined) button[data-open] {
+  display: none;
+}
+ui-about:not(:defined) dialog {
+  display: block;
+  position: static;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+}
+ui-about:not(:defined) dialog form {
+  display: none;
+}
+ui-about button {
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--ui-border-strong, GrayText);
+  border-radius: var(--ui-control-radius, 0.5rem);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+ui-about button:focus-visible {
+  outline: 2px solid var(--ui-primary, Highlight);
+  outline-offset: 2px;
+}
+ui-about dialog {
+  max-inline-size: min(32rem, calc(100vw - 2rem));
+  border: 1px solid var(--ui-border-strong, GrayText);
+  border-radius: var(--ui-control-radius, 0.5rem);
+  background: Canvas;
+  color: CanvasText;
+}
+ui-about dialog::backdrop {
+  background: var(--ui-scrim, rgb(0 0 0 / 0.5));
+}
+@media print {
+  ui-about button[data-open] {
+    display: none;
+  }
+}
+ui-theme-switch fieldset {
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ui-border-strong, GrayText);
+  border-radius: var(--ui-control-radius, 0.5rem);
+  overflow: hidden;
+}
+ui-theme-switch legend {
+  /* The group name is read by assistive tech; the segments show the choices. */
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+ui-theme-switch label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  padding: 0 0.875rem;
+  cursor: pointer;
+}
+ui-theme-switch input {
+  position: absolute;
+  opacity: 0;
+  inline-size: 1px;
+  block-size: 1px;
+}
+ui-theme-switch label:has(input:checked) {
+  background: var(--ui-primary, Highlight);
+  color: var(--ui-on-primary, HighlightText);
+  font-weight: 600;
+}
+ui-theme-switch label:has(input:focus-visible) {
+  outline: 2px solid var(--ui-primary, Highlight);
+  outline-offset: -2px;
+}
+ui-copy button {
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--ui-border-strong, GrayText);
+  border-radius: var(--ui-control-radius, 0.5rem);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+ui-copy button:focus-visible {
+  outline: 2px solid var(--ui-primary, Highlight);
+  outline-offset: 2px;
+}
+ui-copy[data-state="copied"] button {
+  border-color: var(--ui-primary, Highlight);
+}
+ui-copy [data-when] {
+  display: none;
+}
+ui-copy[data-state="copied"] [data-when="copied"],
+ui-copy[data-state="failed"] [data-when="failed"] {
+  display: inline;
+}
+ui-copy:not([data-state]) [data-when="idle"] {
+  display: inline;
+}
+@media (forced-colors: active) {
+  ui-theme-switch label:has(input:checked) {
+    background: SelectedItem;
+    color: SelectedItemText;
+    text-decoration: underline;
+  }
+}
+@media print {
+  ui-theme-switch,
+  ui-copy {
+    display: none;
+  }
+}
+
+/* Language picker (same rules as language-picker.css): docs/static-language-picker.md. */
+.ui-lang {
+  --ui-lang-accent: var(--ui-accent, Highlight);
+  display: inline-flex;
+  gap: 0;
+  border: 1px solid var(--ui-lang-border, GrayText);
+  border-radius: var(--ui-control-radius, 0.5rem);
+  overflow: hidden;
+  font: inherit;
+}
+.ui-lang a,
+.ui-lang button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0 0.875rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ui-lang [aria-current="true"] {
+  background: var(--ui-lang-accent);
+  color: var(--ui-lang-on-accent, HighlightText);
+  font-weight: 600;
+}
+.ui-lang a:focus-visible,
+.ui-lang button:focus-visible,
+.ui-lang__select:focus-visible {
+  outline: 2px solid var(--ui-lang-accent);
+  outline-offset: -2px;
+}
+.ui-lang__select {
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--ui-lang-border, GrayText);
+  border-radius: var(--ui-control-radius, 0.5rem);
+  background: Canvas;
+  color: CanvasText;
+  font: inherit;
+}
+.ui-lang__flag {
+  inline-size: 1.25rem;
+  block-size: 0.875rem;
+  border-radius: var(--ui-flag-radius, 2px);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 25%);
+}
+@media (forced-colors: active) {
+  .ui-lang [aria-current="true"] {
+    text-decoration: underline;
+  }
+}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,"Segoe UI",Roboto,"Noto Sans","DejaVu Sans",sans-serif;overflow-wrap:anywhere}
@@ -41,6 +235,15 @@ h4{font-size:1rem;margin:0 0 .4em}
 .tb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:6px 12px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:.95rem;cursor:pointer}
 .seg .tb[aria-pressed="true"]{background:var(--primary);color:var(--on-primary);font-weight:700}
 .tb.solo{border:1px solid var(--line);border-radius:10px}
+/* the kit's elements take folio's tokens; without script the theme radios would do nothing */
+:root{--ui-primary:var(--primary);--ui-on-primary:var(--on-primary);--ui-border-strong:var(--line);--ui-control-radius:10px}
+.tools ui-theme-switch label{padding:0 .7rem;font-size:.95rem}
+.no-js ui-theme-switch{display:none}
+ui-about{display:block;margin:8px 0}
+ui-about dialog{background:var(--surface);color:var(--ink);padding:16px}
+ui-about dialog form{margin:8px 0 0}
+.about-h{margin:0 0 8px;font-size:1.2rem;font-weight:700}
+ui-about button[data-open]{border-color:var(--line);color:var(--ink)}
 .search{position:relative;flex:1 1 12rem;min-width:0}
 .search[hidden],#hits[hidden],#nohits[hidden]{display:none}
 #q{width:100%;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;font-size:.95rem}
@@ -177,6 +380,7 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 }
 
 </style>
+<script type="application/json" id="folio-page">{"schema":"folio.page/1","folio":"0.1.0","ui":"v0.68.0","spec":"overview.yaml","spec_sha256":"a32e189e82819f41642eafaac25326021657890f78243a69792d88de47e2e713","repo":"github.com/evocaslab/folio","commit":"5ad38effc0f87a1895af06b1a3bdf9739d6f3424","dirty":false,"built":null}</script>
 </head>
 <body>
 <a class="skip" href="#main"><span data-l="en" lang="en">Skip to content</span></a>
@@ -186,7 +390,7 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
  <div class="tools">
 
   <div class="seg" role="group" aria-label="Language"><button type="button" class="tb" data-setlang="en" aria-pressed="false" lang="en" title="English">EN</button></div>
-  <button type="button" class="tb solo" id="themeBtn" aria-label="Theme" title="Theme"><span data-ti="light"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><span data-ti="dark"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span><span data-ti="system"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></span></button>
+  <ui-theme-switch><fieldset><legend><span data-l="en" lang="en">Theme</span></legend><label><input type="radio" name="ui-theme" value="light"><span data-l="en" lang="en">Light</span></label><label><input type="radio" name="ui-theme" value="dark"><span data-l="en" lang="en">Dark</span></label><label><input type="radio" name="ui-theme" value="system" checked><span data-l="en" lang="en">System</span></label></fieldset></ui-theme-switch>
   <button type="button" class="tb solo" id="printBtn" aria-label="Print" title="Print"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg></button>
  </div>
 </header>
@@ -196,38 +400,260 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 <p>Say in a few sentences what the project does and who it is for.</p>
 </div></section>
 </main>
-<footer><p><span data-l="en" lang="en">Minimal overview, built with</span> <code>folio build</code>.</p></footer>
+<footer><p><span data-l="en" lang="en">Minimal overview, built with</span> <code>folio build</code>.</p>
+<ui-about><button type="button" class="tb solo" data-open><span data-l="en" lang="en">About</span></button><dialog aria-labelledby="folio-about-h"><p class="about-h" id="folio-about-h"><span data-l="en" lang="en">About</span></p><pre id="folio-about-diag" data-wrap>folio: 0.1.0
+ui: v0.68.0
+commit: 5ad38effc0f87a1895af06b1a3bdf9739d6f3424
+repository: github.com/evocaslab/folio
+spec: overview.yaml
+spec sha256: a32e189e82819f41642eafaac25326021657890f78243a69792d88de47e2e713
+built: not recorded (reproducible)
+language: <span id="folio-about-lang">en</span>
+theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#folio-about-diag"><button type="button"><span data-l="en" lang="en">Copy diagnostics</span></button> <span role="status"><span data-when="copied"><span data-l="en" lang="en">Copied</span></span><span data-when="failed"><span data-l="en" lang="en">Copy failed</span></span></span></ui-copy><form method="dialog"><button autofocus><span data-l="en" lang="en">Close</span></button></form></dialog></ui-about></footer>
+<script>/* Framework-free kit layer: docs/static-layer.md. ES2019, no dependencies, no network, no eval. */
+(function (w, d) {
+  if (!w.customElements) return;
+  /* BEGIN themeCore: generated from src/theme/themeCore.js by `just release-static-build`; do not edit here */
+  var THEME_KEY = "ui.theme.v1";
+
+  /** `light`, `dark` or `system`; anything else is `undefined`. */
+  function parsePreference(raw) {
+    return raw === "light" || raw === "dark" || raw === "system" ? raw : undefined;
+  }
+
+  /** `system` follows the OS; the other two are themselves. */
+  function resolveTheme(preference, prefersDark) {
+    if (preference === "system") return prefersDark ? "dark" : "light";
+    return preference;
+  }
+
+  /** The remembered preference, or `undefined` when nothing valid is stored or storage is blocked. */
+  function readPreference(storage, key) {
+    try {
+      return parsePreference(storage.getItem(key));
+    } catch (e) {
+      return undefined;
+    }
+  }
+
+  /** Sets `data-theme` (light|dark) and `color-scheme` on `root`; returns what was applied. */
+  function applyThemeTo(root, preference, prefersDark) {
+    var resolved = resolveTheme(preference, prefersDark);
+    root.setAttribute("data-theme", resolved);
+    root.style.colorScheme = resolved;
+    return resolved;
+  }
+  /* END themeCore */
+  var KEY = THEME_KEY;
+  var root = d.documentElement;
+  var dark = function () {
+    try {
+      return w.matchMedia("(prefers-color-scheme: dark)").matches;
+    } catch (e) {
+      return false;
+    }
+  };
+  var store = function () {
+    try {
+      return w.localStorage;
+    } catch (e) {
+      return undefined;
+    }
+  };
+  var read = function () {
+    return readPreference(store(), KEY) || "system";
+  };
+  function apply(pref) {
+    applyThemeTo(root, pref, dark());
+  }
+
+  /* <ui-theme-switch> wraps radio inputs (name, value light|dark|system); without script they are plain radios. */
+  customElements.define(
+    "ui-theme-switch",
+    class extends HTMLElement {
+      connectedCallback() {
+        var self = this;
+        var pref = read();
+        var radios = [].slice.call(self.querySelectorAll('input[type="radio"]'));
+        radios.forEach(function (r) {
+          r.checked = r.value === pref;
+        });
+        apply(pref);
+        self.addEventListener("change", function (e) {
+          var v = e.target && e.target.value;
+          if (v !== "light" && v !== "dark" && v !== "system") return;
+          try {
+            if (v === "system") w.localStorage.removeItem(KEY);
+            else w.localStorage.setItem(KEY, v);
+          } catch (x) {
+            /* private mode: the choice lasts for this page only */
+          }
+          apply(v);
+        });
+        try {
+          w.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
+            if (read() === "system") apply("system");
+          });
+        } catch (x) {
+          /* no matchMedia: system stays light */
+        }
+      }
+    },
+  );
+
+  /* <ui-about> wraps a <button data-open> and a <dialog>; without script the dialog's content shows inline (ui.css). */
+  customElements.define(
+    "ui-about",
+    class extends HTMLElement {
+      connectedCallback() {
+        var self = this;
+        var dlg = self.querySelector("dialog");
+        if (!dlg) return;
+        self.addEventListener("click", function (e) {
+          var t = e.target;
+          if (t && t.closest && t.closest("button[data-open]")) {
+            if (dlg.showModal) dlg.showModal();
+            else dlg.setAttribute("open", "");
+          } else if (t === dlg && dlg.close) {
+            dlg.close(); /* a click on the backdrop lands on the dialog element itself */
+          }
+        });
+      }
+    },
+  );
+
+  /* <ui-copy data-text="..."> or <ui-copy data-target="#id"> around a <button>; sets data-state="copied" for 2 s. */
+  customElements.define(
+    "ui-copy",
+    class extends HTMLElement {
+      connectedCallback() {
+        var self = this;
+        self.addEventListener("click", function (e) {
+          var b = e.target && e.target.closest && e.target.closest("button");
+          if (!b || !self.contains(b)) return;
+          var el = self.dataset.target ? d.querySelector(self.dataset.target) : null;
+          var text = el ? el.textContent : self.dataset.text || "";
+          var done = function (ok) {
+            self.dataset.state = ok ? "copied" : "failed";
+            w.setTimeout(function () {
+              delete self.dataset.state;
+            }, 2000);
+          };
+          try {
+            w.navigator.clipboard.writeText(text).then(
+              function () {
+                done(true);
+              },
+              function () {
+                done(false);
+              },
+            );
+          } catch (x) {
+            done(false);
+          }
+        });
+      }
+    },
+  );
+})(window, document);
+
+/* Language picker (same code as language-picker.js): docs/static-language-picker.md. */
+(function (d) {
+  var root = d.documentElement;
+  if (root.hasAttribute("data-ui-lang-ready")) return;
+  root.setAttribute("data-ui-lang-ready", "");
+  var KEY = "ui-lang";
+  var pickers = [].slice.call(d.querySelectorAll("[data-ui-lang]"));
+  var code = function (el) {
+    return el.getAttribute("data-lang") || el.getAttribute("lang") || el.value || "";
+  };
+  var items = function (p) {
+    return [].slice.call(p.querySelectorAll("option,a,button"));
+  };
+  var find = function (c) {
+    for (var i = 0; i < pickers.length; i++)
+      for (var list = items(pickers[i]), j = 0; j < list.length; j++) if (code(list[j]) === c) return list[j];
+  };
+  function show(c) {
+    pickers.forEach(function (p) {
+      if (p.tagName === "SELECT") p.value = c;
+      items(p).forEach(function (el) {
+        if (code(el) === c) el.setAttribute("aria-current", "true");
+        else el.removeAttribute("aria-current");
+      });
+    });
+  }
+  function pick(c, save) {
+    var el = find(c);
+    if (!el) return;
+    root.lang = c;
+    root.dir = el.getAttribute("dir") === "rtl" ? "rtl" : "ltr";
+    show(c);
+    if (save)
+      try {
+        localStorage.setItem(KEY, c);
+      } catch (e) {
+        /* private mode: the choice lasts for this page only */
+      }
+    d.dispatchEvent(new CustomEvent("ui-language", { detail: { lang: c } }));
+  }
+  var saved;
+  try {
+    saved = localStorage.getItem(KEY);
+  } catch (e) {
+    saved = null;
+  }
+  if (saved && find(saved)) pick(saved, false);
+  else show(root.lang);
+  pickers.forEach(function (p) {
+    p.addEventListener(p.tagName === "SELECT" ? "change" : "click", function (e) {
+      var t = p.tagName === "SELECT" ? p.selectedOptions[0] : e.target.closest("a,button");
+      if (!t || !p.contains(t)) return;
+      var link = t.tagName === "A" && (t.getAttribute("href") || "#").charAt(0) !== "#";
+      if (!link) e.preventDefault();
+      pick(code(t), true);
+    });
+  });
+})(document);
+</script>
 <script>(function(){
  var root=document.documentElement, LANGS=["en"], THEMES=['light','dark','system'], KEY="minimal-overview";
  var TABS=["overview"];
  var PALS=['current','a','b'];
- var st={lang:LANGS[0],theme:'system',tab:TABS[0],pal:'current'};
+ var st={lang:LANGS[0],tab:TABS[0],pal:'current'}, hashTheme;
  function rd(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
- function wr(){try{localStorage.setItem(KEY,JSON.stringify({lang:st.lang,theme:st.theme,pal:st.pal}))}catch(e){}}
+ function wr(){try{localStorage.setItem(KEY,JSON.stringify({lang:st.lang,pal:st.pal}))}catch(e){}}
  var s=rd();
  if(LANGS.indexOf(s.lang)>=0)st.lang=s.lang;
  else{var nl=((navigator.languages&&navigator.languages[0])||navigator.language||'').slice(0,2).toLowerCase();
   if(LANGS.indexOf(nl)>=0)st.lang=nl;}
- if(THEMES.indexOf(s.theme)>=0)st.theme=s.theme; if(PALS.indexOf(s.pal)>=0)st.pal=s.pal;
+ if(PALS.indexOf(s.pal)>=0)st.pal=s.pal;
  location.hash.replace(/^#/,'').split(/[,;&]/).forEach(function(x){x=x.trim();
-  if(LANGS.indexOf(x)>=0)st.lang=x; else if(THEMES.indexOf(x)>=0)st.theme=x; else if(TABS.indexOf(x)>=0)st.tab=x;
+  if(LANGS.indexOf(x)>=0)st.lang=x; else if(THEMES.indexOf(x)>=0)hashTheme=x; else if(TABS.indexOf(x)>=0)st.tab=x;
   else if(x.indexOf('pal-')===0&&PALS.indexOf(x.slice(4))>=0)st.pal=x.slice(4);});
  function frame(){return document.getElementById('bookFrame')}
  function fit(){var f=frame(); if(!f)return; try{var d=f.contentDocument; if(!d||!d.documentElement)return;
   f.style.height='auto'; var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0); if(h>0)f.style.height=(h+4)+'px';}catch(e){}}
  function syncBook(){var f=frame(); if(!f)return; try{var d=f.contentDocument; if(!d||!d.documentElement)return;
   var r=d.documentElement; r.lang=st.lang;
-  if(st.theme==='system')r.removeAttribute('data-theme'); else r.setAttribute('data-theme',st.theme);
+  var theme=root.getAttribute('data-theme'); if(theme)r.setAttribute('data-theme',theme);
   r.setAttribute('data-still',''); fit();}catch(e){}}
+ /* the theme itself is the kit's (ui-theme-switch); a theme in the link overrides it without being remembered */
+ function linkTheme(){
+  if(!hashTheme)return;
+  var radio=document.querySelector('input[name="ui-theme"][value="'+hashTheme+'"]'); if(radio)radio.checked=true;
+  var t=hashTheme==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):hashTheme;
+  root.setAttribute('data-theme',t); root.style.colorScheme=t;}
+ /* the language and theme lines of the About diagnostics */
+ function about(){
+  var l=document.getElementById('folio-about-lang'), t=document.getElementById('folio-about-theme'), r=document.querySelector('input[name="ui-theme"]:checked');
+  if(l)l.textContent=st.lang; if(t&&r)t.textContent=r.value;}
  function apply(){
   root.lang=st.lang;
-  if(st.theme==='system')root.removeAttribute('data-theme'); else root.setAttribute('data-theme',st.theme);
   if(st.pal==='current')root.removeAttribute('data-palette'); else root.setAttribute('data-palette',st.pal);
   [].forEach.call(document.querySelectorAll('[data-setlang]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-setlang')===st.lang?'true':'false')});
   [].forEach.call(document.querySelectorAll('[data-setpalette]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-setpalette')===st.pal?'true':'false')});
-  var tb=document.getElementById('themeBtn'); if(tb){tb.setAttribute('data-theme-state',st.theme);
-   [].forEach.call(tb.querySelectorAll('[data-ti]'),function(e){e.style.display=e.getAttribute('data-ti')===st.theme?'':'none'})}
-  syncBook(); build();
+  about(); syncBook(); build();
  }
  /* the text of an element in the current language */
  function tx(n){var o='';for(var c=n.firstChild;c;c=c.nextSibling){
@@ -327,11 +753,10 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
  window.addEventListener('hashchange',route);
  root.classList.remove('no-js');
  document.addEventListener('click',function(e){
-  var b=e.target.closest&&e.target.closest('[data-setlang],[data-setpalette],[data-tab],#themeBtn,#printBtn'); if(!b)return;
+  var b=e.target.closest&&e.target.closest('[data-setlang],[data-setpalette],[data-tab],#printBtn'); if(!b)return;
   if(b.hasAttribute('data-setlang')){st.lang=b.getAttribute('data-setlang');wr();apply();fit();}
   else if(b.hasAttribute('data-setpalette')){st.pal=b.getAttribute('data-setpalette');wr();apply();}
   else if(b.hasAttribute('data-tab')){show(b.getAttribute('data-tab'),false);}
-  else if(b.id==='themeBtn'){st.theme=THEMES[(THEMES.indexOf(st.theme)+1)%THEMES.length];wr();apply();}
   else if(b.id==='printBtn'){window.print();}
  });
  var tl=document.querySelector('[role=tablist]');
@@ -344,7 +769,12 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
  });
  var f=frame(); if(f){f.addEventListener('load',function(){syncBook();setTimeout(fit,100);setTimeout(fit,500)});}
  window.addEventListener('resize',fit);
- window.addEventListener('beforeprint',function(){fit()});
+ document.addEventListener('change',function(e){if(e.target.name==='ui-theme'){hashTheme=undefined; about();}});
+ if(window.MutationObserver)new MutationObserver(syncBook).observe(root,{attributes:true,attributeFilter:['data-theme']});
+ /* paper is white: a page shown dark prints with the light tokens */
+ var screenTheme;
+ window.addEventListener('beforeprint',function(){screenTheme=root.getAttribute('data-theme'); if(screenTheme)root.setAttribute('data-theme','light'); fit()});
+ window.addEventListener('afterprint',function(){if(screenTheme)root.setAttribute('data-theme',screenTheme)});
  var qi=document.getElementById('q');
  if(qi){
   var sw=document.getElementById('search'),hl=document.getElementById('hits'),nh=document.getElementById('nohits'),cur=-1,hits=[];
@@ -382,7 +812,7 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
    if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName||''))){e.preventDefault();qi.focus();qi.select();}});
   document.addEventListener('click',function(e){if(!sw.contains(e.target))clear();});
  }
- apply(); show(st.tab,false,true); route();
+ linkTheme(); apply(); show(st.tab,false,true); route();
 })();
 </script>
 </body>

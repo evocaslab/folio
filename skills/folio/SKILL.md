@@ -43,7 +43,8 @@ tabs:
 ## The loop
 
 1. Edit `overview.yaml` or a Markdown source (keep `## N. Title` section headings; a section is referenced by number).
-2. `folio build <dir>`: writes `<dir>/overview.html`. Exit 1 with findings on stderr when the spec contract fails.
+2. `folio build --reproducible <dir>`: writes `<dir>/overview.html` without the build time, so it rebuilds byte for
+   byte. Exit 1 with findings on stderr when the spec contract fails.
 3. `folio check --format json <dir>`: JSON Lines, one `{code, message, path, schema_version}` object per finding
    (`"warning": true` on a warning). Empty output and exit 0 means clean. Fix each finding by its `code`; the README
    table names the rule behind every code.

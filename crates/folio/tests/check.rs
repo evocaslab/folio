@@ -208,14 +208,15 @@ fn size_budget_fails_over_the_budget_and_passes_within_it() {
         "schema: 1\n",
         "schema: 1\ncheck: {max_bytes: 1000}\n",
     );
-    assert_eq!(codes(&bad), ["size-budget"]);
+    assert_eq!(codes(&bad), ["size-budget", "output-stale"]);
     let good = variant(
         "size-good",
         "overview.yaml",
         "schema: 1\n",
         "schema: 1\ncheck: {max_bytes: 100000}\n",
     );
-    assert_eq!(codes(&good), Vec::<String>::new());
+    // the page records the spec's hash, so any edit of the spec asks for a new build
+    assert_eq!(codes(&good), ["output-stale"]);
 }
 
 #[test]
@@ -223,13 +224,16 @@ fn deny_pattern_fails_on_a_match_and_passes_without_one() {
     let deny =
         |pattern: &str| format!("schema: 1\ncheck:\n  deny_patterns:\n    - {{pattern: '{pattern}', why: test}}\n");
     let bad = variant("deny-bad", "overview.yaml", "schema: 1\n", &deny("фікстур(?!и)"));
-    let found = findings(&bad);
-    let paths: Vec<&str> = found.iter().map(|f| f["path"].as_str().unwrap()).collect();
-    assert!(found.iter().all(|f| f["code"] == "deny-pattern"), "{found:?}");
+    let found = only(&bad, "deny-pattern", &["output-stale"]);
+    let paths: Vec<&str> = found
+        .iter()
+        .filter(|f| f["code"] == "deny-pattern")
+        .map(|f| f["path"].as_str().unwrap())
+        .collect();
     assert_eq!(paths, ["title.uk"]);
     let in_md = variant("deny-md", "overview.yaml", "schema: 1\n", &deny("include. block"));
-    let found = findings(&in_md);
-    assert_eq!(found.len(), 1, "{found:?}");
+    let found = only(&in_md, "deny-pattern", &["output-stale"]);
+    assert_eq!(found.len(), 2, "{found:?}");
     assert_eq!(found[0]["path"], "OVERVIEW.md:7");
     let good = variant(
         "deny-good",
@@ -237,7 +241,7 @@ fn deny_pattern_fails_on_a_match_and_passes_without_one() {
         "schema: 1\n",
         &deny("nowhere-in-the-text"),
     );
-    assert_eq!(codes(&good), Vec::<String>::new());
+    assert_eq!(codes(&good), ["output-stale"]);
 }
 
 /// Asserts `dir` has a finding of `code`, and that every finding is one of `code` plus `also`.

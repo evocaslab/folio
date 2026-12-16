@@ -39,13 +39,15 @@ flowchart LR
 - `crates/folio-load`: the only crate that reads or writes files. Bounded reads, every path stays inside the page
   folder, a fragment or font whose hash differs from its manifest fails the load.
 - `crates/folio-render`: HTML from a loaded `Input`: askama templates, `pulldown-cmark` (raw HTML escaped), embedded
-  CSS, JS, icons and interface text (`assets/ui.<lang>.yaml`). No I/O.
+  CSS, JS, icons and interface text (`assets/ui.<lang>.yaml`), and the shared UI kit's framework-free layer vendored at
+  a pinned tag (`assets/ui/`, `scripts/ui-vendor.sh`). No I/O.
 - `crates/folio`: the `folio` command (`build`, `check`, `schema`, `i18n`, `agent-help`).
 
 ## Flows
 
 `folio build <dir>`: load (folio-load) -> validate (folio-core; findings go to stderr, exit 1) -> render
-(folio-render) -> write `overview.html`. With `--check` it compares instead of writing.
+(folio-render) -> write `overview.html`. With `--check` it compares instead of writing. The load also reads the spec's
+hash and, in a git checkout, the origin and commit for the page's `folio.page/1` mark.
 
 `folio check <dir>`: load -> spec contract -> deny patterns, item and i18n rules over the source texts -> render ->
 page rules (ids, links, network references, size) -> compare with the committed page. Every failure, a load error
@@ -53,8 +55,9 @@ included, becomes a finding, so the JSON stream is complete.
 
 ## Invariants
 
-- Same input, same bytes: every map in the model is a `BTreeMap`, walks are sorted, LF endings, no time or env in the
-  output (`two_builds_give_the_same_bytes`, `renders_the_same_bytes_twice`).
+- Same input, same bytes: every map in the model is a `BTreeMap`, walks are sorted, LF endings; the only time in the
+  output is the mark's build time, which `--reproducible` leaves out (`two_builds_give_the_same_bytes`,
+  `renders_the_same_bytes_twice`).
 - No network at build or run time: `deny.toml` bans HTTP client crates; the page holds no network reference outside a
   link (`network-ref` rule).
 - Only `folio-load` touches the file system; `folio-core` and `folio-render` stay pure.

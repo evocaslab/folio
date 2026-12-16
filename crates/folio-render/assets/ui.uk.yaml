@@ -3,6 +3,13 @@ skip: Перейти до змісту
 tabs: Розділи огляду
 lang: Мова
 theme: Тема
+theme-light: Світла
+theme-dark: Темна
+theme-system: Системна
+about: Про сторінку
+close: Закрити
+copy-diagnostics: Скопіювати діагностику
+copy-failed: Не вдалося скопіювати
 print: Друк
 contents: Зміст
 why: Чому
