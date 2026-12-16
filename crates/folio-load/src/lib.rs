@@ -17,6 +17,8 @@ use folio_core::{
 };
 use sha2::{Digest as _, Sha256};
 
+mod chart_data;
+
 /// Name of the spec file inside a page folder.
 pub const SPEC_FILE: &str = "overview.yaml";
 /// The built page inside a page folder.
@@ -187,6 +189,15 @@ pub fn read_spec(dir: &Path) -> Result<Spec, LoadError> {
     };
     spec.features_mut(&mut |feat| {
         feat.items = read_features(dir, &feat.from, &langs)?;
+        Ok(())
+    })?;
+    let mut number = 0;
+    spec.charts_mut(&mut |chart| {
+        number += 1;
+        chart.number = number;
+        if let Some(data) = &chart.data {
+            chart.loaded = chart_data::read(dir, &data.from)?;
+        }
         Ok(())
     })?;
     let english_only = spec.schema == SCHEMA_I18N;
@@ -521,6 +532,13 @@ pub fn source_texts(dir: &Path, spec: &Spec) -> Result<Vec<(String, String)>, Lo
     if let Some(g) = spec.glossary() {
         out.push((g.from.clone(), read_text(&inside(dir, &g.from)?)?));
     }
+    let mut spec_copy = spec.clone();
+    spec_copy.charts_mut(&mut |chart| {
+        if let Some(data) = &chart.data {
+            out.push((data.from.clone(), read_text(&inside(dir, &data.from)?)?));
+        }
+        Ok::<(), LoadError>(())
+    })?;
     if spec.schema == SCHEMA_I18N {
         // the unit files as written, so a line number points into the file to fix
         let docs = [i18n::SPEC_DOC.to_owned(), md_doc(english_md(spec)?)];

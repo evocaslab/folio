@@ -1,0 +1,102 @@
+# Every chart kind of the `chart` block, with made-up numbers. The first tab is a bench page: detectors compared by
+# a rate scatter with the guess line, grouped bars per class and recall over versions.
+name: Charts
+languages:
+  - {code: en, label: EN, name: English}
+  - {code: uk, label: UK, name: Українська}
+title: {en: Chart examples, uk: Приклади графіків}
+sources: {en: OVERVIEW.md, uk: OVERVIEW.uk.md}
+tabs:
+  - id: bench
+    icon: info
+    label: {en: Bench, uk: Виміри}
+    blocks:
+      - lang_split:
+          - section: {n: 1, level: 3}
+      - chart:
+          kind: scatter
+          title: {en: True against false positive rate, uk: Частка влучань проти хибних спрацювань}
+          summary:
+            en: Every detector is above the guess line, the strict one with the fewest false alarms.
+            uk: Кожен детектор вище лінії вгадування, а суворий має найменше хибних тривог.
+          rows:
+            - {detector: strict, fpr: 0.05, tpr: 0.55}
+            - {detector: strict, fpr: 0.1, tpr: 0.68}
+            - {detector: balanced, fpr: 0.2, tpr: 0.8}
+            - {detector: balanced, fpr: 0.3, tpr: 0.86}
+            - {detector: eager, fpr: 0.55, tpr: 0.94}
+            - {detector: eager, fpr: 0.7, tpr: 0.97}
+          x: {field: fpr, label: {en: False positive rate, uk: Частка хибних спрацювань}, min: 0, max: 1}
+          y: {field: tpr, label: {en: True positive rate, uk: Частка влучань}, min: 0, max: 1}
+          series: detector
+          reference: {line: "y = x"}
+      - chart:
+          kind: grouped-bar
+          title: {en: Findings per class, uk: Знахідки за класами}
+          summary:
+            en: The strict detector finds less than the eager one in every class.
+            uk: Суворий детектор у кожному класі знаходить менше за завзятий.
+          rows:
+            - {class: injection, detector: strict, found: 14}
+            - {class: injection, detector: eager, found: 19}
+            - {class: secrets, detector: strict, found: 9}
+            - {class: secrets, detector: eager, found: 11}
+            - {class: paths, detector: strict, found: 6}
+            - {class: paths, detector: eager, found: 12}
+          x: {field: class, label: {en: Class, uk: Клас}}
+          y: {field: found, label: {en: Found, uk: Знайдено}}
+          series: detector
+      - chart:
+          kind: line
+          title: {en: Recall over versions, uk: Повнота за версіями}
+          summary:
+            en: Recall rose from 61 % to 78 % over five versions for injection and from 40 % to 72 % for paths.
+            uk: За п'ять версій повнота зросла з 61 % до 78 % для ін'єкцій та з 40 % до 72 % для шляхів.
+          data: {from: data/recall.csv}
+          x: {field: version, label: {en: Version, uk: Версія}}
+          y: {field: recall, label: {en: Recall, uk: Повнота}, unit: "%", min: 0, max: 100}
+          series: class
+  - id: kinds
+    icon: info
+    label: {en: Other kinds, uk: Інші види}
+    blocks:
+      - lang_split:
+          - section: {n: 2, level: 3}
+      - chart:
+          kind: bar
+          title: {en: Orders per weekday, uk: Замовлення за днями тижня}
+          summary: {en: Thursday has the most orders., uk: Найбільше замовлень у четвер.}
+          rows:
+            - {day: Mon, orders: 21}
+            - {day: Tue, orders: 34}
+            - {day: Wed, orders: 29}
+            - {day: Thu, orders: 48}
+            - {day: Fri, orders: 40}
+          x: {field: day, label: {en: Weekday, uk: День}}
+          y: {field: orders, label: {en: Orders, uk: Замовлення}, unit: pcs}
+      - chart:
+          kind: scatter
+          title: {en: Time against input size, uk: Час залежно від розміру входу}
+          summary: {en: The time grows with the size of the input., uk: Час зростає разом із розміром входу.}
+          rows:
+            - {size: 10, ms: 4}
+            - {size: 40, ms: 11}
+            - {size: 90, ms: 19}
+            - {size: 160, ms: 38}
+            - {size: 250, ms: 52}
+          x: {field: size, label: {en: Input size, uk: Розмір входу}, unit: KB}
+          y: {field: ms, label: {en: Time, uk: Час}, unit: ms}
+      - chart:
+          kind: line
+          title: {en: Queue length over time, uk: Довжина черги в часі}
+          summary:
+            en: The queue grows through the week and drops after the Friday run.
+            uk: Черга росте протягом тижня й спадає після п'ятничного запуску.
+          rows:
+            - {at: "2026-11-02", jobs: 4}
+            - {at: "2026-11-03", jobs: 9}
+            - {at: "2026-11-04", jobs: 15}
+            - {at: "2026-11-05", jobs: 22}
+            - {at: "2026-11-06", jobs: 6}
+          x: {field: at, label: {en: Date, uk: Дата}, type: time}
+          y: {field: jobs, label: {en: Queue length, uk: Довжина черги}}

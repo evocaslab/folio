@@ -67,6 +67,9 @@ tabs:
   page. Link a term by hand with `[[id]]` or `[[id|shown words]]` in any text; the first plain use of a term per section
   links by itself. A marker naming no entry (`glossary-unknown`) or an entry no text uses (`glossary-unused`) fails the
   check: add the entry, fix the id, or remove the entry.
+- Numbers that compare or change over time are a `chart` block (`kind: bar | grouped-bar | line | scatter`, `title`,
+  `summary`, `data: {from: …}` or `rows`, `x`, `y`, `series?`, `reference?`), not a picture or your own script; the
+  `summary` says in one sentence what the chart shows. See `fixtures/charts` in folio.
 - Keep the page offline: no `http(s)://` outside a link's `href` (`network-ref`), no scripts in fragments.
 - Decision ids are `D-<n>`, question ids `Q-<n>`; a `D-<n>` / `Q-<n>` in a text must name an item on the page.
 - Do not rewrite a fragment's HTML: it is generated (brandforge); regenerate it there.

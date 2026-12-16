@@ -88,6 +88,26 @@
     "tabs"
   ],
   "$defs": {
+    "AxisType": {
+      "description": "How an axis reads its values.",
+      "oneOf": [
+        {
+          "description": "Named places in first-seen order (bar and line default).",
+          "type": "string",
+          "const": "category"
+        },
+        {
+          "description": "Numbers (scatter default).",
+          "type": "string",
+          "const": "number"
+        },
+        {
+          "description": "ISO dates (`2026-11-02`) or instants with a zone (`2026-11-02T10:00Z`), drawn in UTC.",
+          "type": "string",
+          "const": "time"
+        }
+      ]
+    },
     "Block": {
       "description": "A block of a tab panel.",
       "oneOf": [
@@ -309,6 +329,19 @@
           "required": [
             "glossary"
           ]
+        },
+        {
+          "description": "A bar, grouped-bar, line or scatter chart with its data table (see [`Chart`]). Not inside a split: its\ntexts carry every language.",
+          "type": "object",
+          "properties": {
+            "chart": {
+              "$ref": "#/$defs/Chart"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "chart"
+          ]
         }
       ]
     },
@@ -349,6 +382,181 @@
       "additionalProperties": false,
       "required": [
         "heading"
+      ]
+    },
+    "Chart": {
+      "description": "A `chart` block: drawn at build time as SVG with its data table. Not inside a split: its texts carry every\nlanguage. A chart with a `reference` line stays a static drawing (the chart script draws no such line).",
+      "type": "object",
+      "properties": {
+        "data": {
+          "description": "The rows from a file; give this or `rows`.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChartData"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "description": "What to draw.",
+          "$ref": "#/$defs/ChartKind"
+        },
+        "reference": {
+          "description": "A comparison line.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChartReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rows": {
+          "description": "The rows written in the spec; give these or `data`.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "series": {
+          "description": "The row field that groups rows into series.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "summary": {
+          "description": "One sentence saying what the chart shows, for those who do not see it.",
+          "$ref": "#/$defs/Text"
+        },
+        "title": {
+          "description": "The chart's name.",
+          "$ref": "#/$defs/Text"
+        },
+        "x": {
+          "description": "The x axis.",
+          "$ref": "#/$defs/ChartAxis"
+        },
+        "y": {
+          "description": "The y axis.",
+          "$ref": "#/$defs/ChartAxis"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "title",
+        "summary",
+        "x",
+        "y"
+      ]
+    },
+    "ChartAxis": {
+      "description": "One axis.",
+      "type": "object",
+      "properties": {
+        "field": {
+          "description": "The row field this axis reads.",
+          "type": "string"
+        },
+        "label": {
+          "description": "The axis title; the unit is appended in parentheses.",
+          "$ref": "#/$defs/Text"
+        },
+        "max": {
+          "description": "The fixed upper end of a numeric axis.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "min": {
+          "description": "The fixed lower end of a numeric axis.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "type": {
+          "description": "`category`, `number` or `time`; the y axis is always a number.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AxisType"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "description": "The unit of the values.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "field",
+        "label"
+      ]
+    },
+    "ChartData": {
+      "description": "The file the rows of a chart come from.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "description": "Path inside the page folder: `.csv` (a header line, then rows), or `.yaml`/`.yml`/`.json` (a list of rows).",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "from"
+      ]
+    },
+    "ChartKind": {
+      "description": "What a chart draws.",
+      "oneOf": [
+        {
+          "description": "One bar per category.",
+          "type": "string",
+          "const": "bar"
+        },
+        {
+          "description": "One bar per series side by side in each category.",
+          "type": "string",
+          "const": "grouped-bar"
+        },
+        {
+          "description": "A line per series.",
+          "type": "string",
+          "const": "line"
+        },
+        {
+          "description": "A point per row.",
+          "type": "string",
+          "const": "scatter"
+        }
+      ]
+    },
+    "ChartReference": {
+      "description": "A line drawn across the plot for comparison.",
+      "type": "object",
+      "properties": {
+        "line": {
+          "description": "The only line so far: `y = x` (the guess line of a rate-against-rate chart).",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "line"
       ]
     },
     "CheckConfig": {

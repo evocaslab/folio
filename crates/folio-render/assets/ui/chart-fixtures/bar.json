@@ -1,0 +1,16 @@
+{
+  "spec": {
+    "kind": "bar",
+    "title": "Orders per weekday",
+    "summary": "Orders peak on Thursday at 48.",
+    "x": { "field": "day", "label": "Weekday" },
+    "y": { "field": "orders", "label": "Orders", "unit": "pcs" }
+  },
+  "rows": [
+    { "day": "Mon", "orders": 21 },
+    { "day": "Tue", "orders": 34 },
+    { "day": "Wed", "orders": 29 },
+    { "day": "Thu", "orders": 48 },
+    { "day": "Fri", "orders": 40 }
+  ]
+}

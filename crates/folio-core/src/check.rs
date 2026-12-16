@@ -184,6 +184,10 @@ fn check_block(input: &Input, langs: &[&str], block: &Block, split: bool, at: &s
             }
         }
         Block::Include(inc) => check_include(input, langs, inc, split, at, out),
+        Block::Chart(chart) => {
+            not_in_split(split, "chart", at, out);
+            crate::chart::chart_findings(chart, langs, at, out);
+        }
         // the loader already read and checked the file; its texts are translated through units
         Block::Features(_) => needs_split(split, "features", at, out),
         Block::Glossary(g) => {
@@ -300,7 +304,7 @@ fn section_exists(input: &Input, langs: &[&str], n: u32, at: &str, out: &mut Vec
     }
 }
 
-fn text(langs: &[&str], t: &Text, at: &str, out: &mut Vec<Finding>) {
+pub(crate) fn text(langs: &[&str], t: &Text, at: &str, out: &mut Vec<Finding>) {
     for lang in langs {
         if t.get(*lang).is_none_or(|s| s.trim().is_empty()) {
             out.push(finding(at, format!("text is missing for language {lang}")));
@@ -316,6 +320,6 @@ fn text(langs: &[&str], t: &Text, at: &str, out: &mut Vec<Finding>) {
     }
 }
 
-fn finding(path: &str, message: impl Into<String>) -> Finding {
+pub(crate) fn finding(path: &str, message: impl Into<String>) -> Finding {
     Finding::new(CONTRACT, path, message)
 }

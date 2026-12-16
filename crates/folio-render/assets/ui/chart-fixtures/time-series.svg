@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="ui-chart-svg" viewBox="0 0 640 320" width="640" height="320" role="img" font-size="12" font-family="inherit" aria-labelledby="time-series-title time-series-desc">
+<title id="time-series-title">Queue length over time</title>
+<desc id="time-series-desc">The queue grows through the week and drops after the Friday run.</desc>
+<clipPath id="time-series-clip"><rect x="52" y="32" width="572" height="234"/></clipPath>
+<g class="ui-chart-legend" fill="currentColor">
+<g data-series="main"><line x1="44" x2="60" y1="10" y2="10" stroke-width="2" style="stroke:var(--ui-chart-1, #0072b2)"/><text x="66" y="14">main</text></g>
+<g data-series="retry"><line x1="116" x2="132" y1="10" y2="10" stroke-width="2" style="stroke:var(--ui-chart-2, #c44e00)" stroke-dasharray="6 3"/><text x="138" y="14">retry</text></g>
+</g>
+<g class="ui-chart-grid" stroke="currentColor" stroke-opacity="0.2" fill="none">
+<line x1="52" x2="624" y1="266" y2="266"/>
+<line x1="52" x2="624" y1="188" y2="188"/>
+<line x1="52" x2="624" y1="110" y2="110"/>
+<line x1="52" x2="624" y1="32" y2="32"/>
+</g>
+<g class="ui-chart-axes" stroke="currentColor" stroke-opacity="0.6" fill="none">
+<line x1="52" x2="52" y1="32" y2="266"/>
+<line x1="52" x2="624" y1="266" y2="266"/>
+</g>
+<g class="ui-chart-ticks" fill="currentColor">
+<text x="46" y="270" text-anchor="end">0</text>
+<text x="46" y="192" text-anchor="end">10</text>
+<text x="46" y="114" text-anchor="end">20</text>
+<text x="46" y="36" text-anchor="end">30</text>
+<text x="52" y="282" text-anchor="middle">2026-11-02</text>
+<text x="195" y="282" text-anchor="middle">2026-11-03</text>
+<text x="338" y="282" text-anchor="middle">2026-11-04</text>
+<text x="481" y="282" text-anchor="middle">2026-11-05</text>
+<text x="624" y="282" text-anchor="end">2026-11-06</text>
+</g>
+<g class="ui-chart-titles" fill="currentColor" font-weight="600"><text x="338" y="312" text-anchor="middle">Date</text><text transform="translate(22 149) rotate(-90)" text-anchor="middle">Queue length (jobs)</text></g>
+<g class="ui-chart-marks" clip-path="url(#time-series-clip)">
+<path data-series="main" d="M52 234.8L195 195.8L338 149L481 94.4L624 219.2" fill="none" stroke-width="2" stroke-linejoin="round" style="stroke:var(--ui-chart-1, #0072b2)"/>
+<path data-series="retry" d="M52 258.2L195 250.4L338 227L481 211.4L624 250.4" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 3" style="stroke:var(--ui-chart-2, #c44e00)"/>
+<circle cx="52" cy="234.8" r="3" data-series="main" style="fill:var(--ui-chart-1, #0072b2)"/>
+<circle cx="195" cy="195.8" r="3" data-series="main" style="fill:var(--ui-chart-1, #0072b2)"/>
+<circle cx="338" cy="149" r="3" data-series="main" style="fill:var(--ui-chart-1, #0072b2)"/>
+<circle cx="481" cy="94.4" r="3" data-series="main" style="fill:var(--ui-chart-1, #0072b2)"/>
+<circle cx="624" cy="219.2" r="3" data-series="main" style="fill:var(--ui-chart-1, #0072b2)"/>
+<rect x="49" y="255.2" width="6" height="6" data-series="retry" style="fill:var(--ui-chart-2, #c44e00)"/>
+<rect x="192" y="247.4" width="6" height="6" data-series="retry" style="fill:var(--ui-chart-2, #c44e00)"/>
+<rect x="335" y="224" width="6" height="6" data-series="retry" style="fill:var(--ui-chart-2, #c44e00)"/>
+<rect x="478" y="208.4" width="6" height="6" data-series="retry" style="fill:var(--ui-chart-2, #c44e00)"/>
+<rect x="621" y="247.4" width="6" height="6" data-series="retry" style="fill:var(--ui-chart-2, #c44e00)"/>
+</g></svg>

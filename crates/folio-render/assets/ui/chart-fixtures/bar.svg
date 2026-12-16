@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="ui-chart-svg" viewBox="0 0 640 320" width="640" height="320" role="img" font-size="12" font-family="inherit" aria-labelledby="bar-title bar-desc">
+<title id="bar-title">Orders per weekday</title>
+<desc id="bar-desc">Orders peak on Thursday at 48.</desc>
+<g class="ui-chart-grid" stroke="currentColor" stroke-opacity="0.2" fill="none">
+<line x1="52" x2="624" y1="266" y2="266"/>
+<line x1="52" x2="624" y1="181.33" y2="181.33"/>
+<line x1="52" x2="624" y1="96.67" y2="96.67"/>
+<line x1="52" x2="624" y1="12" y2="12"/>
+</g>
+<g class="ui-chart-axes" stroke="currentColor" stroke-opacity="0.6" fill="none">
+<line x1="52" x2="52" y1="12" y2="266"/>
+<line x1="52" x2="624" y1="266" y2="266"/>
+</g>
+<g class="ui-chart-ticks" fill="currentColor">
+<text x="46" y="270" text-anchor="end">0</text>
+<text x="46" y="185.33" text-anchor="end">20</text>
+<text x="46" y="100.67" text-anchor="end">40</text>
+<text x="46" y="16" text-anchor="end">60</text>
+<text x="109.2" y="282" text-anchor="middle">Mon</text>
+<text x="223.6" y="282" text-anchor="middle">Tue</text>
+<text x="338" y="282" text-anchor="middle">Wed</text>
+<text x="452.4" y="282" text-anchor="middle">Thu</text>
+<text x="566.8" y="282" text-anchor="middle">Fri</text>
+</g>
+<g class="ui-chart-titles" fill="currentColor" font-weight="600"><text x="338" y="312" text-anchor="middle">Weekday</text><text transform="translate(22 139) rotate(-90)" text-anchor="middle">Orders (pcs)</text></g>
+<g class="ui-chart-marks">
+<rect data-series="Orders" x="63.44" y="177.1" width="90.52" height="88.9" style="fill:var(--ui-chart-1, #0072b2)"/>
+<rect data-series="Orders" x="177.84" y="122.07" width="90.52" height="143.93" style="fill:var(--ui-chart-1, #0072b2)"/>
+<rect data-series="Orders" x="292.24" y="143.23" width="90.52" height="122.77" style="fill:var(--ui-chart-1, #0072b2)"/>
+<rect data-series="Orders" x="406.64" y="62.8" width="90.52" height="203.2" style="fill:var(--ui-chart-1, #0072b2)"/>
+<rect data-series="Orders" x="521.04" y="96.67" width="90.52" height="169.33" style="fill:var(--ui-chart-1, #0072b2)"/>
+</g></svg>

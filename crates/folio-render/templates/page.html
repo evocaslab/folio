@@ -10,7 +10,7 @@
 <title>{{ title|safe }}</title>
 <style>
 {{ theme_css|safe }}
-{{ fragment_css|safe }}{{ kit_css|safe }}{{ css|safe }}
+{{ fragment_css|safe }}{{ kit_css|safe }}{{ css|safe }}{{ chart_css|safe }}
 </style>
 <script type="application/json" id="folio-page">{{ mark|safe }}</script>
 </head>
@@ -33,6 +33,6 @@
 <footer><p>{{ footer|safe }} <code>{{ command|safe }}</code>.</p>{% if !version.is_empty() %}<p>{{ version|safe }}</p>{% endif %}
 {{ about|safe }}</footer>
 <script>{{ kit_js|safe }}</script>
-<script>{{ js|safe }}</script>
+<script>{{ js|safe }}</script>{{ chart_scripts|safe }}
 </body>
 </html>

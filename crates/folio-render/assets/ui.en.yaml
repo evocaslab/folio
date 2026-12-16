@@ -30,6 +30,10 @@ untranslated: Not translated yet; shown in English
 feature-built: Built
 feature-partial: Partly built
 feature-planned: Planned
+chart-data: Data table
+chart-zoom-in: Zoom in
+chart-zoom-out: Zoom out
+chart-plot: "{title}. Arrow keys move between points."
 search: Search
 search-none: No matches
 filter: Filter

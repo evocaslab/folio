@@ -3,7 +3,7 @@
 #
 # Usage: scripts/ui-vendor.sh <tag> [<clone or URL of the kit>]
 #
-# Copies src/static/ui.css, src/static/ui.js and LICENSE, checks the two assets against the kit's own
+# Copies src/static/{ui,chart}.{css,js}, LICENSE and the chart fixtures, checks the assets against the kit's own
 # static/manifest.json of that tag, and writes MANIFEST (the tag, then `<sha256>  <file>` lines). A unit test of
 # folio-render fails when a vendored file no longer matches. This is a development step: the build and the run of
 # folio use the committed copies and touch no network.
@@ -30,7 +30,8 @@ fi)" "$tmp/kit" 2>/dev/null || {
 
 sha() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
 
-for file in ui.css ui.js; do
+assets=(chart.css chart.js ui.css ui.js)
+for file in "${assets[@]}"; do
     hash="$(sha "$tmp/kit/src/static/$file")"
     grep -q "\"$hash\"" "$tmp/kit/src/static/manifest.json" || {
         echo "ui-vendor: $file of $tag does not match the kit's static/manifest.json" >&2
@@ -38,11 +39,25 @@ for file in ui.css ui.js; do
     }
 done
 
-mkdir -p "$dest"
-cp "$tmp/kit/src/static/ui.css" "$tmp/kit/src/static/ui.js" "$tmp/kit/LICENSE" "$dest/"
+# The chart renderer's contract: folio's Rust drawing is tested against these, byte for byte.
+fixtures=()
+for kind in bar grouped-bar line scatter time-series; do
+    for ext in json svg table.html; do
+        fixtures+=("chart-fixtures/$kind.$ext")
+    done
+done
+
+mkdir -p "$dest/chart-fixtures"
+for file in "${assets[@]}"; do
+    cp "$tmp/kit/src/static/$file" "$dest/"
+done
+cp "$tmp/kit/LICENSE" "$dest/"
+for file in "${fixtures[@]}"; do
+    cp "$tmp/kit/src/chart/fixtures/${file#chart-fixtures/}" "$dest/$file"
+done
 {
     echo "tag $tag"
-    for file in LICENSE ui.css ui.js; do
+    for file in LICENSE "${assets[@]}" "${fixtures[@]}"; do
         echo "$(sha "$dest/$file")  $file"
     done
 } >"$dest/MANIFEST"

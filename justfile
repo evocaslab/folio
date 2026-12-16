@@ -18,9 +18,11 @@ check:
     cargo run -q -- build --check fixtures/redacted
     cargo run -q -- build --check fixtures/composite
     cargo run -q -- build --check fixtures/minimal
+    cargo run -q -- build --check fixtures/charts
     cargo run -q -- check fixtures/redacted
     cargo run -q -- check fixtures/composite
     cargo run -q -- check fixtures/minimal
+    cargo run -q -- check fixtures/charts
     scripts/boundaries.sh
 
 # The gate under the name `hq repos-ship` runs.
