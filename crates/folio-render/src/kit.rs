@@ -12,6 +12,10 @@ use crate::html::{esc, spans};
 pub const CSS: &str = include_str!("../assets/ui/ui.css");
 /// The kit's script.
 pub const JS: &str = include_str!("../assets/ui/ui.js");
+/// The kit's chart styles, only on pages with charts.
+pub const CHART_CSS: &str = include_str!("../assets/ui/chart.css");
+/// The kit's `ui-chart` script, only on pages with charts.
+pub const CHART_JS: &str = include_str!("../assets/ui/chart.js");
 /// The vendored tag and the hash of every vendored file.
 const MANIFEST: &str = include_str!("../assets/ui/MANIFEST");
 
@@ -119,11 +123,37 @@ mod tests {
 
     use sha2::{Digest as _, Sha256};
 
+    macro_rules! fixture {
+        ($name:literal) => {
+            (
+                concat!("chart-fixtures/", $name),
+                include_str!(concat!("../assets/ui/chart-fixtures/", $name)),
+            )
+        };
+    }
+
     /// The vendored files by the name the manifest gives them.
-    const VENDORED: [(&str, &str); 3] = [
+    const VENDORED: [(&str, &str); 20] = [
         ("LICENSE", include_str!("../assets/ui/LICENSE")),
+        ("chart.css", super::CHART_CSS),
+        ("chart.js", super::CHART_JS),
         ("ui.css", super::CSS),
         ("ui.js", super::JS),
+        fixture!("bar.json"),
+        fixture!("bar.svg"),
+        fixture!("bar.table.html"),
+        fixture!("grouped-bar.json"),
+        fixture!("grouped-bar.svg"),
+        fixture!("grouped-bar.table.html"),
+        fixture!("line.json"),
+        fixture!("line.svg"),
+        fixture!("line.table.html"),
+        fixture!("scatter.json"),
+        fixture!("scatter.svg"),
+        fixture!("scatter.table.html"),
+        fixture!("time-series.json"),
+        fixture!("time-series.svg"),
+        fixture!("time-series.table.html"),
     ];
 
     #[test]

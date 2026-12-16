@@ -439,7 +439,9 @@ dependencies = [
  "askama",
  "evocaslab-folio-core",
  "pulldown-cmark",
+ "serde",
  "serde-saphyr",
+ "serde_json",
  "sha2",
  "thiserror",
 ]

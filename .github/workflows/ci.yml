@@ -43,11 +43,14 @@ jobs:
         run: cargo run -q -- build --check fixtures/mentalang
       - name: minimal fixture page is current
         run: cargo run -q -- build --check fixtures/minimal
+      - name: charts fixture page is current
+        run: cargo run -q -- build --check fixtures/charts
       - name: folio check on the fixtures
         run: |
           cargo run -q -- check fixtures/mentalang
           cargo run -q -- check fixtures/composite
           cargo run -q -- check fixtures/minimal
+          cargo run -q -- check fixtures/charts
       - name: budgets
         run: |
           chmod +x scripts/budgets.sh

@@ -3,6 +3,7 @@
 //! Pure: no file system, no clock, no environment. CSS and JS are embedded with `include_str!`, so the output does not
 //! depend on where the binary runs.
 
+mod chart;
 mod fragments;
 mod glossary;
 mod html;
@@ -24,6 +25,8 @@ use html::{esc, one, slash, spans};
 
 const CSS: &str = include_str!("../assets/page.css");
 const JS: &str = include_str!("../assets/page.js");
+const CHART_PAGE_CSS: &str = include_str!("../assets/chart-page.css");
+const CHART_PAGE_JS: &str = include_str!("../assets/chart-page.js");
 /// The folio version of the version mark.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -98,6 +101,33 @@ struct Page {
     about: String,
     kit_js: &'static str,
     js: String,
+    /// Styles of pages with charts; empty without, so their bytes do not change.
+    chart_css: String,
+    /// The `script` elements of pages with live charts, each on a new line; empty without.
+    chart_scripts: String,
+}
+
+/// What a page's charts add to it: the styles, the script elements and the scripts the policy must allow.
+fn chart_assets(panes: &str) -> (String, String, Vec<&'static str>) {
+    let live = panes.contains("<ui-chart ");
+    let mut css = String::new();
+    if live {
+        css.push_str(kit::CHART_CSS);
+    }
+    if panes.contains(r#"<div class="chart" data-chart>"#) {
+        css.push_str(CHART_PAGE_CSS);
+    }
+    // order matters: folio's script copies the static drawings before the kit's replaces them
+    let scripts: Vec<&'static str> = if live {
+        vec![CHART_PAGE_JS, kit::CHART_JS]
+    } else {
+        Vec::new()
+    };
+    let elements = scripts.iter().fold(String::new(), |mut out, s| {
+        let _ = write!(out, "\n<script>{s}</script>");
+        out
+    });
+    (css, elements, scripts)
 }
 
 /// The tab buttons and the tab panels.
@@ -217,10 +247,15 @@ pub fn render_report(input: &Input) -> Result<(String, Vec<folio_core::Finding>)
         .as_ref()
         .map_or((spec.name.as_str(), ""), |w| (w.lead.as_str(), w.tail.as_str()));
 
+    let (chart_css, chart_scripts, chart_js) = chart_assets(&panes);
+    let mut scripts = vec![kit::JS, js.as_str()];
+    scripts.extend(chart_js);
+    let csp = kit::csp(&scripts);
+
     let page = Page {
         command: esc(spec.ui.command.as_deref().unwrap_or(DEFAULT_COMMAND)),
         default_lang: esc(default_lang),
-        csp: kit::csp(&[kit::JS, &js]),
+        csp,
         title: text_of(&spec.title, default_lang),
         folio_version: VERSION,
         theme_css: input.theme_css.clone(),
@@ -247,6 +282,8 @@ pub fn render_report(input: &Input) -> Result<(String, Vec<folio_core::Finding>)
         about,
         kit_js: kit::JS,
         js,
+        chart_css,
+        chart_scripts,
     };
     let html = page.render().map_err(|e| RenderError::Template(e.to_string()))?;
     Ok((html, findings))

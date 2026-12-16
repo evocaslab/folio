@@ -2,6 +2,13 @@
 
 ## 0.1.0 (unreleased)
 
+- Chart block: `chart: {kind: bar | grouped-bar | line | scatter, …}` with inline rows or a CSV, YAML or JSON data
+  file (and `type: time` on the x axis, series, an optional `y = x` line). folio draws the SVG at build time, the same
+  bytes as the shared kit's fixtures, with the data table folded under it; with script the kit's `ui-chart` adds
+  tooltips, keyboard, legend toggles and zoom (a chart with a reference line stays static). `network-ref` now allows
+  the SVG namespace name inside a script. New interface keys `chart-data`, `chart-zoom-in`, `chart-zoom-out`,
+  `chart-plot`; `chart.css` and `chart.js` are vendored at v0.68.0 (B-261205-folio-chart-blocks).
+
 - Shared UI kit and version mark: every page now has the kit's Light / Dark / System theme choice (in place of the
   theme button) and an About panel with the folio version, kit tag, source commit and a copy of the diagnostics; the
   kit's `ui.css` and `ui.js` are vendored at v0.68.0 (`scripts/ui-vendor.sh`). The page carries a `folio.page/1` mark

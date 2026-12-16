@@ -7,6 +7,8 @@
 #   build    clean release build, budget 90 s
 #   check    `cargo check` after touching one file, budget 10 s
 #   page     size of the Mentalang fixture page, budget 400 KB
+#   charts   size of the chart fixture page (six charts, two languages, the kit's chart script), budget 200 KB;
+#            measured 130 KB (133496 bytes) when the chart block landed
 #
 # With --enforce the script exits 1 when a budget is exceeded (CI uses it). It builds into its own target
 # directory (target/budgets) so a clean build does not wipe the normal one.
@@ -41,10 +43,13 @@ check_s=$(($(date +%s) - start))
 export SOURCE_DATE_EPOCH=0
 "$CARGO_TARGET_DIR/release/folio" build fixtures/mentalang >/dev/null
 page_kb=$(($(wc -c <fixtures/mentalang/overview.html) / 1024))
+# The committed page: `folio build --check` keeps it current, so it is not rebuilt here.
+charts_kb=$(($(wc -c <fixtures/charts/overview.html) / 1024))
 
 report binary "$bin_kb" KB 8192
 report build "$build_s" s 90
 report check "$check_s" s 10
 report page "$page_kb" KB 400
+report charts "$charts_kb" KB 200
 
 if [ "$enforce" = 1 ] && [ "$fail" = 1 ]; then exit 1; fi

@@ -312,7 +312,11 @@ impl<'a> Linker<'a> {
         }
         let parent = stack.last();
         let parent_mode = parent.map_or(Mode::Normal, |f| f.mode);
-        let mode = if parent_mode == Mode::Skip || SKIP.contains(&name) || tag.attr("data-fragment").is_some() {
+        let mode = if parent_mode == Mode::Skip || SKIP.contains(&name)
+            // a chart's texts also label its drawing and its data: no links inside
+            || tag.attr("data-fragment").is_some()
+            || tag.attr("data-chart").is_some()
+        {
             Mode::Skip
         } else if tag.attr("data-glossary").is_some() {
             Mode::Glossary

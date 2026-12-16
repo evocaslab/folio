@@ -441,6 +441,103 @@ test.describe('theme choice and About', () => {
   });
 });
 
+// The `chart` block (B-261205-folio-chart-blocks): every kind with and without script, both themes, 320 px, print.
+// fixtures/charts has the three charts of a bench page (reference scatter, grouped bars, lines) on the first tab and
+// a bar, a plain scatter and a time series on the second.
+test.describe('charts', () => {
+  const file = join(FIXTURES, 'charts', 'overview.html');
+  const kinds = {
+    bench: ['True against false positive rate', 'Findings per class', 'Recall over versions'],
+    kinds: ['Orders per weekday', 'Time against input size', 'Queue length over time'],
+  };
+  /** The chart with this title, in the language on screen. */
+  const figure = (page: Page, title: string) =>
+    page.locator('[data-chart] figure:visible', { has: page.locator('figcaption b', { hasText: title }) });
+  const clean = async (page: Page) => {
+    expect(await overflow(page)).toEqual([]);
+    const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join('; ')}`)).toEqual([]);
+  };
+
+  for (const theme of THEMES) {
+    test(`script on: drawing, folded table, clean at 320 px, ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await open(page, url(file, 'en', theme));
+      for (const [tab, titles] of Object.entries(kinds)) {
+        await page.locator(`#tab-${tab}`).click();
+        for (const title of titles) {
+          const chart = figure(page, title);
+          // The kit puts its redrawn SVG inside its own wrappers.
+          await expect(chart.locator('[data-ui-chart-plot] svg[role="img"]:visible')).toHaveCount(1);
+          await expect(chart.locator('table')).toBeHidden();
+          await chart.locator('summary').click();
+          await expect(chart.locator('table')).toBeVisible();
+        }
+        // Every chart the kit draws is enhanced; the one with a reference line stays the build's drawing.
+        await expect(page.locator(`#pan-${tab} ui-chart[data-ready]:visible`)).toHaveCount(tab === 'bench' ? 2 : 3);
+        await clean(page);
+      }
+      await page.locator('#tab-bench').click();
+      await expect(figure(page, kinds.bench[0]!).locator('.ui-chart-reference')).toHaveCount(1);
+      expect(consoleErrors(page)).toEqual([]);
+    });
+  }
+
+  test('script on: the kit shows the values of a mark from the keyboard', async ({ page }) => {
+    await open(page, url(file, 'en'));
+    await page.locator('#tab-kinds').click();
+    const chart = figure(page, 'Orders per weekday');
+    // The kit draws when the tab gets a width.
+    await expect(chart.locator('[data-ui-chart-plot] svg[role="img"]:visible')).toHaveCount(1);
+    await chart.locator('.ui-chart-area').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(chart.locator('.ui-chart-readout')).toContainText('21');
+    expect(consoleErrors(page)).toEqual([]);
+  });
+
+  test('print shows each drawing and its table, also from a tab never opened', async ({ page }) => {
+    await open(page, url(file, 'en'));
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    await page.emulateMedia({ media: 'print' });
+    for (const title of [...kinds.bench, ...kinds.kinds]) {
+      const chart = figure(page, title);
+      await expect(chart.locator('svg.ui-chart-svg:visible')).toHaveCount(1);
+      await expect(chart.locator('table')).toBeVisible();
+    }
+    expect(consoleErrors(page)).toEqual([]);
+  });
+
+  for (const theme of THEMES) {
+    // axe cannot run with JavaScript disabled: load the page without its scripts instead (the data blocks stay).
+    test(`without the page's scripts axe is clean at 320 px, ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.emulateMedia({ colorScheme: theme });
+      const bare = readFileSync(file, 'utf8').replace(/<script>[\s\S]*?<\/script>/g, '');
+      await page.setContent(bare);
+      await expect(page.locator('ui-chart[data-ready]')).toHaveCount(0);
+      await clean(page);
+    });
+  }
+
+  test.describe('script off', () => {
+    test.use({ javaScriptEnabled: false });
+    for (const theme of THEMES) {
+      test(`the drawing and the table are there, no overflow at 320 px, ${theme}`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await page.emulateMedia({ colorScheme: theme });
+        await open(page, url(file));
+        for (const title of [...kinds.bench, ...kinds.kinds]) {
+          const chart = figure(page, title);
+          await expect(chart.locator('[data-ui-chart-plot] > svg[role="img"]')).toBeVisible();
+          await chart.locator('summary').click();
+          await expect(chart.locator('table')).toBeVisible();
+        }
+        expect(await overflow(page)).toEqual([]);
+      });
+    }
+  });
+});
+
 // The reflow check must catch a real regression: a pill chip that cannot wrap is wider than 320 px.
 // Code blocks: a copy button and a wrap toggle on each `pre` (composite has a fenced block in both languages).
 test.describe('code blocks', () => {

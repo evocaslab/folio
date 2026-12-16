@@ -1,0 +1,26 @@
+
+/* The chart block: the figure without script, the table that stays a table on narrow screens, and print. */
+.chart{margin:1.2rem 0}
+.chart figure{display:flex;flex-direction:column;gap:.5rem;min-width:0;margin:0}
+.chart figcaption p{margin:.25rem 0 0;font-weight:400}
+.chart svg{display:block;max-width:100%;height:auto}
+.chart .ui-chart-data{overflow-x:auto}
+.chart .ui-chart-data summary{cursor:pointer;padding:.65rem 0}
+.chart .ui-chart-table{width:auto;max-width:100%;overflow-wrap:anywhere}
+.chart-print{display:none}
+@media (max-width:640px){
+ .chart .ui-chart-table{display:table}
+ .chart .ui-chart-table thead{display:table-header-group;position:static}
+ .chart .ui-chart-table tbody{display:table-row-group}
+ .chart .ui-chart-table tr{display:table-row;border:0;margin:0}
+ .chart .ui-chart-table th,.chart .ui-chart-table td{display:table-cell;width:auto;border:1px solid var(--line)}
+ .chart .ui-chart-table td::before{content:none}
+}
+/* The script redraws a chart to the screen's width and takes the legend out of the drawing, and a hidden tab's chart
+   is not drawn at all: print the build's own drawing instead. */
+@media print{
+ .chart ui-chart[data-ready] [data-ui-chart-plot],.chart .ui-chart-readout{display:none}
+ .chart .chart-print{display:block}
+ .chart .ui-chart-data::details-content{content-visibility:visible;display:block}
+ .chart .ui-chart-data>summary{display:none}
+}

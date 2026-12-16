@@ -265,6 +265,12 @@ fn blocks_mut(at: &str, blocks: &mut [Block], f: &mut dyn FnMut(&str, &mut Text)
                     f(&format!("glossary.{}.def", item.id), &mut item.def);
                 }
             }
+            Block::Chart(c) => {
+                f(&format!("{p}.chart.title"), &mut c.title);
+                f(&format!("{p}.chart.summary"), &mut c.summary);
+                f(&format!("{p}.chart.x"), &mut c.x.label);
+                f(&format!("{p}.chart.y"), &mut c.y.label);
+            }
             Block::Section { .. } | Block::Sections { .. } | Block::Include(_) => {}
         }
     }

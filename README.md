@@ -99,7 +99,7 @@ check. A load error is a `load` finding, so the stream is always complete.
 | `i18n-orphan` | schema 2: every unit names an English text, once, with a 12-hex `src` | `i18n/<lang>/<doc>.yaml:<unit id>` |
 | `id-duplicate` | every `id` in the page is unique | `overview.html:<line>` |
 | `link-unresolved` | every in-page link (`href="#x"`) names an id of the page | `overview.html:<line>` |
-| `network-ref` | no `http://` or `https://` outside a link's `href` (or an `xmlns` name): the page works offline | `overview.html:<line>` |
+| `network-ref` | no `http://` or `https://` outside a link's `href` (or an `xmlns` name, or the SVG namespace name in a script): the page works offline | `overview.html:<line>` |
 | `size-budget` | the page is at most `check.max_bytes` (default 400 KiB) | `overview.html` |
 | `deny-pattern` | no line of a spec text or a Markdown source matches `check.deny_patterns` | spec path or `<source>:<line>` |
 | `item-id-form` | a decision id is `D-<n>` and a question id `Q-<n>` (`n` from 1, no leading zero) | dotted spec path |
@@ -176,6 +176,28 @@ Known limit: the A-Z order is by Unicode code point, not a language's collation.
 `folio check` fails on an entry with a bad or repeated id or term, an unknown or self `see` id (`glossary-entry`), on a
 `[[id]]` naming no entry (`glossary-unknown`), and on an entry linked in no language (`glossary-unused`; linked in
 some languages only is a warning).
+
+### Charts
+
+A `chart` block (a tab block, not inside `lang_split`) is drawn at build time as SVG, with the data table folded under
+it and, with script, the shared kit's tooltips, keyboard, legend toggles and time zoom. `fixtures/charts` shows every
+kind.
+
+```yaml
+- chart:
+    kind: line                        # bar | grouped-bar | line | scatter
+    title: {en: Recall over versions} # texts carry every page language
+    summary: {en: Recall rose from 61 % to 78 % over five versions.}
+    data: {from: data/recall.csv}     # .csv, .yaml or .json; or rows: [{…}] inline
+    x: {field: version, label: {en: Version}}               # type: time makes a time series
+    y: {field: recall, label: {en: Recall}, unit: "%", min: 0, max: 100}
+    series: class                     # optional; required for grouped-bar
+    reference: {line: "y = x"}        # optional, number axes only
+```
+
+Up to 1000 rows. A CSV cell is a number only when written as one (`5`, not `05`); an empty cell is a gap. Values in
+the data are shown as written in every language. A chart with a `reference` line stays the static drawing: the kit's
+script draws no such line.
 
 ### Code blocks
 
