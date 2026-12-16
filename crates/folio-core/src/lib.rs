@@ -17,6 +17,7 @@ pub mod rules;
 pub mod schema;
 pub mod source;
 pub mod theme;
+pub mod theme_check;
 
 pub use chart::{AxisType, CHART_POINT_BUDGET, Chart, ChartAxis, ChartData, ChartKind, ChartReference, Row};
 pub use check::{CONTRACT, Finding, validate};
@@ -37,3 +38,4 @@ pub use rules::{deny_findings, page_findings};
 pub use schema::json_schema;
 pub use source::{MdSource, Section, SourceError, split_sections};
 pub use theme::DEFAULT_THEME;
+pub use theme_check::{THEME_TOKENS, theme_findings};

@@ -143,6 +143,8 @@ fn findings(dir: &std::path::Path) -> Vec<Finding> {
     };
     out.extend(linking);
     out.extend(folio_core::page_findings(OUTPUT, &html, &input.spec));
+    let theme = input.spec.theme.as_deref().unwrap_or("theme");
+    out.extend(folio_core::theme_findings(theme, &input.theme_css));
     match committed {
         Ok(Some(committed)) if committed == html => {}
         Ok(Some(_)) => out.push(Finding::new(

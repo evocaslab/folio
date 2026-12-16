@@ -2,6 +2,9 @@
 
 ## 0.1.0 (unreleased)
 
+- `folio check` checks the theme: `theme-token` fails a theme that leaves a page colour variable without a light or
+  dark value, and `theme-contrast` a text pair below 4.5:1 (B-261127-folio-theme-token-check).
+
 - Diagram block: `diagram: {svg, title, summary}` puts an Atlas interactive SVG (C4 view or flow) on the page as a
   figure with its caption. The SVG is sanitised (allowlisted elements and attributes, nothing that leaves the file,
   styles scoped per picture and following the theme), and the page carries one copy of Atlas's script, listed in the
