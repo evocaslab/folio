@@ -1,0 +1,4 @@
+id: courier--uses--app
+from: courier
+to: app
+label: "drops a parcel"

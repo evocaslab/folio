@@ -271,6 +271,10 @@ fn blocks_mut(at: &str, blocks: &mut [Block], f: &mut dyn FnMut(&str, &mut Text)
                 f(&format!("{p}.chart.x"), &mut c.x.label);
                 f(&format!("{p}.chart.y"), &mut c.y.label);
             }
+            Block::Diagram(d) => {
+                f(&format!("{p}.diagram.title"), &mut d.title);
+                f(&format!("{p}.diagram.summary"), &mut d.summary);
+            }
             Block::Section { .. } | Block::Sections { .. } | Block::Include(_) => {}
         }
     }

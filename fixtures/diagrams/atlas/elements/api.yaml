@@ -1,0 +1,4 @@
+id: api
+kind: container
+name: "Locker service"
+parent: lockers
