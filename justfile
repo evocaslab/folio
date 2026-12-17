@@ -34,9 +34,9 @@ q-check: check
 boundaries:
     scripts/boundaries.sh
 
-# Bulwark static scan, public preset (Semgrep, osv, gitleaks, zizmor); needs `bulwark` on PATH and BULWARK_RULES set.
-q-bulwark:
-    BULWARK_SEMGREP="${BULWARK_SEMGREP:-uvx --from semgrep semgrep}" bulwark scan static . --rules "${BULWARK_RULES:?set BULWARK_RULES to the bulwark rules directory}" --preset public --fail-on medium
+# Ommascan static scan, public preset (Semgrep, osv, gitleaks, zizmor); needs `ommascan` on PATH and OMMASCAN_RULES set.
+q-ommascan:
+    OMMASCAN_SEMGREP="${OMMASCAN_SEMGREP:-uvx --from semgrep semgrep}" ommascan scan static . --rules "${OMMASCAN_RULES:?set OMMASCAN_RULES to the ommascan rules directory}" --preset public --fail-on medium
 
 # Browser tests of the fixture pages (Playwright, axe); needs Node and pnpm, CI runs them as the `browser` job.
 browser:
