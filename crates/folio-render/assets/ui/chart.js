@@ -514,8 +514,10 @@
       var options = { width: width, height: height, hidden: hidden, legend: "none", idPrefix: id };
       if (xRange) options.xRange = xRange;
       result = renderChart(spec, rows, options);
-      // omma:ignore js-innerhtml the markup comes from renderChart, which escapes every title, label and cell
-      svgHost.innerHTML = result.svg;
+      // Parsed as an SVG (XML) document and imported node by node: no HTML parsing, so no markup from a title,
+      // label or cell can reach the page as HTML (CodeQL js/xss-through-dom).
+      var svgDoc = new DOMParser().parseFromString(result.svg, "image/svg+xml");
+      svgHost.replaceChildren(document.importNode(svgDoc.documentElement, true));
       bySeries = new Map();
       result.points.forEach(function (p) {
         if (!bySeries.has(p.series)) bySeries.set(p.series, []);
