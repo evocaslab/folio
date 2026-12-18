@@ -245,6 +245,11 @@ pub type Card = Vec<CardPart>;
 pub enum Block {
     /// Render the inner blocks once per language, each in a `div data-l`.
     LangSplit(Vec<Self>),
+    /// Content of the plain reading level: shown while the header's level switch says Plain (the default). Without
+    /// script both levels show. May wrap or sit inside a split; a level block cannot hold another.
+    Plain(Vec<Self>),
+    /// Content of the scientific reading level; see [`Block::Plain`].
+    Scientific(Vec<Self>),
     /// A heading with its text in every language as inline spans, or in the current language inside a split.
     Heading {
         /// Heading level, 2 to 6.
@@ -290,6 +295,25 @@ pub enum Block {
     /// A picture Atlas rendered as SVG, cleaned and written into the page (see [`Diagram`]). Not inside a split:
     /// its texts carry every language.
     Diagram(Box<Diagram>),
+}
+
+impl Block {
+    /// The blocks a wrapper block holds (`lang_split`, `plain`, `scientific`); `None` for every other block.
+    #[must_use]
+    pub fn children(&self) -> Option<&[Self]> {
+        match self {
+            Self::LangSplit(inner) | Self::Plain(inner) | Self::Scientific(inner) => Some(inner),
+            _ => None,
+        }
+    }
+
+    /// [`Block::children`], mutable.
+    pub fn children_mut(&mut self) -> Option<&mut [Self]> {
+        match self {
+            Self::LangSplit(inner) | Self::Plain(inner) | Self::Scientific(inner) => Some(inner),
+            _ => None,
+        }
+    }
 }
 
 /// A `glossary` block: `from` names a YAML file `{terms: [..]}` of [`Term`]s, read by the loader into `items`.
@@ -644,8 +668,7 @@ impl Spec {
                 match b {
                     Block::Decisions(items) => out.extend(items.iter().map(|d| d.id.clone())),
                     Block::Questions(items) => out.extend(items.iter().map(|q| q.id.clone())),
-                    Block::LangSplit(inner) => walk(inner, out),
-                    _ => {}
+                    _ => walk(b.children().unwrap_or_default(), out),
                 }
             }
         }
@@ -665,8 +688,7 @@ impl Spec {
                     Block::Include(inc) => {
                         out.insert(inc.id.clone());
                     }
-                    Block::LangSplit(inner) => walk(inner, out),
-                    _ => {}
+                    _ => walk(b.children().unwrap_or_default(), out),
                 }
             }
         }
@@ -689,8 +711,7 @@ impl Spec {
         fn walk(blocks: &[Block]) -> Option<&Glossary> {
             blocks.iter().find_map(|b| match b {
                 Block::Glossary(g) => Some(g),
-                Block::LangSplit(inner) => walk(inner),
-                _ => None,
+                _ => walk(b.children().unwrap_or_default()),
             })
         }
         self.tabs.iter().find_map(|t| walk(&t.blocks))
@@ -706,8 +727,7 @@ impl Spec {
             for b in blocks {
                 match b {
                     Block::Glossary(g) => f(g)?,
-                    Block::LangSplit(inner) => walk(inner, f)?,
-                    _ => {}
+                    other => walk(other.children_mut().unwrap_or_default(), f)?,
                 }
             }
             Ok(())
@@ -728,8 +748,7 @@ impl Spec {
             for b in blocks {
                 match b {
                     Block::Chart(c) => f(c)?,
-                    Block::LangSplit(inner) => walk(inner, f)?,
-                    _ => {}
+                    other => walk(other.children_mut().unwrap_or_default(), f)?,
                 }
             }
             Ok(())
@@ -750,8 +769,7 @@ impl Spec {
             for b in blocks {
                 match b {
                     Block::Diagram(d) => f(d)?,
-                    Block::LangSplit(inner) => walk(inner, f)?,
-                    _ => {}
+                    other => walk(other.children_mut().unwrap_or_default(), f)?,
                 }
             }
             Ok(())
@@ -762,17 +780,22 @@ impl Spec {
         Ok(())
     }
 
-    /// The `diagram` blocks outside a split, in document order (a split allows none).
+    /// The `diagram` blocks, in document order (a split allows none; a level block may hold some).
     #[must_use]
     pub fn diagrams(&self) -> Vec<&Diagram> {
-        self.tabs
-            .iter()
-            .flat_map(|t| &t.blocks)
-            .filter_map(|b| match b {
-                Block::Diagram(d) => Some(d.as_ref()),
-                _ => None,
-            })
-            .collect()
+        fn walk<'a>(blocks: &'a [Block], out: &mut Vec<&'a Diagram>) {
+            for b in blocks {
+                match b {
+                    Block::Diagram(d) => out.push(d),
+                    _ => walk(b.children().unwrap_or_default(), out),
+                }
+            }
+        }
+        let mut out = Vec::new();
+        for tab in &self.tabs {
+            walk(&tab.blocks, &mut out);
+        }
+        out
     }
 
     /// Call `f` with every `features` block, in document order (the loader fills their items).
@@ -785,8 +808,7 @@ impl Spec {
             for b in blocks {
                 match b {
                     Block::Features(feat) => f(feat)?,
-                    Block::LangSplit(inner) => walk(inner, f)?,
-                    _ => {}
+                    other => walk(other.children_mut().unwrap_or_default(), f)?,
                 }
             }
             Ok(())

@@ -94,6 +94,8 @@ struct Page {
     search_box: String,
     lang_label: String,
     lang_buttons: String,
+    /// The Plain / Scientific switch of a page with level blocks; empty without, so no dead control.
+    level_switch: String,
     theme_switch: String,
     print_label: String,
     print_icon: String,
@@ -256,8 +258,7 @@ pub fn render_report(input: &Input) -> Result<(String, Vec<folio_core::Finding>)
         .map_or((spec.name.as_str(), ""), |w| (w.lead.as_str(), w.tail.as_str()));
 
     let (chart_css, chart_scripts, chart_js) = chart_assets(&panes);
-    let mut scripts = vec![kit::JS, js.as_str()];
-    scripts.extend(chart_js);
+    let mut scripts = [&[kit::JS, js.as_str()], chart_js.as_slice()].concat();
     let (diagram_css, diagram_script, diagram_js) = diagram::assets(spec)?;
     scripts.extend(diagram_js);
     let csp = kit::csp(&scripts);
@@ -281,6 +282,7 @@ pub fn render_report(input: &Input) -> Result<(String, Vec<folio_core::Finding>)
         search_box,
         lang_label: slash(&chrome("lang", spec.ui.lang.as_ref()), langs),
         lang_buttons,
+        level_switch: level_switch(&panes, &ui, langs),
         theme_switch,
         print_label: slash(&chrome("print", spec.ui.print.as_ref()), langs),
         print_icon: icons::svg("print"),
@@ -299,6 +301,27 @@ pub fn render_report(input: &Input) -> Result<(String, Vec<folio_core::Finding>)
     };
     let html = page.render().map_err(|e| RenderError::Template(e.to_string()))?;
     Ok((html, findings))
+}
+
+/// The header's level switch, only for a page with level blocks (no dead control); hidden without script.
+fn level_switch(panes: &str, ui: &ui::Interface, langs: &[Language]) -> String {
+    if !panes.contains("<div data-lv=") {
+        return String::new();
+    }
+    let text = |key: &str| ui.text(key, None, langs);
+    let mut out = format!(
+        "\n  <div class=\"seg levels\" role=\"group\" aria-label=\"{}\">",
+        slash(&text("level"), langs)
+    );
+    for (value, text) in [("plain", text("level-plain")), ("scientific", text("level-scientific"))] {
+        let _ = write!(
+            out,
+            r#"<button type="button" class="tb" data-setlevel="{value}" aria-pressed="false">{}</button>"#,
+            spans(&text, langs)
+        );
+    }
+    out.push_str("</div>");
+    out
 }
 
 /// The header search box: hidden until the script shows it, so a page without script has no dead control.

@@ -2,6 +2,10 @@
 
 ## 0.1.0 (unreleased)
 
+- Reading levels: `plain:` and `scientific:` blocks hold the two levels of a text, and a page that has them gets a
+  Plain / Scientific switch beside the language switch (plain by default, remembered, `#level-scientific` in a link).
+  Without script both show (B-261216-folio-level-switch).
+
 - Fragment fonts take an optional `unicode_range` (subset files of one weight no longer override each other) and a
   weight range such as `"100 900"` for a variable font (B-261126-folio-fragment-font-unicode-range).
 

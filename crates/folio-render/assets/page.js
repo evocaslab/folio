@@ -2,17 +2,20 @@
  var root=document.documentElement, LANGS=%LANGS%, THEMES=['light','dark','system'], KEY=%KEY%;
  var TABS=%TABS%;
  var PALS=['current','a','b'];
- var st={lang:LANGS[0],tab:TABS[0],pal:'current'}, hashTheme;
+ var st={lang:LANGS[0],tab:TABS[0],pal:'current',level:'plain'}, hashTheme;
+ var LEVELS=['plain','scientific'];
  function rd(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
- function wr(){try{localStorage.setItem(KEY,JSON.stringify({lang:st.lang,pal:st.pal}))}catch(e){}}
+ function wr(){try{localStorage.setItem(KEY,JSON.stringify({lang:st.lang,pal:st.pal,level:st.level}))}catch(e){}}
  var s=rd();
  if(LANGS.indexOf(s.lang)>=0)st.lang=s.lang;
  else{var nl=((navigator.languages&&navigator.languages[0])||navigator.language||'').slice(0,2).toLowerCase();
   if(LANGS.indexOf(nl)>=0)st.lang=nl;}
  if(PALS.indexOf(s.pal)>=0)st.pal=s.pal;
+ if(LEVELS.indexOf(s.level)>=0)st.level=s.level;
  location.hash.replace(/^#/,'').split(/[,;&]/).forEach(function(x){x=x.trim();
   if(LANGS.indexOf(x)>=0)st.lang=x; else if(THEMES.indexOf(x)>=0)hashTheme=x; else if(TABS.indexOf(x)>=0)st.tab=x;
-  else if(x.indexOf('pal-')===0&&PALS.indexOf(x.slice(4))>=0)st.pal=x.slice(4);});
+  else if(x.indexOf('pal-')===0&&PALS.indexOf(x.slice(4))>=0)st.pal=x.slice(4);
+  else if(x.indexOf('level-')===0&&LEVELS.indexOf(x.slice(6))>=0)st.level=x.slice(6);});
  function frame(){return document.getElementById('bookFrame')}
  function fit(){var f=frame(); if(!f)return; try{var d=f.contentDocument; if(!d||!d.documentElement)return;
   f.style.height='auto'; var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0); if(h>0)f.style.height=(h+4)+'px';}catch(e){}}
@@ -35,6 +38,8 @@
   if(st.pal==='current')root.removeAttribute('data-palette'); else root.setAttribute('data-palette',st.pal);
   [].forEach.call(document.querySelectorAll('[data-setlang]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-setlang')===st.lang?'true':'false')});
   [].forEach.call(document.querySelectorAll('[data-setpalette]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-setpalette')===st.pal?'true':'false')});
+  var sl=document.querySelectorAll('[data-setlevel]'); if(sl.length)root.setAttribute('data-level',st.level);
+  [].forEach.call(sl,function(b){b.setAttribute('aria-pressed',b.getAttribute('data-setlevel')===st.level?'true':'false')});
   about(); syncBook(); build();
  }
  /* the text of an element in the current language */
@@ -118,7 +123,8 @@
    wr.addEventListener('click',function(){var on=!p.hasAttribute('data-wrap'); if(on)p.setAttribute('data-wrap',''); else p.removeAttribute('data-wrap'); wr.setAttribute('aria-pressed',on?'true':'false')});
    cp.setAttribute('aria-live','polite'); bar.appendChild(cp); bar.appendChild(wr); p.parentNode.insertBefore(bar,p); codes.push(bar);});}
  /* a link or a search hit into a filtered-out row clears that filter */
- function reveal(el){var r=el.closest('[data-out]'); if(r)blocks.forEach(function(b){if(b.box.contains(r))b.clear();});}
+ function reveal(el){var lv=el.closest('[data-lv]'); if(lv&&lv.getAttribute('data-lv')!==st.level){st.level=lv.getAttribute('data-lv');wr();apply();}
+  var r=el.closest('[data-out]'); if(r)blocks.forEach(function(b){if(b.box.contains(r))b.clear();});}
  function show(id,focus,keep){
   st.tab=id;
   TABS.forEach(function(t){var tab=document.getElementById('tab-'+t),p=document.getElementById('pan-'+t),on=t===id;
@@ -135,8 +141,9 @@
  window.addEventListener('hashchange',route);
  root.classList.remove('no-js');
  document.addEventListener('click',function(e){
-  var b=e.target.closest&&e.target.closest('[data-setlang],[data-setpalette],[data-tab],#printBtn'); if(!b)return;
+  var b=e.target.closest&&e.target.closest('[data-setlang],[data-setlevel],[data-setpalette],[data-tab],#printBtn'); if(!b)return;
   if(b.hasAttribute('data-setlang')){st.lang=b.getAttribute('data-setlang');wr();apply();fit();}
+  else if(b.hasAttribute('data-setlevel')){st.level=b.getAttribute('data-setlevel');wr();apply();fit();}
   else if(b.hasAttribute('data-setpalette')){st.pal=b.getAttribute('data-setpalette');wr();apply();}
   else if(b.hasAttribute('data-tab')){show(b.getAttribute('data-tab'),false);}
   else if(b.id==='printBtn'){window.print();}

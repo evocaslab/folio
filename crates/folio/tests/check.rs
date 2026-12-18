@@ -102,6 +102,23 @@ fn assert_passes(name: &str) {
 }
 
 #[test]
+fn a_level_block_cannot_hold_another() {
+    let dir = variant(
+        "nested-level",
+        "overview.yaml",
+        "          - scientific:\n",
+        "          - plain:\n            - scientific: []\n          - scientific:\n",
+    );
+    let found = findings(&dir);
+    assert!(
+        found
+            .iter()
+            .any(|f| f["code"] == "contract" && f["message"] == "plain and scientific blocks cannot be nested"),
+        "{found:?}"
+    );
+}
+
+#[test]
 fn load_fails_on_a_broken_spec() {
     let dir = variant("load", "overview.yaml", "schema: 1", "schema: [1");
     assert_eq!(codes(&dir), ["load"]);

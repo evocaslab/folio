@@ -3,7 +3,7 @@
 <html lang="en" class="no-js">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-joJXf19vmH6ZF8vW0F6KDt47n448ltzHKK+W4QQnMY4=' 'sha256-bZOjc+zf+hlDuMk/IqlAHQfWMyER1rAP3NumpcD615o='; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-joJXf19vmH6ZF8vW0F6KDt47n448ltzHKK+W4QQnMY4=' 'sha256-lvLCfswM+eH70wty0CnzvhrLT7yg9vr8JwHvxK0KJzQ='; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="generator" content="folio 0.1.0">
@@ -224,6 +224,7 @@ ui-copy:not([data-state]) [data-when="idle"] {
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,"Segoe UI",Roboto,"Noto Sans","DejaVu Sans",sans-serif;overflow-wrap:anywhere}
 :root[lang="uk"] [data-l]:not([data-l="uk"]),:root[lang="en"] [data-l]:not([data-l="en"]),:root[lang="ru"] [data-l]:not([data-l="ru"]){display:none}
+:root[data-level="plain"] [data-lv="scientific"],:root[data-level="scientific"] [data-lv="plain"]{display:none}
 a{color:var(--primary)}
 code{font-size:.88em;overflow-wrap:anywhere}
 h1,h2,h3,h4{line-height:1.25;margin:1.4em 0 .5em}
@@ -245,6 +246,7 @@ h4{font-size:1rem;margin:0 0 .4em}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .tb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:6px 12px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:.95rem;cursor:pointer}
 .seg .tb[aria-pressed="true"]{background:var(--primary);color:var(--on-primary);font-weight:700}
+.no-js .levels{display:none}
 .tb.solo{border:1px solid var(--line);border-radius:10px}
 /* the kit's elements take folio's tokens; without script the theme radios would do nothing */
 :root{--ui-primary:var(--primary);--ui-on-primary:var(--on-primary);--ui-border-strong:var(--line);--ui-control-radius:10px}
@@ -391,7 +393,7 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 }
 
 </style>
-<script type="application/json" id="folio-page">{"schema":"folio.page/1","folio":"0.1.0","ui":"v0.68.0","spec":"overview.yaml","spec_sha256":"a6504a5387a80be0a756f7baf2579fb3582de2f62d1a80162a465d5bb3672331","repo":"github.com/evocaslab/folio","commit":"19effcc2390b8dd2ccc1b2a7b1c7c426e07c947d","dirty":false,"built":null}</script>
+<script type="application/json" id="folio-page">{"schema":"folio.page/1","folio":"0.1.0","ui":"v0.68.0","spec":"overview.yaml","spec_sha256":"f162a832811c6a24f124af9d8c961dfe503da669c12fe5cc1f8d295676de9596","repo":"github.com/evocaslab/folio","commit":"19effcc2390b8dd2ccc1b2a7b1c7c426e07c947d","dirty":true,"built":null}</script>
 </head>
 <body>
 <a class="skip" href="#main"><span data-l="en" lang="en">Skip to content</span><span data-l="uk" lang="uk">Перейти до змісту</span></a>
@@ -401,6 +403,7 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
  <div class="tools">
 
   <div class="seg" role="group" aria-label="Language / Мова"><button type="button" class="tb" data-setlang="en" aria-pressed="false" lang="en" title="English">Eng</button><button type="button" class="tb" data-setlang="uk" aria-pressed="false" lang="uk" title="Українська">Укр</button></div>
+  <div class="seg levels" role="group" aria-label="Reading level / Рівень викладу"><button type="button" class="tb" data-setlevel="plain" aria-pressed="false"><span data-l="en" lang="en">Plain</span><span data-l="uk" lang="uk">Просто</span></button><button type="button" class="tb" data-setlevel="scientific" aria-pressed="false"><span data-l="en" lang="en">Scientific</span><span data-l="uk" lang="uk">Науково</span></button></div>
   <ui-theme-switch><fieldset><legend><span data-l="en" lang="en">Theme</span><span data-l="uk" lang="uk">Тема</span></legend><label><input type="radio" name="ui-theme" value="light"><span data-l="en" lang="en">Light</span><span data-l="uk" lang="uk">Світла</span></label><label><input type="radio" name="ui-theme" value="dark"><span data-l="en" lang="en">Dark</span><span data-l="uk" lang="uk">Темна</span></label><label><input type="radio" name="ui-theme" value="system" checked><span data-l="en" lang="en">System</span><span data-l="uk" lang="uk">Системна</span></label></fieldset></ui-theme-switch>
   <button type="button" class="tb solo" id="printBtn" aria-label="Print / Друк" title="Print / Друк"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg></button>
  </div>
@@ -408,10 +411,10 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 <main id="main">
 <div class="tablist" role="tablist" aria-label="Overview sections / Розділи огляду"><button role="tab" type="button" id="tab-overview" aria-controls="pan-overview" aria-selected="true" tabindex="0" data-tab="overview"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span><span data-l="en" lang="en">Overview</span><span data-l="uk" lang="uk">Огляд</span></span></button><button role="tab" type="button" id="tab-brand" aria-controls="pan-brand" aria-selected="false" tabindex="-1" data-tab="brand"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg><span><span data-l="en" lang="en">Brand</span><span data-l="uk" lang="uk">Бренд</span></span></button><button role="tab" type="button" id="tab-decisions" aria-controls="pan-decisions" aria-selected="false" tabindex="-1" data-tab="decisions"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/></svg><span><span data-l="en" lang="en">Decisions</span><span data-l="uk" lang="uk">Рішення</span></span></button><button role="tab" type="button" id="tab-questions" aria-controls="pan-questions" aria-selected="false" tabindex="-1" data-tab="questions"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg><span><span data-l="en" lang="en">Questions</span><span data-l="uk" lang="uk">Питання</span></span></button><button role="tab" type="button" id="tab-vocabulary" aria-controls="pan-vocabulary" aria-selected="false" tabindex="-1" data-tab="vocabulary"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span><span data-l="en" lang="en">Vocabulary</span><span data-l="uk" lang="uk">Словник</span></span></button></div>
 <section role="tabpanel" id="pan-overview" aria-labelledby="tab-overview" data-title="Overview" tabindex="0"><h2><span data-l="en" lang="en">Overview</span><span data-l="uk" lang="uk">Огляд</span></h2><div data-l="en" lang="en"><div class="card lead"><h3>In one line</h3><p>A small page that includes two <a class="gl" href="#g-en-fragment" title="A piece of generated HTML with its own styles that a page includes whole.">fragments</a> sharing one font.</p>
-</div><h3>What it is</h3>
+</div><div data-lv="plain"><h3>In short</h3></div><div data-lv="scientific"><h3>What it is</h3>
 <p>The fixture for folio's <code>include</code> block.</p>
 <p>Why it inlines them: D-1.</p>
-<h3>What it checks</h3>
+</div><h3>What it checks</h3>
 <div data-filter data-sort>
 <table><thead><tr><th>Check</th><th>Family</th><th>Severity</th><th style="text-align: right">Limit</th></tr></thead><tbody>
 <tr><td data-label="Check">Missing anchor</td><td data-label="Family">links</td><td data-label="Severity">High</td><td data-label="Limit" style="text-align: right">9</td></tr>
@@ -433,9 +436,9 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 <pre><code class="language-bash">folio build --check fixtures/composite   # a long line to wrap on a phone, a long line to wrap on a phone
 </code></pre>
 </div><div data-l="uk" lang="uk"><div class="card lead"><h3>Одним рядком</h3><p>Мала сторінка, що включає два фрагменти зі спільним шрифтом.</p>
-</div><h3>Що це</h3>
+</div><div data-lv="plain"><h3>Коротко</h3></div><div data-lv="scientific"><h3>Що це</h3>
 <p>Фікстура для блоку <code>include</code> у folio.</p>
-<h3>Що перевіряється</h3>
+</div><h3>Що перевіряється</h3>
 <div data-filter data-sort>
 <table><thead><tr><th>Перевірка</th><th>Родина</th><th>Серйозність</th><th style="text-align: right">Межа</th></tr></thead><tbody>
 <tr><td data-label="Перевірка">Немає якоря</td><td data-label="Родина">посилання</td><td data-label="Серйозність">Висока</td><td data-label="Межа" style="text-align: right">9</td></tr>
@@ -472,10 +475,10 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 <footer><p><span data-l="en" lang="en">Generated by folio. Do not edit by hand; command:</span><span data-l="uk" lang="uk">Згенеровано folio. Не редагуйте вручну; команда:</span> <code>folio build</code>.</p><p><span data-l="en" lang="en">Fixture.</span><span data-l="uk" lang="uk">Фікстура.</span></p>
 <ui-about><button type="button" class="tb solo" data-open><span data-l="en" lang="en">About</span><span data-l="uk" lang="uk">Про сторінку</span></button><dialog aria-labelledby="folio-about-h"><p class="about-h" id="folio-about-h"><span data-l="en" lang="en">About</span><span data-l="uk" lang="uk">Про сторінку</span></p><pre id="folio-about-diag" data-wrap>folio: 0.1.0
 ui: v0.68.0
-commit: 19effcc2390b8dd2ccc1b2a7b1c7c426e07c947d
+commit: 19effcc2390b8dd2ccc1b2a7b1c7c426e07c947d (modified)
 repository: github.com/evocaslab/folio
 spec: overview.yaml
-spec sha256: a6504a5387a80be0a756f7baf2579fb3582de2f62d1a80162a465d5bb3672331
+spec sha256: f162a832811c6a24f124af9d8c961dfe503da669c12fe5cc1f8d295676de9596
 built: not recorded (reproducible)
 language: <span id="folio-about-lang">en</span>
 theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#folio-about-diag"><button type="button"><span data-l="en" lang="en">Copy diagnostics</span><span data-l="uk" lang="uk">Скопіювати діагностику</span></button> <span role="status"><span data-when="copied"><span data-l="en" lang="en">Copied</span><span data-l="uk" lang="uk">Скопійовано</span></span><span data-when="failed"><span data-l="en" lang="en">Copy failed</span><span data-l="uk" lang="uk">Не вдалося скопіювати</span></span></span></ui-copy><form method="dialog"><button autofocus><span data-l="en" lang="en">Close</span><span data-l="uk" lang="uk">Закрити</span></button></form></dialog></ui-about></footer>
@@ -689,17 +692,20 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
  var root=document.documentElement, LANGS=["en","uk"], THEMES=['light','dark','system'], KEY="composite-overview";
  var TABS=["overview","brand","decisions","questions","vocabulary"];
  var PALS=['current','a','b'];
- var st={lang:LANGS[0],tab:TABS[0],pal:'current'}, hashTheme;
+ var st={lang:LANGS[0],tab:TABS[0],pal:'current',level:'plain'}, hashTheme;
+ var LEVELS=['plain','scientific'];
  function rd(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
- function wr(){try{localStorage.setItem(KEY,JSON.stringify({lang:st.lang,pal:st.pal}))}catch(e){}}
+ function wr(){try{localStorage.setItem(KEY,JSON.stringify({lang:st.lang,pal:st.pal,level:st.level}))}catch(e){}}
  var s=rd();
  if(LANGS.indexOf(s.lang)>=0)st.lang=s.lang;
  else{var nl=((navigator.languages&&navigator.languages[0])||navigator.language||'').slice(0,2).toLowerCase();
   if(LANGS.indexOf(nl)>=0)st.lang=nl;}
  if(PALS.indexOf(s.pal)>=0)st.pal=s.pal;
+ if(LEVELS.indexOf(s.level)>=0)st.level=s.level;
  location.hash.replace(/^#/,'').split(/[,;&]/).forEach(function(x){x=x.trim();
   if(LANGS.indexOf(x)>=0)st.lang=x; else if(THEMES.indexOf(x)>=0)hashTheme=x; else if(TABS.indexOf(x)>=0)st.tab=x;
-  else if(x.indexOf('pal-')===0&&PALS.indexOf(x.slice(4))>=0)st.pal=x.slice(4);});
+  else if(x.indexOf('pal-')===0&&PALS.indexOf(x.slice(4))>=0)st.pal=x.slice(4);
+  else if(x.indexOf('level-')===0&&LEVELS.indexOf(x.slice(6))>=0)st.level=x.slice(6);});
  function frame(){return document.getElementById('bookFrame')}
  function fit(){var f=frame(); if(!f)return; try{var d=f.contentDocument; if(!d||!d.documentElement)return;
   f.style.height='auto'; var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0); if(h>0)f.style.height=(h+4)+'px';}catch(e){}}
@@ -722,6 +728,8 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
   if(st.pal==='current')root.removeAttribute('data-palette'); else root.setAttribute('data-palette',st.pal);
   [].forEach.call(document.querySelectorAll('[data-setlang]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-setlang')===st.lang?'true':'false')});
   [].forEach.call(document.querySelectorAll('[data-setpalette]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-setpalette')===st.pal?'true':'false')});
+  var sl=document.querySelectorAll('[data-setlevel]'); if(sl.length)root.setAttribute('data-level',st.level);
+  [].forEach.call(sl,function(b){b.setAttribute('aria-pressed',b.getAttribute('data-setlevel')===st.level?'true':'false')});
   about(); syncBook(); build();
  }
  /* the text of an element in the current language */
@@ -805,7 +813,8 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
    wr.addEventListener('click',function(){var on=!p.hasAttribute('data-wrap'); if(on)p.setAttribute('data-wrap',''); else p.removeAttribute('data-wrap'); wr.setAttribute('aria-pressed',on?'true':'false')});
    cp.setAttribute('aria-live','polite'); bar.appendChild(cp); bar.appendChild(wr); p.parentNode.insertBefore(bar,p); codes.push(bar);});}
  /* a link or a search hit into a filtered-out row clears that filter */
- function reveal(el){var r=el.closest('[data-out]'); if(r)blocks.forEach(function(b){if(b.box.contains(r))b.clear();});}
+ function reveal(el){var lv=el.closest('[data-lv]'); if(lv&&lv.getAttribute('data-lv')!==st.level){st.level=lv.getAttribute('data-lv');wr();apply();}
+  var r=el.closest('[data-out]'); if(r)blocks.forEach(function(b){if(b.box.contains(r))b.clear();});}
  function show(id,focus,keep){
   st.tab=id;
   TABS.forEach(function(t){var tab=document.getElementById('tab-'+t),p=document.getElementById('pan-'+t),on=t===id;
@@ -822,8 +831,9 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
  window.addEventListener('hashchange',route);
  root.classList.remove('no-js');
  document.addEventListener('click',function(e){
-  var b=e.target.closest&&e.target.closest('[data-setlang],[data-setpalette],[data-tab],#printBtn'); if(!b)return;
+  var b=e.target.closest&&e.target.closest('[data-setlang],[data-setlevel],[data-setpalette],[data-tab],#printBtn'); if(!b)return;
   if(b.hasAttribute('data-setlang')){st.lang=b.getAttribute('data-setlang');wr();apply();fit();}
+  else if(b.hasAttribute('data-setlevel')){st.level=b.getAttribute('data-setlevel');wr();apply();fit();}
   else if(b.hasAttribute('data-setpalette')){st.pal=b.getAttribute('data-setpalette');wr();apply();}
   else if(b.hasAttribute('data-tab')){show(b.getAttribute('data-tab'),false);}
   else if(b.id==='printBtn'){window.print();}

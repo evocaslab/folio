@@ -29,6 +29,8 @@ pub(crate) fn block(input: &Input, b: &Block, lang: Option<&str>) -> Result<Stri
             });
             error.map_or(Ok(out), Err)
         }
+        Block::Plain(inner) => level(input, "plain", inner, lang),
+        Block::Scientific(inner) => level(input, "scientific", inner, lang),
         Block::Heading { level, text } => {
             let inner = lang.map_or_else(|| spans(text, langs), |l| one(text, l));
             Ok(format!("<h{level}>{inner}</h{level}>"))
@@ -75,6 +77,16 @@ pub(crate) fn block(input: &Input, b: &Block, lang: Option<&str>) -> Result<Stri
             })
         }
     }
+}
+
+/// A level block: its content in a `div data-lv` that the header switch shows or hides.
+fn level(input: &Input, name: &str, inner: &[Block], lang: Option<&str>) -> Result<String, RenderError> {
+    let mut out = format!(r#"<div data-lv="{name}">"#);
+    for child in inner {
+        out.push_str(&block(input, child, lang)?);
+    }
+    out.push_str("</div>");
+    Ok(out)
 }
 
 /// The `features` block in `lang`: one card per feature, as a list item with no heading (the page outline stays the

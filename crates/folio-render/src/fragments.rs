@@ -26,8 +26,7 @@ fn chosen<'a>(input: &'a Input, inc: &'a Include) -> Result<(&'a Fragment, Vec<&
 pub(crate) fn toc(input: &Input, blocks: &[Block]) -> Result<String, RenderError> {
     let langs = &input.spec.languages;
     let mut items = String::new();
-    for b in blocks {
-        let Block::Include(inc) = b else { continue };
+    for inc in includes(blocks) {
         let (frag, ids) = chosen(input, inc)?;
         for id in ids {
             let section = frag.manifest.sections.iter().find(|s| s.id == id).ok_or_else(|| {
@@ -53,6 +52,18 @@ pub(crate) fn toc(input: &Input, blocks: &[Block]) -> Result<String, RenderError
         r#"<nav class="toc" aria-label="{}"><ol>{items}</ol></nav>"#,
         slash(&label, langs)
     ))
+}
+
+/// The `include` blocks of a tab, also inside level blocks.
+fn includes(blocks: &[Block]) -> Vec<&Include> {
+    let mut out = Vec::new();
+    for b in blocks {
+        match b {
+            Block::Include(inc) => out.push(inc),
+            _ => out.extend(includes(b.children().unwrap_or_default())),
+        }
+    }
+    out
 }
 
 /// The HTML of one `include` block: the whole fragment, or its named sections in order.

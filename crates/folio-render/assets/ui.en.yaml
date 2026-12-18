@@ -2,6 +2,9 @@
 skip: Skip to content
 tabs: Overview sections
 lang: Language
+level: Reading level
+level-plain: Plain
+level-scientific: Scientific
 theme: Theme
 theme-light: Light
 theme-dark: Dark
