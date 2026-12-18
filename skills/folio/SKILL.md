@@ -63,6 +63,8 @@ tabs:
 - To make a long table or list filterable or sortable, put a line `{.filter}`, `{.sort}` or `{.filter .sort}` right
   before it (no blank line between), in every language source or translation that has the block; the feature cards take
   `features: {from: …, filter: true}`. Do not write your own script for it.
+- Two reading levels are `plain: [blocks]` and `scientific: [blocks]` (the page gets the switch); never fake them
+  with a tab or a heading.
 - A vocabulary tab is a `glossary: {from: glossary.yaml}` block (`terms: [{id, term, def, match?, see?}]`), one per
   page. Link a term by hand with `[[id]]` or `[[id|shown words]]` in any text; the first plain use of a term per section
   links by itself. A marker naming no entry (`glossary-unknown`) or an entry no text uses (`glossary-unused`) fails the

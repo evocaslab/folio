@@ -41,6 +41,35 @@ async function langs(page: Page): Promise<string[]> {
   return page.locator('[data-setlang]').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-setlang') ?? ''));
 }
 
+test('composite: the level switch shows one level, is remembered, and follows a link', async ({ page }) => {
+  const file = join(FIXTURES, 'composite', 'overview.html');
+  await open(page, url(file, 'en'));
+  const plain = page.locator('[data-l="en"] [data-lv="plain"]');
+  const scientific = page.locator('[data-l="en"] [data-lv="scientific"]');
+  await expect(plain).toBeVisible();
+  await expect(scientific).toBeHidden();
+  await page.locator('[data-setlevel="scientific"]').click();
+  await expect(scientific).toBeVisible();
+  await expect(plain).toBeHidden();
+  await page.reload();
+  await expect(scientific).toBeVisible();
+  await page.goto(url(file, 'en', 'level-plain'));
+  await page.reload();
+  await expect(plain).toBeVisible();
+  expect(consoleErrors(page)).toEqual([]);
+});
+
+test('composite without script shows both levels and no switch', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto(url(join(FIXTURES, 'composite', 'overview.html')));
+  await expect(page.locator('.levels')).toBeHidden();
+  for (const level of ['plain', 'scientific']) {
+    await expect(page.locator(`[data-l="en"] [data-lv="${level}"]`)).toBeVisible();
+  }
+  await context.close();
+});
+
 async function tabs(page: Page): Promise<string[]> {
   return page.locator('[role="tab"]').evaluateAll((ts) => ts.map((t) => t.id.replace(/^tab-/, '')));
 }

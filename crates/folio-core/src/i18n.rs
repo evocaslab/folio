@@ -213,7 +213,7 @@ fn blocks_mut(at: &str, blocks: &mut [Block], f: &mut dyn FnMut(&str, &mut Text)
     for (i, block) in blocks.iter_mut().enumerate() {
         let p = format!("{at}.{i}");
         match block {
-            Block::LangSplit(inner) => blocks_mut(&p, inner, f),
+            Block::LangSplit(inner) | Block::Plain(inner) | Block::Scientific(inner) => blocks_mut(&p, inner, f),
             Block::Heading { text, .. } => f(&format!("{p}.heading"), text),
             Block::Intro(t) => f(&format!("{p}.intro"), t),
             Block::Cards(cards) => {

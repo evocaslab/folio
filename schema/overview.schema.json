@@ -128,6 +128,38 @@
           ]
         },
         {
+          "description": "Content of the plain reading level: shown while the header's level switch says Plain (the default). Without\nscript both levels show. May wrap or sit inside a split; a level block cannot hold another.",
+          "type": "object",
+          "properties": {
+            "plain": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Block"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "plain"
+          ]
+        },
+        {
+          "description": "Content of the scientific reading level; see [`Block::Plain`].",
+          "type": "object",
+          "properties": {
+            "scientific": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Block"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "scientific"
+          ]
+        },
+        {
           "description": "A heading with its text in every language as inline spans, or in the current language inside a split.",
           "type": "object",
           "properties": {

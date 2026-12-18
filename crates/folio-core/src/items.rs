@@ -135,6 +135,8 @@ fn collect<'a>(blocks: &'a [Block], at: &str, out: &mut Vec<Entry<'a>>) {
                 }
             }
             Block::LangSplit(inner) => collect(inner, &format!("{bat}.lang_split"), out),
+            Block::Plain(inner) => collect(inner, &format!("{bat}.plain"), out),
+            Block::Scientific(inner) => collect(inner, &format!("{bat}.scientific"), out),
             _ => {}
         }
     }
