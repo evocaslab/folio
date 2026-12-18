@@ -14,12 +14,11 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
 
-# Runner: GitHub-hosted. Only while the repo is private may the repository variable RUNNER (e.g.
-# ["self-hosted","hq-ci"]) name a self-hosted one (HQ practices/github-actions-runners.md, "Fallback"); a public repo
-# never runs a pull request on a self-hosted runner.
+# Runner: GitHub-hosted. The repo is public, and a public repo never runs a pull request on a self-hosted runner
+# (HQ practices/github-actions-runners.md, rule 1).
 jobs:
   gate:
-    runs-on: ${{ github.event.repository.private && vars.RUNNER && fromJSON(vars.RUNNER) || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,7 +61,7 @@ jobs:
   # The committed fixture pages in a real browser: reflow at 320 px per language, theme and tab, axe (zero
   # violations), tabs keyboard pattern, print shows every panel, no console errors. Node is needed only here.
   browser:
-    runs-on: ${{ github.event.repository.private && vars.RUNNER && fromJSON(vars.RUNNER) || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: tests/browser
