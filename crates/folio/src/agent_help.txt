@@ -25,6 +25,10 @@ FILTER AND SORT
   between), adds a filter box, facet chips for short repeating columns and sortable headers. For the feature cards:
   features: {from: docs/features.json, filter: true}. Without script and in print the whole table or list shows.
 
+LEVELS
+  Blocks plain: [...] and scientific: [...] hold two reading levels; the page then has a Plain / Scientific switch
+  (plain by default, remembered; #level-scientific in a link). Without script both show. Not nested in each other.
+
 GLOSSARY
   One block per page: glossary: {from: glossary.yaml}; the file is terms: [{id, term, def, match?, see?}] (strings in
   schema 2, language maps in schema 1). The first use of a term per section links to its entry; write [[id]] or
