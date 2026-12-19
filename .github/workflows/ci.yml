@@ -8,8 +8,12 @@ on:
   # nightly.yml runs these jobs once a day.
   workflow_call:
 
-permissions:
-  contents: read
+permissions: {}
+
+# A newer push to a pull request cancels its older run; other runs always finish.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -19,6 +23,9 @@ env:
 jobs:
   gate:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -71,6 +78,9 @@ jobs:
   # violations), tabs keyboard pattern, print shows every panel, no console errors. Node is needed only here.
   browser:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: tests/browser
