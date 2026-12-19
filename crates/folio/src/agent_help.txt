@@ -18,7 +18,8 @@ COMMANDS
   folio i18n set <dir> --lang L --from FILE
                                     Write translations from a JSON array of {doc, id, text}.
   folio agent-help                  This page.
-  folio --version                   Version and build stamp.
+  folio --version                   Version, build stamp and package name.
+  evocaslab-folio                   The long form of every command above; scripts, hooks and skills call it.
 
 FILTER AND SORT
   A line that is only {.filter}, {.sort} or {.filter .sort}, right before a Markdown table or list (no blank line
