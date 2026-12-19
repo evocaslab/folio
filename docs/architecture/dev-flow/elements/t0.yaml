@@ -1,6 +1,6 @@
 id: t0
 kind: container
-name: "T0 commit: prek hooks (file checks, gitleaks, cargo fmt)"
+name: "T0 commit: prek hooks (file checks, gitleaks, cargo fmt, dev-flow)"
 parent: folio
 tech: "prek"
 sources:

@@ -30,6 +30,10 @@ check:
 # The gate under the name `hq repos-ship` runs.
 q-check: check
 
+# Tag vX.Y.Z from a gate-green, landed main; local only (pushing the tag publishes, by hand).
+release version:
+    scripts/release.sh "{{ version }}"
+
 # Crate boundaries: folio-core and folio-render pure, only folio-load touches files (also run by `dossier check`).
 boundaries:
     scripts/boundaries.sh
