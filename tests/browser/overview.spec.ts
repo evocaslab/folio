@@ -541,7 +541,8 @@ test.describe('charts', () => {
     test(`without the page's scripts axe is clean at 320 px, ${theme}`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 640 });
       await page.emulateMedia({ colorScheme: theme });
-      const bare = readFileSync(file, 'utf8').replace(/<script>[\s\S]*?<\/script>/g, '');
+      // The page writes its own scripts as a bare `<script>` tag; a type the browser does not run switches them off.
+      const bare = readFileSync(file, 'utf8').replaceAll('<script>', '<script type="text/plain">');
       await page.setContent(bare);
       await expect(page.locator('ui-chart[data-ready]')).toHaveCount(0);
       await clean(page);
