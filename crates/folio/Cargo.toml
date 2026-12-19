@@ -7,6 +7,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
+readme = "README.md"
+keywords = ["cli", "html", "documentation", "offline", "markdown"]
+categories = ["command-line-utilities"]
 # Two binaries, one command: a bare `cargo run` means the short one.
 default-run = "folio"
 

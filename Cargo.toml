@@ -8,7 +8,7 @@ edition = "2024"
 rust-version = "1.100"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/evocaslab/folio"
-publish = false
+publish = true
 
 [workspace.dependencies]
 # Packages are named `evocaslab-*`; each `[lib] name` keeps the short import name (`folio_core`, ...).
