@@ -21,7 +21,8 @@ Conformance: dev-flow
 
 - A red T4 blocks the next release tag, never a landing.
 - Environments: none. The docs site deploys on push to main (`pages.yml`). Release = an annotated tag `vX.Y.Z` equal to
-  the `Cargo.toml` version, which `release.yml` checks and turns into a GitHub release; users build from the tag. The
+  the `Cargo.toml` version, which `release.yml` checks, publishes to crates.io (the four crates, trusted publishing) and
+  turns into a GitHub release. Publishing is public and permanent: the tag is pushed only on the maintainer's word. The
   smoke is `folio build --check` and `folio check` on the fixtures, already in `just check`; no separate release recipe.
 - Changelog: a user-visible change adds its line under `## 0.1.0 (unreleased)` (the next section after a release) in
   the same commit; the release notes come from it. Internal-only changes are not listed.

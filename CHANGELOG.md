@@ -2,6 +2,9 @@
 
 ## 0.1.0 (unreleased)
 
+- The four crates are publishable: a version tag publishes them to crates.io in dependency order, so that
+  `cargo install evocaslab-folio` works from the first tag on (B-261214-tools-crates-publish-order).
+
 - The command also ships as `evocaslab-folio`, and `folio --version` names the package (B-261123-tool-name-prefix).
 
 - Reading levels: `plain:` and `scientific:` blocks hold the two levels of a text, and a page that has them gets a
