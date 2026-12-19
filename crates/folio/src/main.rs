@@ -11,7 +11,7 @@ use folio_core::{Finding, Mark, rules, utc_time};
 use folio_load::OUTPUT_FILE as OUTPUT;
 
 #[derive(Debug, Parser)]
-#[command(name = "folio", version = concat!(env!("CARGO_PKG_VERSION"), " (", env!("FOLIO_BUILD"), ")"), about = "Build a self-contained overview page")]
+#[command(name = "folio", bin_name = "folio", version = VERSION, about = "Build a self-contained overview page")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -57,6 +57,16 @@ mod i18n_cmd;
 /// breaking change of their shape.
 pub const JSON_SCHEMA_VERSION: u32 = 1;
 
+/// `--version`: the Cargo version, the checkout `build.rs` found and the package name.
+const VERSION: &str = concat!(
+    env!("CARGO_PKG_VERSION"),
+    " (",
+    env!("FOLIO_BUILD"),
+    ", package ",
+    env!("CARGO_PKG_NAME"),
+    ")"
+);
+
 /// The `folio agent-help` page.
 const AGENT_HELP: &str = include_str!("agent_help.txt");
 
@@ -69,7 +79,8 @@ enum Format {
     Json,
 }
 
-fn main() -> ExitCode {
+/// The whole command; the long-form binary (`src/bin/`) calls it too.
+pub fn main() -> ExitCode {
     let cli = Cli::parse();
     match run(&cli) {
         Ok(code) => code,

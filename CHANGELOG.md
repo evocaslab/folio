@@ -2,6 +2,8 @@
 
 ## 0.1.0 (unreleased)
 
+- The command also ships as `evocaslab-folio`, and `folio --version` names the package (B-261123-tool-name-prefix).
+
 - Reading levels: `plain:` and `scientific:` blocks hold the two levels of a text, and a page that has them gets a
   Plain / Scientific switch beside the language switch (plain by default, remembered, `#level-scientific` in a link).
   Without script both show (B-261216-folio-level-switch).

@@ -15,7 +15,7 @@ Status: walking skeleton (slice 1). The spec format (`overview.yaml`, "schema 0"
 ## Install
 
 ```bash
-cargo install --locked --git https://github.com/evocaslab/folio evocaslab-folio   # installs the `folio` command
+cargo install --locked --git https://github.com/evocaslab/folio evocaslab-folio   # installs `folio` and `evocaslab-folio`
 ```
 
 The toolchain is pinned by `rust-toolchain.toml`. In a clone, `cargo run -- <command>` works without installing.
@@ -306,6 +306,10 @@ changed gets the new number in its translation too); then a unit follows its par
 The first fixture is schema 2; `fixtures/composite` stays schema 1 (both are supported).
 
 ## Use with AI agents
+
+The package is `evocaslab-folio`, the command is `folio`. The long form `evocaslab-folio` is the same command and
+cannot clash with another tool; scripts, hooks and agent skills call it. For the short form where only the long one is
+on PATH: `alias folio=evocaslab-folio`.
 
 - `folio agent-help` prints one plain-text page for an agent: every command and flag, the exit codes (0 done, 1 a
   finding or a failure, 2 bad usage) and the JSON shapes.
