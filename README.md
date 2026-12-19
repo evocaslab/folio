@@ -15,7 +15,7 @@ Status: walking skeleton (slice 1). The spec format (`overview.yaml`, "schema 0"
 ## Install
 
 ```bash
-cargo install --locked --git https://github.com/evocaslab/folio evocaslab-folio   # installs the `folio` command
+cargo install --locked --git https://github.com/evocaslab/folio evocaslab-folio   # installs `folio` and `evocaslab-folio`
 ```
 
 The toolchain is pinned by `rust-toolchain.toml`. In a clone, `cargo run -- <command>` works without installing.
@@ -154,6 +154,22 @@ With schema 2 the names and summaries translate through the spec's units, keyed 
     - features: {from: docs/features.json}
 ```
 
+### Reading levels
+
+`plain:` and `scientific:` blocks each hold a list of blocks. A page with any of them gets a Plain / Scientific switch
+beside the language switch: plain is the default, the browser remembers the choice, and `#level-scientific` (or
+`#level-plain`) in a link sets it. A link or a search hit into the other level switches to it. Without script both
+levels show and there is no switch; print shows the chosen one. They may wrap blocks or sit inside `lang_split`, and
+cannot be nested in each other.
+
+```yaml
+- lang_split:
+    - plain:
+        - section: {n: 1, level: 3}
+    - scientific:
+        - section: {n: 2, level: 3}
+```
+
 ### Glossary
 
 A `glossary` block (one per page, not inside `lang_split`) is a vocabulary tab: an A-Z strip, a filterable list of
@@ -290,6 +306,10 @@ changed gets the new number in its translation too); then a unit follows its par
 The first fixture is schema 2; `fixtures/composite` stays schema 1 (both are supported).
 
 ## Use with AI agents
+
+The package is `evocaslab-folio`, the command is `folio`. The long form `evocaslab-folio` is the same command and
+cannot clash with another tool; scripts, hooks and agent skills call it. For the short form where only the long one is
+on PATH: `alias folio=evocaslab-folio`.
 
 - `folio agent-help` prints one plain-text page for an agent: every command and flag, the exit codes (0 done, 1 a
   finding or a failure, 2 bad usage) and the JSON shapes.

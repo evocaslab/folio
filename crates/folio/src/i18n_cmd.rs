@@ -183,7 +183,7 @@ fn todo(dir: &Path, lang: &str, json: bool) -> Result<ExitCode> {
         for t in &all {
             let mut v = serde_json::to_value(t)?;
             if let Some(map) = v.as_object_mut() {
-                map.insert("schema_version".to_owned(), crate::JSON_SCHEMA_VERSION.into());
+                map.insert("schema_version".to_owned(), super::JSON_SCHEMA_VERSION.into());
             }
             entries.push(v);
         }

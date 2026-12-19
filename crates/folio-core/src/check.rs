@@ -112,8 +112,7 @@ fn glossary_blocks<'a>(blocks: impl Iterator<Item = &'a Block>) -> usize {
     blocks
         .map(|b| match b {
             Block::Glossary(_) => 1,
-            Block::LangSplit(inner) => glossary_blocks(inner.iter()),
-            _ => 0,
+            _ => glossary_blocks(b.children().unwrap_or_default().iter()),
         })
         .sum()
 }
@@ -148,6 +147,8 @@ fn check_block(input: &Input, langs: &[&str], block: &Block, split: bool, at: &s
                 check_block(input, langs, b, true, &format!("{at}.lang_split[{k}]"), out);
             }
         }
+        Block::Plain(inner) => check_level(input, langs, inner, split, &format!("{at}.plain"), out),
+        Block::Scientific(inner) => check_level(input, langs, inner, split, &format!("{at}.scientific"), out),
         Block::Heading { level, text: t } => {
             level_ok(*level, at, out);
             text(langs, t, at, out);
@@ -238,6 +239,23 @@ fn check_block(input: &Input, langs: &[&str], block: &Block, split: bool, at: &s
             }
         }
     }
+}
+
+/// A level block's content, checked as if it stood where the block stands.
+fn check_level(input: &Input, langs: &[&str], inner: &[Block], split: bool, at: &str, out: &mut Vec<Finding>) {
+    if holds_level(inner) {
+        out.push(finding(at, "plain and scientific blocks cannot be nested"));
+    }
+    for (k, b) in inner.iter().enumerate() {
+        check_block(input, langs, b, split, &format!("{at}[{k}]"), out);
+    }
+}
+
+/// Whether `blocks` hold a level block, also inside a split.
+fn holds_level(blocks: &[Block]) -> bool {
+    blocks
+        .iter()
+        .any(|b| matches!(b, Block::Plain(_) | Block::Scientific(_)) || b.children().is_some_and(holds_level))
 }
 
 fn not_in_split(split: bool, kind: &str, at: &str, out: &mut Vec<Finding>) {

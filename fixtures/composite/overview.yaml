@@ -26,7 +26,11 @@ tabs:
     blocks:
       - lang_split:
           - intro: {en: In one line, uk: Одним рядком}
-          - section: {n: 1, level: 3}
+          # two reading levels: the header switch shows one of them
+          - plain:
+              - heading: {level: 3, text: {en: In short, uk: Коротко}}
+          - scientific:
+              - section: {n: 1, level: 3}
           # its table and list carry the `{.filter .sort}` marker
           - section: {n: 2, level: 3}
   - id: brand

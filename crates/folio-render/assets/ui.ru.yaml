@@ -2,6 +2,9 @@
 skip: Перейти к содержимому
 tabs: Разделы обзора
 lang: Язык
+level: Уровень изложения
+level-plain: Просто
+level-scientific: Научно
 theme: Тема
 theme-light: Светлая
 theme-dark: Тёмная

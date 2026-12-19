@@ -2,6 +2,7 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,"Segoe UI",Roboto,"Noto Sans","DejaVu Sans",sans-serif;overflow-wrap:anywhere}
 :root[lang="uk"] [data-l]:not([data-l="uk"]),:root[lang="en"] [data-l]:not([data-l="en"]),:root[lang="ru"] [data-l]:not([data-l="ru"]){display:none}
+:root[data-level="plain"] [data-lv="scientific"],:root[data-level="scientific"] [data-lv="plain"]{display:none}
 a{color:var(--primary)}
 code{font-size:.88em;overflow-wrap:anywhere}
 h1,h2,h3,h4{line-height:1.25;margin:1.4em 0 .5em}
@@ -23,6 +24,7 @@ h4{font-size:1rem;margin:0 0 .4em}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .tb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:6px 12px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:.95rem;cursor:pointer}
 .seg .tb[aria-pressed="true"]{background:var(--primary);color:var(--on-primary);font-weight:700}
+.no-js .levels{display:none}
 .tb.solo{border:1px solid var(--line);border-radius:10px}
 /* the kit's elements take folio's tokens; without script the theme radios would do nothing */
 :root{--ui-primary:var(--primary);--ui-on-primary:var(--on-primary);--ui-border-strong:var(--line);--ui-control-radius:10px}

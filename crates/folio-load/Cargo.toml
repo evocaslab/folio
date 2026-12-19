@@ -7,6 +7,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
+readme = "README.md"
+keywords = ["folio", "documentation", "yaml"]
+categories = ["filesystem"]
 
 [lib]
 name = "folio_load"

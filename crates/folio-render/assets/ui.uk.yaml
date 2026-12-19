@@ -2,6 +2,9 @@
 skip: Перейти до змісту
 tabs: Розділи огляду
 lang: Мова
+level: Рівень викладу
+level-plain: Просто
+level-scientific: Науково
 theme: Тема
 theme-light: Світла
 theme-dark: Темна

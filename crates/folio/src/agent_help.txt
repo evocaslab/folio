@@ -18,12 +18,17 @@ COMMANDS
   folio i18n set <dir> --lang L --from FILE
                                     Write translations from a JSON array of {doc, id, text}.
   folio agent-help                  This page.
-  folio --version                   Version and build stamp.
+  folio --version                   Version, build stamp and package name.
+  evocaslab-folio                   The long form of every command above; scripts, hooks and skills call it.
 
 FILTER AND SORT
   A line that is only {.filter}, {.sort} or {.filter .sort}, right before a Markdown table or list (no blank line
   between), adds a filter box, facet chips for short repeating columns and sortable headers. For the feature cards:
   features: {from: docs/features.json, filter: true}. Without script and in print the whole table or list shows.
+
+LEVELS
+  Blocks plain: [...] and scientific: [...] hold two reading levels; the page then has a Plain / Scientific switch
+  (plain by default, remembered; #level-scientific in a link). Without script both show. Not nested in each other.
 
 GLOSSARY
   One block per page: glossary: {from: glossary.yaml}; the file is terms: [{id, term, def, match?, see?}] (strings in

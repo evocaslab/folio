@@ -2,8 +2,14 @@
 
 ## 0.1.0 (unreleased)
 
-- The four crates are publishable: a version tag publishes them to crates.io in dependency order through trusted
-  publishing, so `cargo install evocaslab-folio` works (B-261214-tools-crates-publish-order).
+- The four crates are publishable: a version tag publishes them to crates.io in dependency order, so that
+  `cargo install evocaslab-folio` works from the first tag on (B-261214-tools-crates-publish-order).
+
+- The command also ships as `evocaslab-folio`, and `folio --version` names the package (B-261123-tool-name-prefix).
+
+- Reading levels: `plain:` and `scientific:` blocks hold the two levels of a text, and a page that has them gets a
+  Plain / Scientific switch beside the language switch (plain by default, remembered, `#level-scientific` in a link).
+  Without script both show (B-261216-folio-level-switch).
 
 - Fragment fonts take an optional `unicode_range` (subset files of one weight no longer override each other) and a
   weight range such as `"100 900"` for a variable font (B-261126-folio-fragment-font-unicode-range).

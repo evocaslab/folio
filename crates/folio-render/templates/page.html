@@ -21,7 +21,7 @@
  {% if !tagline.is_empty() %}<p class="sub">{{ tagline|safe }}</p>{% endif %}</div></div>
  <div class="tools">
 {{ search_box|safe }}
-  <div class="seg" role="group" aria-label="{{ lang_label|safe }}">{{ lang_buttons|safe }}</div>
+  <div class="seg" role="group" aria-label="{{ lang_label|safe }}">{{ lang_buttons|safe }}</div>{{ level_switch|safe }}
   {{ theme_switch|safe }}
   <button type="button" class="tb solo" id="printBtn" aria-label="{{ print_label|safe }}" title="{{ print_label|safe }}">{{ print_icon|safe }}</button>
  </div>
