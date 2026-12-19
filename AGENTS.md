@@ -11,9 +11,9 @@ Repo kind: **tooling** (a Rust CLI, installed from a tag with `cargo install --g
 
 | Tier | Where | What runs |
 | --- | --- | --- |
-| T0 commit | prek hooks (`.pre-commit-config.yaml`; `prek install` once per clone) | file checks, gitleaks on the staged changes, `cargo fmt --check` |
+| T0 commit | prek hooks (`.pre-commit-config.yaml`; `prek install` once per clone) | file checks, gitleaks on the staged changes, `cargo fmt --check`, `dev-flow` (`tierline check`) |
 | T1 before hand-back | `just check`, `just browser` (by hand; no hook runs them) | fmt, clippy, docs, tests, cargo-deny, fixtures, boundaries; Playwright |
-| T2 landing | `ci.yml` on a pull request, required checks `gate` and `browser` | fmt, clippy, docs, tests, cargo-deny, mentalang fixture current, fixture checks, budgets; Playwright. About 2.5 min |
+| T2 landing | `ci.yml` on a pull request, required checks `gate` and `browser` | `dev-flow`, fmt, clippy, docs, tests, cargo-deny, generated fixture current, fixture checks, budgets; Playwright. About 2.5 min |
 | T3 main | `ci.yml` on push | the same jobs |
 | T4 nightly | `nightly.yml`, daily at 02:56 UTC and by hand | the `ci.yml` jobs, the hooks, `gitleaks-history` over the whole git history |
 
@@ -23,7 +23,8 @@ Conformance: dev-flow
 - Environments: none. The docs site deploys on push to main (`pages.yml`). Release = an annotated tag `vX.Y.Z` equal to
   the `Cargo.toml` version, which `release.yml` checks, publishes to crates.io (the four crates, trusted publishing) and
   turns into a GitHub release. Publishing is public and permanent: the tag is pushed only on the maintainer's word. The
-  smoke is `folio build --check` and `folio check` on the fixtures, already in `just check`; no separate release recipe.
+  smoke is `folio build --check` and `folio check` on the fixtures, already in `just check`. `just release <version>`
+  runs the release checks and `just check`, then tags locally; it never pushes, so it publishes nothing.
 - Changelog: a user-visible change adds its line under `## 0.1.0 (unreleased)` (the next section after a release) in
   the same commit; the release notes come from it. Internal-only changes are not listed.
 - A refusal at commit or landing is fixed at its cause on the branch, then run again. Never `--no-verify` or `SKIP=`,
