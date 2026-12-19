@@ -2,6 +2,9 @@
 
 ## 0.1.0 (unreleased)
 
+- The four crates are publishable: a version tag publishes them to crates.io in dependency order through trusted
+  publishing, so `cargo install evocaslab-folio` works (B-261214-tools-crates-publish-order).
+
 - Fragment fonts take an optional `unicode_range` (subset files of one weight no longer override each other) and a
   weight range such as `"100 900"` for a variable font (B-261126-folio-fragment-font-unicode-range).
 

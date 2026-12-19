@@ -33,3 +33,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes
+
+  # Publish to crates.io in dependency order through trusted publishing (OIDC, no stored token). Needs a crates.io
+  # trusted-publisher entry per crate (repo evocaslab/folio, workflow release.yml, environment crates-io).
+  publish:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: auth
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+      - name: Publish the crates in dependency order
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: |
+          for crate in evocaslab-folio-core evocaslab-folio-render evocaslab-folio-load evocaslab-folio; do
+            cargo publish --locked -p "$crate"
+          done
