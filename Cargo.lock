@@ -433,6 +433,7 @@ version = "0.1.0"
 dependencies = [
  "askama",
  "evocaslab-folio-core",
+ "html5ever",
  "pulldown-cmark",
  "serde",
  "serde-saphyr",

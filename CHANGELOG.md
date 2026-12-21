@@ -2,6 +2,11 @@
 
 ## 0.1.0 (unreleased)
 
+- `folio reader <page.html>` prints the reader view of a page (headings, text and links in reading order, one
+  `@lang` section per language; `--baseline` prints the hash and line count instead), and
+  `folio check <dir|page.html> --reader <baseline>` exits 1 with a diff-style message on any text change and 0 on a
+  markup or style-only change (B-261127-folio-reader-view-baseline).
+
 - `folio init <dir> [--lang en,uk,ru] [--name N]` writes a passing page folder (the four standard tabs, `OVERVIEW.md`
   sections 1 to 3, one example decision and question), builds it and prints the `build --check` and `check` lines;
   it refuses a folder that is not empty. `folio schema --markdown` prints the spec reference, committed as

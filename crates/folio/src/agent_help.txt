@@ -14,6 +14,12 @@ COMMANDS
   folio check <dir> [--format text|json]
                                     The spec contract and the page rules (ids, links, network references, size,
                                     deny patterns, decision and question items, current output).
+  folio reader <page.html> [--baseline]
+                                    Print the page as lines (headings, text, links, reading order, `@lang` sections);
+                                    --baseline prints `sha256 <hex>` and `lines <n>` instead.
+  folio check <dir|page.html> --reader <baseline>
+                                    Only the reader view: exit 1 with a diff-style message on a text change, 0 on a
+                                    markup or style-only change.
   folio schema                      Print the JSON Schema of overview.yaml.
   folio schema --markdown           Print the spec reference (committed as docs/spec.md in the folio repo): every key,
                                     every block kind with its keys and a minimal example that builds, the icon names

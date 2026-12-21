@@ -39,6 +39,18 @@ enum Command {
         /// `text`: one `code path: message` line per finding; `json`: one `{code, path, message}` object per line.
         #[arg(long, value_enum, default_value_t = Format::Text)]
         format: Format,
+        /// Instead of the page rules: compare the reader view of `<dir>/overview.html` (or of `dir` when it is an
+        /// `.html` file) with this baseline file; exit 1 with a diff-style message on any text change.
+        #[arg(long, value_name = "BASELINE")]
+        reader: Option<PathBuf>,
+    },
+    /// Print the reader view of a page: headings, text and links in reading order, per language.
+    Reader {
+        /// The page (`.html` file).
+        page: PathBuf,
+        /// Print the baseline (hash and line count of the view) instead; save it for `check --reader`.
+        #[arg(long)]
+        baseline: bool,
     },
     /// Write a passing page folder: `overview.yaml` with the four standard tabs, `OVERVIEW.md` sections 1 to 3, one
     /// example decision and question; build it, then run `build --check` and `check` on it. Refuses a folder that
@@ -120,7 +132,22 @@ fn run(cli: &Cli) -> Result<ExitCode> {
             *check,
             *reproducible || std::env::var_os("SOURCE_DATE_EPOCH").is_some(),
         ),
-        Command::Check { dir, format } => Ok(check(dir, *format)),
+        Command::Check {
+            dir,
+            reader: Some(baseline),
+            ..
+        } => check_reader(dir, baseline),
+        Command::Check { dir, format, .. } => Ok(check(dir, *format)),
+        Command::Reader { page, baseline } => {
+            let view = folio_render::reader_view(&read_html(page)?);
+            let text = if *baseline {
+                folio_render::reader_baseline(&view)
+            } else {
+                view
+            };
+            let _ = write!(std::io::stdout(), "{text}");
+            Ok(ExitCode::SUCCESS)
+        }
         Command::Init { dir, lang, name } => init(dir, lang, name.as_deref()),
         Command::Schema { markdown } => {
             let text = if *markdown {
@@ -135,6 +162,32 @@ fn run(cli: &Cli) -> Result<ExitCode> {
         Command::AgentHelp => {
             let _ = write!(std::io::stdout(), "{AGENT_HELP}");
             Ok(ExitCode::SUCCESS)
+        }
+    }
+}
+
+/// The text of a page file.
+fn read_html(page: &std::path::Path) -> Result<String> {
+    folio_load::read_page(page)?.with_context(|| format!("{} does not exist", page.display()))
+}
+
+/// `folio check --reader`: the reader view of the page against a baseline file; 1 on a text change.
+fn check_reader(dir: &std::path::Path, baseline: &std::path::Path) -> Result<ExitCode> {
+    let page = if dir.is_dir() {
+        dir.join(OUTPUT)
+    } else {
+        dir.to_path_buf()
+    };
+    let view = folio_render::reader_view(&read_html(&page)?);
+    let want = folio_load::read_page(baseline)?.with_context(|| format!("{} does not exist", baseline.display()))?;
+    match folio_render::reader_compare(&want, &view) {
+        Ok(()) => {
+            let _ = writeln!(std::io::stdout(), "ok reader view: {} lines", view.lines().count());
+            Ok(ExitCode::SUCCESS)
+        }
+        Err(message) => {
+            let _ = write!(std::io::stdout(), "{message}");
+            Ok(ExitCode::FAILURE)
         }
     }
 }

@@ -13,6 +13,7 @@ mod items;
 mod kit;
 mod markdown;
 mod parts;
+mod reader;
 mod ui;
 
 use std::fmt::Write as _;
@@ -22,6 +23,7 @@ use folio_core::{Input, Language, MARK_SCHEMA, Mark, Spec, Text};
 
 pub use icons::NAMES as ICON_NAMES;
 pub use kit::tag as ui_tag;
+pub use reader::{baseline as reader_baseline, compare as reader_compare, reader_view};
 
 use html::{esc, one, slash, spans};
 
