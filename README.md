@@ -119,7 +119,12 @@ check. A load error is a `load` finding, so the stream is always complete.
 | `glossary-entry` | a glossary entry has a well-formed unique id and a unique term per language, `see` names another entry, `match` names page languages | dotted spec path |
 | `glossary-unknown` | every `[[id]]` marker in a page text names a glossary entry | `[[id]] (lang)` |
 | `glossary-unused` | every glossary entry is linked from the text in every language (an error when in none, a warning when in some) | `glossary.<id>` |
-| `output-stale` | the committed `overview.html` equals what the sources build | `overview.html` |
+| `site-inline-style` | (`--site`) no `<style>` and no `style=` in the site's HTML | `<file>:<line>` |
+| `site-inline-script` | (`--site`) no `<script>` without `src`, no `on…=` handler, no `javascript:` link | `<file>:<line>` |
+| `site-external` | (`--site`) no outside `src` or `href` except the canonical link and the analytics beacon, and the beacon only when `site.analytics` is set | `<file>:<line>` |
+| `site-csp` | (`--site`) the page's CSP is exactly the policy for its options (`'self'`, plus the two Cloudflare hosts with the beacon) | `<file>` |
+| `site-file` | (`--site`) every file of the site exists | `<file>` |
+| `output-stale` | the committed `overview.html` (or, with `--site`, each site file) equals what the sources build | `overview.html` or `<file>` |
 
 The repo's settings, all optional, in `overview.yaml`:
 
@@ -153,6 +158,33 @@ With schema 2 the names and summaries translate through the spec's units, keyed 
 - lang_split:
     - features: {from: docs/features.json}
 ```
+
+### Site mode
+
+`folio build <dir> --site <out>` turns the same spec into a small docs site: `index.html`, `site.css`, `site.js`,
+`404.html`, `favicon.svg`, `llms.txt` and `sitemap.xml`. The page has no inline `<style>`, `<script>` or `style=`, and
+its CSP is `style-src 'self'; script-src 'self'`. The same sources give the same bytes (no clock, no git fact).
+`folio check <dir> --site <out>` runs the spec checks and the `site-*` rules on the files in `<out>`; `build --site
+<out> --check` finds a stale file. The README can be the source: unnumbered `##` headings are numbered by position
+(a `##` line inside a code fence is text). Every `pre` gets a copy button; with scripts off all sections show.
+Charts and diagrams are not supported in a site (they carry inline `style=`). A worked example is
+`fixtures/site` with its output in `fixtures/site/public` ([decision](docs/decisions/D-261221-readme-as-source.md)).
+
+```yaml
+site:
+  url: https://example.github.io/folio-site/   # https, ends with /
+  description: {en: "One sentence for search and link previews."}
+  menu: [{label: {en: Install}, href: "#pan-start", icon: terminal}]   # href: #id or https://
+  footer: [{label: {en: Repository}, href: "https://github.com/evocaslab/folio", icon: link}]
+  analytics: {cloudflare_token: "00000000000000000000000000000000"}   # optional
+```
+
+`icon: <name>` on a menu entry, a heading, a section or a tab draws a named inline SVG; the names are in
+`folio schema` (auto, book, check, code, download, external, file, help, home, info, link, list, moon, palette, play,
+print, shield, sun, terminal, wrench). With `analytics` the page loads Cloudflare Web Analytics: `script-src` adds
+`https://static.cloudflareinsights.com`, `connect-src` adds `https://cloudflareinsights.com`, `folio check` allows
+exactly those two hosts (and none without the option), and the footer says "No cookies. Anonymous page-view statistics
+without tracking individuals (Cloudflare Web Analytics)."
 
 ### Reading levels
 

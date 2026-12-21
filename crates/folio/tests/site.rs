@@ -1,0 +1,239 @@
+//! Site mode acceptance tests: the file set and its policy (criterion 1), icons (2), `folio check --site` (5), the
+//! analytics beacon (7) and the same-bytes rule.
+
+#![allow(clippy::unwrap_used, reason = "test code: a panic is the failure report")]
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+use serde_json::Value;
+
+const FILES: [&str; 7] = [
+    "index.html",
+    "404.html",
+    "site.css",
+    "site.js",
+    "favicon.svg",
+    "llms.txt",
+    "sitemap.xml",
+];
+
+fn fixture() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/site")
+}
+
+fn copy_dir(src: &Path, dst: &Path) {
+    fs::create_dir_all(dst).unwrap();
+    for entry in fs::read_dir(src).unwrap() {
+        let path = entry.unwrap().path();
+        let to = dst.join(path.file_name().unwrap());
+        if path.is_dir() {
+            copy_dir(&path, &to);
+        } else {
+            fs::copy(&path, &to).unwrap();
+        }
+    }
+}
+
+/// A scratch copy of the site fixture, with `from` replaced by `to` in the spec when given.
+fn scratch(name: &str, edit: Option<(&str, &str)>) -> PathBuf {
+    let dst = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("site-{name}"));
+    let _ = fs::remove_dir_all(&dst);
+    copy_dir(&fixture(), &dst);
+    if let Some((from, to)) = edit {
+        let path = dst.join("overview.yaml");
+        let text = fs::read_to_string(&path).unwrap();
+        assert!(text.contains(from), "overview.yaml no longer contains {from:?}");
+        fs::write(&path, text.replacen(from, to, 1)).unwrap();
+    }
+    dst
+}
+
+fn folio(args: &[&str], dir: &Path) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_folio"))
+        .args(args)
+        .arg(dir)
+        .output()
+        .unwrap()
+}
+
+fn build(dir: &Path) -> PathBuf {
+    let out = dir.join("out");
+    let run = Command::new(env!("CARGO_BIN_EXE_folio"))
+        .arg("build")
+        .arg(dir)
+        .arg("--site")
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
+    out
+}
+
+fn site_codes(dir: &Path) -> Vec<String> {
+    let out = Command::new(env!("CARGO_BIN_EXE_folio"))
+        .args(["check", "--format", "json"])
+        .arg(dir)
+        .arg("--site")
+        .arg(dir.join("out"))
+        .output()
+        .unwrap();
+    let codes: Vec<String> = String::from_utf8(out.stdout)
+        .unwrap()
+        .lines()
+        .map(|l| {
+            serde_json::from_str::<Value>(l).unwrap()["code"]
+                .as_str()
+                .unwrap()
+                .to_owned()
+        })
+        .collect();
+    assert_eq!(out.status.success(), codes.is_empty());
+    codes
+}
+
+fn read(dir: &Path, file: &str) -> String {
+    fs::read_to_string(dir.join("out").join(file)).unwrap()
+}
+
+#[test]
+fn site_writes_the_file_set_with_a_strict_csp() {
+    let dir = scratch("files", None);
+    let out = build(&dir);
+    for f in FILES {
+        assert!(out.join(f).is_file(), "{f} missing");
+    }
+    for f in ["index.html", "404.html"] {
+        let html = read(&dir, f);
+        assert!(!html.contains("<style"), "{f} has a <style>");
+        assert!(!html.contains("style="), "{f} has a style attribute");
+        assert!(
+            !html.lines().any(|l| l.contains("<script") && !l.contains("src=")),
+            "{f} has an inline script"
+        );
+    }
+    let index = read(&dir, "index.html");
+    assert!(index.contains("style-src 'self'"));
+    assert!(index.contains("script-src 'self'"));
+    assert!(index.contains(r#"<link rel="stylesheet" href="site.css">"#));
+    assert!(index.contains(r#"src="site.js""#));
+    assert!(!index.contains("cloudflareinsights"));
+    assert!(read(&dir, "sitemap.xml").contains("https://example.github.io/folio-site/"));
+    assert!(read(&dir, "llms.txt").starts_with("# Folio Site"));
+}
+
+#[test]
+fn menu_headings_and_tabs_carry_named_icons() {
+    let dir = scratch("icons", None);
+    build(&dir);
+    let index = read(&dir, "index.html");
+    let nav = index.split("<nav class=\"site-nav\"").nth(1).unwrap();
+    let nav = nav.split("</nav>").next().unwrap();
+    assert_eq!(nav.matches("<svg").count(), 3, "one icon per menu entry");
+    // the section headings and the tab buttons
+    assert!(index.contains("<h3><svg"), "a heading icon");
+    assert!(index.matches("<svg").count() >= 8, "menu, headings and tabs");
+    // an unknown icon name is refused by `folio check`
+    let bad = scratch("icons-bad", Some(("icon: terminal}", "icon: nope}")));
+    let run = folio(&["check"], &bad);
+    assert!(!run.status.success());
+}
+
+#[test]
+fn check_passes_on_the_output_and_fails_on_inline_style_or_script() {
+    let dir = scratch("check", None);
+    build(&dir);
+    assert_eq!(site_codes(&dir), Vec::<String>::new());
+
+    let index = dir.join("out/index.html");
+    let good = fs::read_to_string(&index).unwrap();
+    let cases = [
+        ("<style>p { color: red }</style></head>", "site-inline-style"),
+        ("<p style=\"color:red\">x</p></body>", "site-inline-style"),
+        ("<script>alert(1)</script></body>", "site-inline-script"),
+        ("<p onclick=\"x()\">x</p></body>", "site-inline-script"),
+    ];
+    for (tail, code) in cases {
+        let (head, rest) = if tail.ends_with("</head>") {
+            ("</head>", tail)
+        } else {
+            ("</body>", tail)
+        };
+        fs::write(&index, good.replacen(head, rest, 1)).unwrap();
+        let found = site_codes(&dir);
+        assert!(found.iter().any(|c| c == code), "{tail}: {found:?}");
+    }
+    // a stale file is reported too
+    fs::write(&index, &good).unwrap();
+    fs::write(dir.join("out/site.css"), "p{}").unwrap();
+    assert!(site_codes(&dir).iter().any(|c| c == "output-stale"));
+}
+
+#[test]
+fn the_beacon_adds_exactly_two_hosts_when_on() {
+    let token = "00000000000000000000000000000000";
+    let on = scratch(
+        "beacon",
+        Some((
+            "  footer:\n",
+            &format!("  analytics: {{cloudflare_token: \"{token}\"}}\n  footer:\n"),
+        )),
+    );
+    build(&on);
+    let index = read(&on, "index.html");
+    assert!(index.contains("script-src 'self' https://static.cloudflareinsights.com;"));
+    assert!(index.contains("connect-src https://cloudflareinsights.com;"));
+    assert!(index.contains(&format!(
+        "<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{{\"token\": \"{token}\"}}'></script>"
+    )));
+    assert!(index.contains("No cookies. Anonymous page-view statistics"));
+    assert_eq!(site_codes(&on), Vec::<String>::new());
+
+    // another outside host fails even with the option on
+    let path = on.join("out/index.html");
+    fs::write(
+        &path,
+        index.replacen(
+            "</body>",
+            "<script src=\"https://evil.example/x.js\"></script></body>",
+            1,
+        ),
+    )
+    .unwrap();
+    assert!(
+        matches!(site_codes(&on).as_slice(), [_, ..]),
+        "an outside host must be refused"
+    );
+
+    // off: no beacon, no host, and the beacon snippet is refused
+    let off = scratch("beacon-off", None);
+    build(&off);
+    let plain = read(&off, "index.html");
+    assert!(!plain.contains("cloudflare"));
+    assert!(!plain.contains("No cookies"));
+    let snippet = format!(
+        "<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{{\"token\": \"{token}\"}}'></script></body>"
+    );
+    fs::write(off.join("out/index.html"), plain.replacen("</body>", &snippet, 1)).unwrap();
+    assert!(
+        matches!(site_codes(&off).as_slice(), [_, ..]),
+        "the beacon must be refused when off"
+    );
+}
+
+#[test]
+fn the_same_sources_give_the_same_bytes_and_match_the_committed_output() {
+    let a = build(&scratch("det-a", None));
+    let b = build(&scratch("det-b", None));
+    let committed = fixture().join("public");
+    for f in FILES {
+        let bytes = fs::read(a.join(f)).unwrap();
+        assert_eq!(bytes, fs::read(b.join(f)).unwrap(), "{f} differs between builds");
+        assert_eq!(
+            bytes,
+            fs::read(committed.join(f)).unwrap(),
+            "{f} differs from fixtures/site/public"
+        );
+    }
+}

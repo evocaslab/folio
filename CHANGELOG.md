@@ -2,6 +2,14 @@
 
 ## 0.1.0 (unreleased)
 
+- Site mode: `folio build <dir> --site <out>` writes a docs site (`index.html`, `site.css`, `site.js`, `404.html`,
+  `favicon.svg`, `llms.txt`, `sitemap.xml`) with no inline style or script and a CSP of `'self'`; `folio check <dir>
+  --site <out>` fails an inline style or script, an outside host and a stale file (rules `site-inline-style`,
+  `site-inline-script`, `site-external`, `site-csp`, `site-file`). The `site:` key holds url, description, menu, footer
+  and an optional Cloudflare Web Analytics token; menu entries, headings and tabs take a named `icon`; a README with
+  unnumbered `##` headings is a valid source. The default `overview.html` is unchanged
+  (B-261210-folio-site-mode).
+
 - The four crates are publishable: a version tag publishes them to crates.io in dependency order, so that
   `cargo install evocaslab-folio` works from the first tag on (B-261214-tools-crates-publish-order).
 
