@@ -1,6 +1,6 @@
 id: t2
 kind: container
-name: "T2 landing: PR checks gate + browser (required)"
+name: "T2 landing: PR checks gate (fixture pages current, folds included) + browser (required)"
 parent: folio
 tech: "GitHub Actions"
 sources:

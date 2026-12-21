@@ -28,6 +28,7 @@
 </header>
 <main id="main">
 <div class="tablist" role="tablist" aria-label="{{ tabs_label|safe }}">{{ tablist|safe }}</div>
+{{ tabtools|safe }}
 {{ panes|safe }}
 </main>
 <footer><p>{{ footer|safe }} <code>{{ command|safe }}</code>.</p>{% if !version.is_empty() %}<p>{{ version|safe }}</p>{% endif %}

@@ -3,7 +3,7 @@
 <html lang="en" class="no-js">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-joJXf19vmH6ZF8vW0F6KDt47n448ltzHKK+W4QQnMY4=' 'sha256-lvLCfswM+eH70wty0CnzvhrLT7yg9vr8JwHvxK0KJzQ='; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-joJXf19vmH6ZF8vW0F6KDt47n448ltzHKK+W4QQnMY4=' 'sha256-F+0rCYK4Ki+1JhI1L1rltaWa1bLSjS9lWagDkXGGFGw='; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="generator" content="folio 0.1.0">
@@ -314,6 +314,18 @@ a.gl{text-decoration:underline dotted;text-underline-offset:.2em}
 .fallback{border-left:3px dashed var(--line);padding-left:12px;margin:8px 0}
 .fallback-note{margin:.2em 0;color:var(--muted);font-size:.85rem;font-style:italic}
 .small{font-size:.85rem}
+.fold{margin:12px 0;scroll-margin-top:1rem}
+.fold>summary{display:flex;align-items:center;gap:.5em;min-height:44px;cursor:pointer;list-style:none}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::before{content:"\25B8";content:"\25B8" / "";flex:none;color:var(--primary)}
+.fold[open]>summary::before{content:"\25BE";content:"\25BE" / ""}
+.fold>summary>:is(h2,h3,h4,h5,h6){margin:.3em 0}
+.foldbar,.tabtools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.foldbar[hidden],.tabtools[hidden]{display:none}
+.foldbar .tb,.tabtools .tb{border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.tabtools .tb[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:700}
+.contents ol{margin:.4em 0 1em;padding-left:1.4em}
+.contents li{margin:.2em 0}
 .cands{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:10px;list-style:none;margin:12px 0;padding:0}
 .cand{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}
 .cand.pick{border:3px solid var(--primary)}
@@ -384,16 +396,18 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 @media (prefers-reduced-motion:no-preference){.tb,.tablist [role="tab"]{transition:background-color .12s}}
 @media print{
  :root{color-scheme:light}
- .tools,.tablist,.skip,.search,.fbar,.cbar{display:none}
+ .tools,.tablist,.tabtools,.foldbar,.skip,.search,.fbar,.cbar{display:none}
  .sortb::after{display:none}
  [role="tabpanel"]{display:block!important}
+ .print-one [role="tabpanel"][hidden]{display:none!important}
+ .fold>summary::before{display:none}
  [role="tabpanel"]::before{content:attr(data-title);display:block;font-size:1.4rem;font-weight:700;margin-top:1.2em}
  .book{height:auto;min-height:60rem}
  .scroll{overflow:visible}
 }
 
 </style>
-<script type="application/json" id="folio-page">{"schema":"folio.page/1","folio":"0.1.0","ui":"v0.68.0","spec":"overview.yaml","spec_sha256":"f162a832811c6a24f124af9d8c961dfe503da669c12fe5cc1f8d295676de9596","repo":"github.com/evocaslab/folio","commit":"19effcc2390b8dd2ccc1b2a7b1c7c426e07c947d","dirty":true,"built":null}</script>
+<script type="application/json" id="folio-page">{"schema":"folio.page/1","folio":"0.1.0","ui":"v0.68.0","spec":"overview.yaml","spec_sha256":"f162a832811c6a24f124af9d8c961dfe503da669c12fe5cc1f8d295676de9596","repo":"github.com/evocaslab/folio","commit":"ccf88428e75cade0cb70943249ab193c80eefe34","dirty":false,"built":null}</script>
 </head>
 <body>
 <a class="skip" href="#main"><span data-l="en" lang="en">Skip to content</span><span data-l="uk" lang="uk">Перейти до змісту</span></a>
@@ -410,11 +424,12 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 </header>
 <main id="main">
 <div class="tablist" role="tablist" aria-label="Overview sections / Розділи огляду"><button role="tab" type="button" id="tab-overview" aria-controls="pan-overview" aria-selected="true" tabindex="0" data-tab="overview"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span><span data-l="en" lang="en">Overview</span><span data-l="uk" lang="uk">Огляд</span></span></button><button role="tab" type="button" id="tab-brand" aria-controls="pan-brand" aria-selected="false" tabindex="-1" data-tab="brand"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg><span><span data-l="en" lang="en">Brand</span><span data-l="uk" lang="uk">Бренд</span></span></button><button role="tab" type="button" id="tab-decisions" aria-controls="pan-decisions" aria-selected="false" tabindex="-1" data-tab="decisions"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/></svg><span><span data-l="en" lang="en">Decisions</span><span data-l="uk" lang="uk">Рішення</span></span></button><button role="tab" type="button" id="tab-questions" aria-controls="pan-questions" aria-selected="false" tabindex="-1" data-tab="questions"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg><span><span data-l="en" lang="en">Questions</span><span data-l="uk" lang="uk">Питання</span></span></button><button role="tab" type="button" id="tab-vocabulary" aria-controls="pan-vocabulary" aria-selected="false" tabindex="-1" data-tab="vocabulary"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span><span data-l="en" lang="en">Vocabulary</span><span data-l="uk" lang="uk">Словник</span></span></button></div>
-<section role="tabpanel" id="pan-overview" aria-labelledby="tab-overview" data-title="Overview" tabindex="0"><h2><span data-l="en" lang="en">Overview</span><span data-l="uk" lang="uk">Огляд</span></h2><div data-l="en" lang="en"><div class="card lead"><h3>In one line</h3><p>A small page that includes two <a class="gl" href="#g-en-fragment" title="A piece of generated HTML with its own styles that a page includes whole.">fragments</a> sharing one font.</p>
-</div><div data-lv="plain"><h3>In short</h3></div><div data-lv="scientific"><h3>What it is</h3>
+<div class="tabtools" hidden><button type="button" class="tb" data-alltabs aria-pressed="false"><span data-l="en" lang="en">Show all tabs</span><span data-l="uk" lang="uk">Показати всі вкладки</span></button><button type="button" class="tb" data-printtab><span data-l="en" lang="en">Print this tab</span><span data-l="uk" lang="uk">Друк цієї вкладки</span></button></div>
+<section role="tabpanel" id="pan-overview" aria-labelledby="tab-overview" data-title="Overview" tabindex="0"><h2><span data-l="en" lang="en">Overview</span><span data-l="uk" lang="uk">Огляд</span></h2><div class="foldbar" hidden><button type="button" class="tb" data-folds="collapse"><span data-l="en" lang="en">Collapse all</span><span data-l="uk" lang="uk">Згорнути все</span></button><button type="button" class="tb" data-folds="expand"><span data-l="en" lang="en">Expand all</span><span data-l="uk" lang="uk">Розгорнути все</span></button></div><div data-l="en" lang="en"><div class="card lead"><h3>In one line</h3><p>A small page that includes two <a class="gl" href="#g-en-fragment" title="A piece of generated HTML with its own styles that a page includes whole.">fragments</a> sharing one font.</p>
+</div><div data-lv="plain"><h3>In short</h3></div><div data-lv="scientific"><details class="fold" id="sec-1-en" open><summary><h3>What it is</h3></summary>
 <p>The fixture for folio's <code>include</code> block.</p>
 <p>Why it inlines them: D-1.</p>
-</div><h3>What it checks</h3>
+</details></div><details class="fold" id="sec-2-en" open><summary><h3>What it checks</h3></summary>
 <div data-filter data-sort>
 <table><thead><tr><th>Check</th><th>Family</th><th>Severity</th><th style="text-align: right">Limit</th></tr></thead><tbody>
 <tr><td data-label="Check">Missing anchor</td><td data-label="Family">links</td><td data-label="Severity">High</td><td data-label="Limit" style="text-align: right">9</td></tr>
@@ -435,10 +450,10 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 <p>Run it:</p>
 <pre><code class="language-bash">folio build --check fixtures/composite   # a long line to wrap on a phone, a long line to wrap on a phone
 </code></pre>
-</div><div data-l="uk" lang="uk"><div class="card lead"><h3>Одним рядком</h3><p>Мала сторінка, що включає два фрагменти зі спільним шрифтом.</p>
-</div><div data-lv="plain"><h3>Коротко</h3></div><div data-lv="scientific"><h3>Що це</h3>
+</details></div><div data-l="uk" lang="uk"><div class="card lead"><h3>Одним рядком</h3><p>Мала сторінка, що включає два фрагменти зі спільним шрифтом.</p>
+</div><div data-lv="plain"><h3>Коротко</h3></div><div data-lv="scientific"><details class="fold" id="sec-1-uk" open><summary><h3>Що це</h3></summary>
 <p>Фікстура для блоку <code>include</code> у folio.</p>
-</div><h3>Що перевіряється</h3>
+</details></div><details class="fold" id="sec-2-uk" open><summary><h3>Що перевіряється</h3></summary>
 <div data-filter data-sort>
 <table><thead><tr><th>Перевірка</th><th>Родина</th><th>Серйозність</th><th style="text-align: right">Межа</th></tr></thead><tbody>
 <tr><td data-label="Перевірка">Немає якоря</td><td data-label="Родина">посилання</td><td data-label="Серйозність">Висока</td><td data-label="Межа" style="text-align: right">9</td></tr>
@@ -459,7 +474,7 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 <p>Запуск:</p>
 <pre><code class="language-bash">folio build --check fixtures/composite   # a long line to wrap on a phone, a long line to wrap on a phone
 </code></pre>
-</div></section><section role="tabpanel" id="pan-brand" aria-labelledby="tab-brand" data-title="Brand" tabindex="0"><h2><span data-l="en" lang="en">Brand</span><span data-l="uk" lang="uk">Бренд</span></h2><nav class="toc" aria-label="Contents / Зміст"><ol><li><a href="#brand-colours"><span data-l="en" lang="en">Colours</span><span data-l="uk" lang="uk">Кольори</span></a></li><li><a href="#brand-type"><span data-l="en" lang="en">Type</span><span data-l="uk" lang="uk">Шрифт</span></a></li><li><a href="#logo-lockup"><span data-l="en" lang="en">Lockup</span><span data-l="uk" lang="uk">Логотип</span></a></li></ol></nav><div class="fragment" data-fragment="brand"><section class="bk-book" id="brand-book">
+</details></div></section><section role="tabpanel" id="pan-brand" aria-labelledby="tab-brand" data-title="Brand" tabindex="0"><h2><span data-l="en" lang="en">Brand</span><span data-l="uk" lang="uk">Бренд</span></h2><nav class="toc" aria-label="Contents / Зміст"><ol><li><a href="#brand-colours"><span data-l="en" lang="en">Colours</span><span data-l="uk" lang="uk">Кольори</span></a></li><li><a href="#brand-type"><span data-l="en" lang="en">Type</span><span data-l="uk" lang="uk">Шрифт</span></a></li><li><a href="#logo-lockup"><span data-l="en" lang="en">Lockup</span><span data-l="uk" lang="uk">Логотип</span></a></li></ol></nav><div class="fragment" data-fragment="brand"><section class="bk-book" id="brand-book">
 <section id="brand-colours"><h3><span data-lang="en" lang="en">Colours</span><span data-lang="uk" lang="uk">Кольори</span></h3>
 <p><span data-lang="en" lang="en">Ink on paper, one accent. See <a href="#brand-type">type</a>.</span><span data-lang="uk" lang="uk">Чорнило на папері, один акцент. Див. <a href="#brand-type">шрифт</a>.</span></p>
 <ul class="bk-swatches"><li id="brand-ink" style="background:var(--bk-ink);color:#fff">#1d2433</li><li id="brand-accent" style="background:var(--bk-accent);color:#fff">#3846b8</li></ul>
@@ -475,7 +490,7 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 <footer><p><span data-l="en" lang="en">Generated by folio. Do not edit by hand; command:</span><span data-l="uk" lang="uk">Згенеровано folio. Не редагуйте вручну; команда:</span> <code>folio build</code>.</p><p><span data-l="en" lang="en">Fixture.</span><span data-l="uk" lang="uk">Фікстура.</span></p>
 <ui-about><button type="button" class="tb solo" data-open><span data-l="en" lang="en">About</span><span data-l="uk" lang="uk">Про сторінку</span></button><dialog aria-labelledby="folio-about-h"><p class="about-h" id="folio-about-h"><span data-l="en" lang="en">About</span><span data-l="uk" lang="uk">Про сторінку</span></p><pre id="folio-about-diag" data-wrap>folio: 0.1.0
 ui: v0.68.0
-commit: 19effcc2390b8dd2ccc1b2a7b1c7c426e07c947d (modified)
+commit: ccf88428e75cade0cb70943249ab193c80eefe34
 repository: github.com/evocaslab/folio
 spec: overview.yaml
 spec sha256: f162a832811c6a24f124af9d8c961dfe503da669c12fe5cc1f8d295676de9596
@@ -692,7 +707,7 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
  var root=document.documentElement, LANGS=["en","uk"], THEMES=['light','dark','system'], KEY="composite-overview";
  var TABS=["overview","brand","decisions","questions","vocabulary"];
  var PALS=['current','a','b'];
- var st={lang:LANGS[0],tab:TABS[0],pal:'current',level:'plain'}, hashTheme;
+ var st={lang:LANGS[0],tab:TABS[0],pal:'current',level:'plain',all:false}, hashTheme;
  var LEVELS=['plain','scientific'];
  function rd(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
  function wr(){try{localStorage.setItem(KEY,JSON.stringify({lang:st.lang,pal:st.pal,level:st.level}))}catch(e){}}
@@ -818,7 +833,7 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
  function show(id,focus,keep){
   st.tab=id;
   TABS.forEach(function(t){var tab=document.getElementById('tab-'+t),p=document.getElementById('pan-'+t),on=t===id;
-   tab.setAttribute('aria-selected',on?'true':'false'); tab.tabIndex=on?0:-1; p.hidden=!on; if(on&&focus)tab.focus();});
+   tab.setAttribute('aria-selected',on?'true':'false'); tab.tabIndex=on?0:-1; p.hidden=!(on||st.all); if(on&&focus)tab.focus();});
   fit(); setTimeout(fit,60);
   if(!keep){try{history.replaceState(null,'','#'+id)}catch(e){}}
  }
@@ -831,13 +846,24 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
  window.addEventListener('hashchange',route);
  root.classList.remove('no-js');
  document.addEventListener('click',function(e){
-  var b=e.target.closest&&e.target.closest('[data-setlang],[data-setlevel],[data-setpalette],[data-tab],#printBtn'); if(!b)return;
+  var b=e.target.closest&&e.target.closest('[data-setlang],[data-setlevel],[data-setpalette],[data-tab],[data-folds],[data-alltabs],[data-printtab],#printBtn'); if(!b)return;
   if(b.hasAttribute('data-setlang')){st.lang=b.getAttribute('data-setlang');wr();apply();fit();}
   else if(b.hasAttribute('data-setlevel')){st.level=b.getAttribute('data-setlevel');wr();apply();fit();}
   else if(b.hasAttribute('data-setpalette')){st.pal=b.getAttribute('data-setpalette');wr();apply();}
   else if(b.hasAttribute('data-tab')){show(b.getAttribute('data-tab'),false);}
   else if(b.id==='printBtn'){window.print();}
+  else if(b.hasAttribute('data-folds')){var open=b.getAttribute('data-folds')==='expand';
+   [].forEach.call(b.closest('[role=tabpanel]').querySelectorAll('details.fold'),function(d){d.open=open});fit();}
+  else if(b.hasAttribute('data-alltabs')){st.all=!st.all; b.setAttribute('aria-pressed',st.all?'true':'false'); show(st.tab,false,true);}
+  else if(b.hasAttribute('data-printtab')){root.classList.add('print-one'); window.print();}
  });
+ /* folds: a click or key on a summary keeps the fold's id in the link (after the browser has toggled it) */
+ document.addEventListener('click',function(e){
+  var s=e.target.closest&&e.target.closest('details.fold>summary'); if(!s)return; var d=s.parentNode;
+  setTimeout(function(){try{history.replaceState(null,'','#'+d.id)}catch(x){} fit();},0);});
+ /* the folds that start closed (the markup is open, so a page without script shows everything) */
+ [].forEach.call(document.querySelectorAll('details.fold[data-start=closed]'),function(d){d.open=false});
+ [].forEach.call(document.querySelectorAll('.foldbar,.tabtools'),function(e){e.hidden=false});
  var tl=document.querySelector('[role=tablist]');
  tl.addEventListener('keydown',function(e){
   var i=TABS.indexOf(st.tab),n=null;
@@ -852,8 +878,12 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
  if(window.MutationObserver)new MutationObserver(syncBook).observe(root,{attributes:true,attributeFilter:['data-theme']});
  /* paper is white: a page shown dark prints with the light tokens */
  var screenTheme;
- window.addEventListener('beforeprint',function(){screenTheme=root.getAttribute('data-theme'); if(screenTheme)root.setAttribute('data-theme','light'); fit()});
- window.addEventListener('afterprint',function(){if(screenTheme)root.setAttribute('data-theme',screenTheme)});
+ /* print shows every fold open, then puts each back as it was */
+ var folds;
+ window.addEventListener('beforeprint',function(){screenTheme=root.getAttribute('data-theme'); if(screenTheme)root.setAttribute('data-theme','light');
+  if(!folds){folds=[].map.call(document.querySelectorAll('details.fold'),function(d){var o=d.open; d.open=true; return [d,o]});} fit()});
+ window.addEventListener('afterprint',function(){if(screenTheme)root.setAttribute('data-theme',screenTheme);
+  if(folds){folds.forEach(function(f){f[0].open=f[1]}); folds=undefined;} root.classList.remove('print-one');});
  var qi=document.getElementById('q');
  if(qi){
   var sw=document.getElementById('search'),hl=document.getElementById('hits'),nh=document.getElementById('nohits'),cur=-1,hits=[];
