@@ -26,6 +26,7 @@ check:
     cargo run -q -- check fixtures/charts
     cargo run -q -- check fixtures/diagrams
     scripts/boundaries.sh
+    uvx reuse@6.2.0 lint
 
 # The gate under the name `hq repos-ship` runs.
 q-check: check
