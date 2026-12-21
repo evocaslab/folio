@@ -20,6 +20,7 @@ use std::fmt::Write as _;
 use askama::Template;
 use folio_core::{Input, Language, MARK_SCHEMA, Mark, Spec, Text};
 
+pub use icons::NAMES as ICON_NAMES;
 pub use kit::tag as ui_tag;
 
 use html::{esc, one, slash, spans};

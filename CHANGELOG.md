@@ -2,6 +2,12 @@
 
 ## 0.1.0 (unreleased)
 
+- `folio init <dir> [--lang en,uk,ru] [--name N]` writes a passing page folder (the four standard tabs, `OVERVIEW.md`
+  sections 1 to 3, one example decision and question), builds it and prints the `build --check` and `check` lines;
+  it refuses a folder that is not empty. `folio schema --markdown` prints the spec reference, committed as
+  `docs/spec.md`: every key and block kind with a minimal example, the icon names and the theme tokens; a test builds
+  each example and fails when a block kind has none (B-261127-folio-init-and-reference).
+
 - The four crates are publishable: a version tag publishes them to crates.io in dependency order, so that
   `cargo install evocaslab-folio` works from the first tag on (B-261214-tools-crates-publish-order).
 
