@@ -46,7 +46,7 @@ expression: "lines(&between(&html, \"<body>\", \"<script>\"))"
 <li><strong>Потрібна ваша відповідь:</strong> hq#190 (типовий варіант написання й гасла діє з 2026-12-01), вибір логотипа (типово R), вибір палітри (типово поточна), правило мови першого візиту, DNS, заглушки GitHub і npm, пошук торговельної марки.</li>
 </ul>
 </div><details class="fold" id="sec-1-uk" open><summary>
-<h3>Що таке Mentalang</h3></summary>
+<h3>Що таке продукт</h3></summary>
 <p>Вебзастосунок для вивчення мов. Аудиторія: російсько- й україномовні дорослі та підлітки (14+), обидві мови
 першорядні; вони вчать спершу англійську, пізніше інші мови; сесії по 5–15 хвилин на телефоні. Мови інтерфейсу:
 українська й російська, рівноправні, та англійська (R-2611241555-ef2d; формулювання аудиторії R-2611241923-3477).
@@ -99,7 +99,7 @@ expression: "lines(&between(&html, \"<body>\", \"<script>\"))"
 <li><strong>Needs your answer:</strong> hq#190 (the spelling and tagline default stands from 2026-12-01), the logo pick (default R), the palette pick (default: the current one), the first-visit locale rule, DNS, GitHub and npm placeholders, trademark search.</li>
 </ul>
 </div><details class="fold" id="sec-1-en" open><summary>
-<h3>What Mentalang is</h3></summary>
+<h3>What the product is</h3></summary>
 <p>A language-learning web app. Audience: Russian- and Ukrainian-speaking adults and teenagers (14+), both first, learning
 English first and other languages later; phone-first sessions of 5 to 15 minutes. Interface languages: Ukrainian and
 Russian, equal, plus English (R-2611241555-ef2d; audience wording R-2611241923-3477). Ukrainian is not "the" language of
@@ -153,7 +153,7 @@ learner's language, small and steady.</p>
 <li><strong>Нужен ваш ответ:</strong> hq#190 (вариант написания и слогана действует с 2026-12-01), выбор логотипа (по умолчанию R), выбор палитры (по умолчанию текущая), правило языка первого визита, DNS, заглушки GitHub и npm, поиск по товарному знаку.</li>
 </ul>
 </div><details class="fold" id="sec-1-ru" open><summary>
-<h3>Что такое Mentalang</h3></summary>
+<h3>Что это за продукт</h3></summary>
 <p>Веб-приложение для изучения языков. Аудитория: русско- и украиноязычные взрослые и подростки (14+), оба языка первые;
 они учат сначала английский, позже другие языки; сессии по 5–15 минут на телефоне. Языки интерфейса: украинский и
 русский, равноправные, и английский (R-2611241555-ef2d; формулировка аудитории R-2611241923-3477). Украинский больше не

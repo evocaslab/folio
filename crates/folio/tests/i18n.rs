@@ -322,7 +322,7 @@ fn an_orphan_unit_is_reported_and_its_heading_shows_english() {
     let html = folio_render::render(&folio_load::load(&dir).unwrap()).unwrap();
     assert!(
         html.contains(
-            "<summary><h3 lang=\"en\">What Mentalang is</h3></summary>\n<p class=\"fallback-note\" lang=\"uk\">Ще не перекладено; показано англійською</p>"
+            "<summary><h3 lang=\"en\">What the product is</h3></summary>\n<p class=\"fallback-note\" lang=\"uk\">Ще не перекладено; показано англійською</p>"
         ),
         "the English section heading is not marked"
     );
