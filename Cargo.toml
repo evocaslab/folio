@@ -30,7 +30,7 @@ serde-saphyr = "2"
 # `regex` crate has no look-around, fancy-regex adds it on top of regex-automata.
 fancy-regex = "0.21"
 sha2 = "0.11"
-base64 = "0.22"
+base64 = "0.23"
 thiserror = "2"
 
 [workspace.lints.rust]
