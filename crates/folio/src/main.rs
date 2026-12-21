@@ -48,8 +48,26 @@ enum Command {
         #[arg(long, value_name = "OUT")]
         site: Option<PathBuf>,
     },
-    /// Print the JSON Schema of `overview.yaml` to stdout (committed as `schema/overview.schema.json`).
-    Schema,
+    /// Write a passing page folder: `overview.yaml` with the four standard tabs, `OVERVIEW.md` sections 1 to 3, one
+    /// example decision and question; build it, then run `build --check` and `check` on it. Refuses a folder that
+    /// is not empty.
+    Init {
+        /// The new folder (created when missing).
+        dir: PathBuf,
+        /// Content languages (`en`, `uk`, `ru`), comma separated; the first is the page default.
+        #[arg(long, value_delimiter = ',', default_value = "en")]
+        lang: Vec<String>,
+        /// Product name; the folder's name when absent.
+        #[arg(long)]
+        name: Option<String>,
+    },
+    /// Print the JSON Schema of `overview.yaml` to stdout (committed as `schema/overview.schema.json`); with
+    /// `--markdown` the spec reference (committed as `docs/spec.md`).
+    Schema {
+        /// Print the reference page (every key, block kind with an example, icons, theme tokens) instead.
+        #[arg(long)]
+        markdown: bool,
+    },
     /// Translation units of a schema-2 page (English source, `i18n/<lang>/*.yaml`).
     I18n {
         #[command(subcommand)]
@@ -114,8 +132,14 @@ fn run(cli: &Cli) -> Result<ExitCode> {
             site.as_deref(),
         ),
         Command::Check { dir, format, site } => Ok(check(dir, *format, site.as_deref())),
-        Command::Schema => {
-            let _ = write!(std::io::stdout(), "{}", folio_core::json_schema());
+        Command::Init { dir, lang, name } => init(dir, lang, name.as_deref()),
+        Command::Schema { markdown } => {
+            let text = if *markdown {
+                folio_core::reference_markdown(&folio_core::icons::ICON_NAMES)
+            } else {
+                folio_core::json_schema()
+            };
+            let _ = write!(std::io::stdout(), "{text}");
             Ok(ExitCode::SUCCESS)
         }
         Command::I18n { command } => i18n_cmd::run(command),
@@ -124,6 +148,27 @@ fn run(cli: &Cli) -> Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
     }
+}
+
+/// `folio init`: write the scaffold, build it, then print what `build --check` and `check` say.
+fn init(dir: &std::path::Path, langs: &[String], name: Option<&str>) -> Result<ExitCode> {
+    let name = match name {
+        Some(n) => n.to_owned(),
+        None => std::path::absolute(dir)
+            .ok()
+            .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
+            .unwrap_or_else(|| "Overview".to_owned()),
+    };
+    let files = folio_core::scaffold(&name, langs).map_err(|e| anyhow::anyhow!(e))?;
+    let written = folio_load::write_new_folder(dir, &files)?;
+    let mut stdout = std::io::stdout();
+    for path in &written {
+        let _ = writeln!(stdout, "wrote {}", path.display());
+    }
+    if build(dir, false, true, None)? != ExitCode::SUCCESS || build(dir, true, true, None)? != ExitCode::SUCCESS {
+        return Ok(ExitCode::FAILURE);
+    }
+    Ok(check(dir, Format::Text, None))
 }
 
 /// Every finding of `folio check` for `dir`: a load or render failure is one `load` finding, not an error exit, so

@@ -22,8 +22,12 @@ The toolchain is pinned by `rust-toolchain.toml`. In a clone, `cargo run -- <com
 
 ## Start a page
 
-Copy [`fixtures/minimal`](fixtures/minimal) (a short `overview.yaml` and one Markdown file), edit it and run
-`folio build <dir>`. Only `name`, `languages`, `title`, `sources` and `tabs` are required. Everything else has a
+Run `folio init <dir> [--lang en,uk,ru] [--name N]`: it writes a passing folder (`overview.yaml` with the Overview,
+Brand, Decisions and Open questions tabs, `OVERVIEW.md` sections 1 to 3, one example decision and question), builds it
+and runs `build --check` and `check` on it; a folder that is not empty is refused. Every key, every block kind with a
+minimal example, the icon names and the theme tokens are in the [spec reference](docs/spec.md), which
+`folio schema --markdown` prints and a test keeps current. For the bare minimum copy
+[`fixtures/minimal`](fixtures/minimal) (a short `overview.yaml` and one Markdown file) and run `folio build <dir>`. Only `name`, `languages`, `title`, `sources` and `tabs` are required. Everything else has a
 default:
 
 | Key | Default |
@@ -50,6 +54,7 @@ again in `:root[data-theme="dark"]` (the page's theme switch). `folio check` rea
 ## Use
 
 ```bash
+folio init my-overview --lang en,uk            # a passing page folder: four tabs, sections 1 to 3, builds and checks it
 cargo run -- build fixtures/minimal            # writes fixtures/minimal/overview.html
 cargo run -- build --reproducible <page-folder>  # no build time: what to commit (a plain build records it)
 cargo run -- build --check fixtures/minimal    # exit 1 when the committed page is stale
