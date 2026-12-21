@@ -409,6 +409,7 @@ dependencies = [
  "fancy-regex",
  "roxmltree",
  "schemars",
+ "scraper",
  "serde",
  "serde_json",
  "sha2",
