@@ -42,15 +42,15 @@ pub enum SourceError {
 pub fn split_sections(text: &str) -> Result<MdSource, SourceError> {
     let mut parts: Vec<&str> = Vec::new();
     let mut start = 0;
-    let mut fence: Option<&str> = None;
+    let mut fence: Option<(char, usize)> = None;
     for (idx, line) in line_offsets(text) {
-        let marker = ["```", "~~~"].into_iter().find(|m| line.trim_start().starts_with(m));
-        match (fence, marker) {
-            (None, Some(m)) => fence = Some(m),
-            (Some(open), Some(m)) if open == m => fence = None,
+        match (fence, fence_marker(line)) {
+            // a backtick in the info string makes it inline code, not a fence
+            (None, Some((c, n, info))) if !(c == '`' && info.contains('`')) => fence = Some((c, n)),
+            (Some((open, len)), Some((c, n, info))) if c == open && n >= len && info.trim().is_empty() => fence = None,
             _ => {}
         }
-        if fence.is_none() && marker.is_none() && line.starts_with("## ") {
+        if fence.is_none() && line.starts_with("## ") {
             parts.push(text.get(start..idx).unwrap_or_default());
             start = idx + 3;
         }
@@ -81,6 +81,15 @@ pub fn split_sections(text: &str) -> Result<MdSource, SourceError> {
         }
     }
     Ok(MdSource { intro, sections })
+}
+
+/// The fence a line is (CommonMark): three or more backticks or tildes, with the text after them.
+fn fence_marker(line: &str) -> Option<(char, usize, &str)> {
+    let line = line.trim_start();
+    let c = line.chars().next().filter(|c| matches!(c, '`' | '~'))?;
+    let rest = line.trim_start_matches(c);
+    let n = line.len() - rest.len();
+    (n >= 3).then_some((c, n, rest))
 }
 
 /// Byte offset and text of every line (without the newline).
@@ -129,6 +138,15 @@ mod tests {
         assert_eq!(s.sections[&1].heading, "Install");
         assert!(s.sections[&1].body.contains("## not a heading"));
         assert_eq!(s.sections[&2].heading, "Use");
+    }
+
+    #[test]
+    fn a_fence_closes_only_on_its_own_length_and_inline_backticks_open_none() {
+        let md = "# T\n\n## A\n````md\n```bash\n## inside\n```\n````\n```x``` is inline\n\n## B\nb\n";
+        let s = split_sections(md).unwrap();
+        assert_eq!(s.sections.len(), 2);
+        assert!(s.sections[&1].body.contains("## inside"));
+        assert_eq!(s.sections[&2].heading, "B");
     }
 
     #[test]

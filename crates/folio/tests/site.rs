@@ -201,9 +201,10 @@ fn the_beacon_adds_exactly_two_hosts_when_on() {
         ),
     )
     .unwrap();
+    let found = site_codes(&on);
     assert!(
-        matches!(site_codes(&on).as_slice(), [_, ..]),
-        "an outside host must be refused"
+        found.iter().any(|c| c == "site-external"),
+        "an outside host must be refused: {found:?}"
     );
 
     // off: no beacon, no host, and the beacon snippet is refused
@@ -216,9 +217,10 @@ fn the_beacon_adds_exactly_two_hosts_when_on() {
         "<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{{\"token\": \"{token}\"}}'></script></body>"
     );
     fs::write(off.join("out/index.html"), plain.replacen("</body>", &snippet, 1)).unwrap();
+    let found = site_codes(&off);
     assert!(
-        matches!(site_codes(&off).as_slice(), [_, ..]),
-        "the beacon must be refused when off"
+        found.iter().any(|c| c == "site-external"),
+        "the beacon must be refused when off: {found:?}"
     );
 }
 

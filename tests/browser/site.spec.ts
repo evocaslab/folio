@@ -22,14 +22,16 @@ let base = '';
 
 test.beforeAll(async () => {
   server = createServer((req, res) => {
-    const path = resolve(join(ROOT, req.url === '/' ? 'index.html' : decodeURIComponent((req.url ?? '').split(/[?#]/)[0])));
+    // the 404 page links under the site's base path, so that prefix is served from the root too
+    const url = decodeURIComponent((req.url ?? '').split(/[?#]/)[0]).replace(/^\/folio-site\//, '/');
+    const path = resolve(join(ROOT, url === '/' ? 'index.html' : url));
     if (!path.startsWith(ROOT + sep)) {
       res.writeHead(403).end();
       return;
     }
     readFile(path).then(
       (body) => res.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream' }).end(body),
-      () => res.writeHead(404).end('not found'),
+      async () => res.writeHead(404, { 'content-type': TYPES['.html'] }).end(await readFile(join(ROOT, '404.html'))),
     );
   });
   await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
@@ -60,9 +62,16 @@ test('no console error and no CSP violation over HTTP', async ({ page }) => {
   await expect(page.locator('html')).not.toHaveClass(/no-js/);
   expect(problems).toEqual([]);
   expect(bad).toEqual([]);
-  // the 404 page is served as a page of the site too
+  // the 404 page loads its own files under the base path, with no CSP violation
+  problems.length = 0;
+  bad.length = 0;
   const missing = await page.goto(base + 'no-such-page.html');
   expect(missing?.status()).toBe(404);
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator('h1')).toContainText('Page not found');
+  expect(bad).toEqual([`404 ${base}no-such-page.html`]);
+  // the browser logs the page's own 404 status as an error
+  expect(problems.filter((p) => !p.includes('status of 404'))).toEqual([]);
 });
 
 test('every command block has a copy button that copies its text', async ({ page, context }) => {

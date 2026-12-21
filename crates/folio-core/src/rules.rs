@@ -174,6 +174,54 @@ pub fn site_findings(spec: &Spec, files: &[(String, String)]) -> Vec<Finding> {
             ));
         }
     }
+    for (file, text) in files {
+        asset_refs(file, text, &mut out);
+    }
+    out
+}
+
+/// Addresses of another origin in the stylesheet (`url()` and `@import`, comments apart) and in the script (quoted
+/// `http(s)://` strings; the SVG namespace is a name, not an address). The policy would block both in the browser.
+fn asset_refs(file: &str, text: &str, out: &mut Vec<Finding>) {
+    let extension = file.rsplit('.').next();
+    let (text, openers): (String, &[&str]) = match extension {
+        Some("css") => (without_css_comments(text), &["url(", "@import"]),
+        Some("js") => (text.to_owned(), &["\"", "'", "`"]),
+        _ => return,
+    };
+    let lower = text.to_ascii_lowercase();
+    for opener in openers {
+        for (at_opener, _) in lower.match_indices(opener) {
+            let mut rest = lower.get(at_opener + opener.len()..).unwrap_or_default();
+            if extension == Some("css") {
+                rest = rest.trim_start().trim_start_matches(['"', '\'']);
+            }
+            let p = lower.len() - rest.len();
+            let remote = rest.starts_with("http://")
+                || rest.starts_with("https://")
+                || (extension == Some("css") && rest.starts_with("//"));
+            if remote && !is_svg_namespace(&text, p) {
+                out.push(Finding::new(
+                    SITE_EXTERNAL,
+                    at(file, &text, p),
+                    "another origin: the page may load only its own files",
+                ));
+            }
+        }
+    }
+}
+
+/// `css` with every comment blanked, line breaks kept, so that offsets and line numbers stay.
+fn without_css_comments(css: &str) -> String {
+    let mut out = String::with_capacity(css.len());
+    let mut rest = css;
+    while let Some((before, after)) = rest.split_once("/*") {
+        out.push_str(before);
+        let (comment, tail) = after.split_once("*/").unwrap_or((after, ""));
+        out.extend(comment.chars().filter(|c| *c == '\n'));
+        rest = tail;
+    }
+    out.push_str(rest);
     out
 }
 
@@ -453,6 +501,31 @@ mod tests {
     const GOOD: &str = "<!doctype html>\n<main id=\"main\"><a href=\"#main\">top</a>\n\
         <a href=\"https://example.org/x\">site</a><svg xmlns=\"http://www.w3.org/2000/svg\"></svg>\n\
         <script>if (a<b) { x.id = 'main'; }</script></main>";
+
+    #[test]
+    fn a_remote_address_in_the_stylesheet_or_script_is_found() {
+        for (file, text, found) in [
+            ("site.css", "a{}\n@import url(https://fonts.example/x.css);", true),
+            ("site.css", "a{background:url( '//cdn.example/x.png')}", true),
+            ("site.css", "@import \"http://cdn.example/x.css\";", true),
+            (
+                "site.css",
+                "/* https://example.org url(https://x) */\na{b:url(data:x)}",
+                false,
+            ),
+            ("site.js", "fetch('https://example.org/x')", true),
+            (
+                "site.js",
+                "// see https://example.org\ne.createElementNS(\"http://www.w3.org/2000/svg\")",
+                false,
+            ),
+        ] {
+            let mut out = Vec::new();
+            asset_refs(file, text, &mut out);
+            assert_eq!(!out.is_empty(), found, "{file}: {text}");
+            assert!(out.iter().all(|f| f.code == SITE_EXTERNAL));
+        }
+    }
 
     #[test]
     fn a_clean_page_has_no_findings() {
