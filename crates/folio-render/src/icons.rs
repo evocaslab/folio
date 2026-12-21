@@ -1,5 +1,8 @@
 //! The built-in stroke icons of the page chrome and tabs.
 
+/// Every built-in icon name: the four a tab can use, then the ones of the page chrome.
+pub const NAMES: [&str; 8] = ["info", "palette", "list", "help", "print", "sun", "moon", "auto"];
+
 /// Inner SVG markup of a named icon.
 fn paths(name: &str) -> Option<&'static str> {
     Some(match name {
@@ -37,4 +40,17 @@ pub fn svg(name: &str) -> String {
             r#"<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{inner}</svg>"#
         )
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_listed_name_draws_an_icon() {
+        for name in NAMES {
+            assert!(!svg(name).is_empty(), "{name} has no paths");
+        }
+        assert_eq!(svg("nope"), "");
+    }
 }

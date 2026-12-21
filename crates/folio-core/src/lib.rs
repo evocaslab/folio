@@ -13,7 +13,9 @@ pub mod i18n;
 pub mod items;
 pub mod mark;
 pub mod model;
+pub mod reference;
 pub mod rules;
+pub mod scaffold;
 pub mod schema;
 pub mod source;
 pub mod theme;
@@ -34,7 +36,9 @@ pub use model::{
     Feature, FeatureStatus, Features, Glossary, Include, Input, LangStatus, Language, Matches, Question,
     QuestionStatus, SCHEMA, SCHEMA_I18N, SOURCE_LANG, Spec, Tab, Term, Text, Ui, Wordmark,
 };
+pub use reference::{EXAMPLE_MARKDOWN, EXAMPLES, Example, Place, block_kinds, example_page, reference_markdown};
 pub use rules::{deny_findings, page_findings};
+pub use scaffold::{INIT_LANGUAGES, scaffold};
 pub use schema::json_schema;
 pub use source::{MdSource, Section, SourceError, split_sections};
 pub use theme::DEFAULT_THEME;

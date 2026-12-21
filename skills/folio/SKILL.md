@@ -24,8 +24,14 @@ page. `folio schema` prints the JSON Schema of `overview.yaml`; read it before a
 
 ## A new page
 
-The smallest `overview.yaml` needs `name`, `languages`, `title`, `sources` and `tabs` (copy `fixtures/minimal` of the
-folio repo). `theme`, `ui`, `wordmark`, `tagline` and `schema` are optional: add them only when the project needs its
+Run `folio init <dir> [--lang en,uk] [--name N]`: it writes a passing folder (the four standard tabs, `OVERVIEW.md`
+sections 1 to 3, one example decision and question), builds it and prints the `build --check` and `check` lines; it
+refuses a folder that is not empty. Then edit the texts. Every key, every block kind with a minimal example, the icon
+names and the theme tokens are in the spec reference: `folio schema --markdown` (committed as `docs/spec.md` in the
+folio repo). Read it before you write a block.
+
+The smallest `overview.yaml` needs `name`, `languages`, `title`, `sources` and `tabs` (`fixtures/minimal` of the folio
+repo is the bare minimum). `theme`, `ui`, `wordmark`, `tagline` and `schema` are optional: add them only when the project needs its
 own. A `theme` file replaces folio's built-in colour tokens as a whole.
 
 ```yaml
