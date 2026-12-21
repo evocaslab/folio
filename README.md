@@ -90,6 +90,14 @@ scripts/ui-vendor.sh v0.68.0
 The content security policy lists one `sha256-…` per inline script (`script-src` has no `'unsafe-inline'`), so a
 script added by hand, or an `onclick` attribute, does not run.
 
+## Reader view
+
+Before a refactor of markup or style, freeze what a reader reads: `folio reader --write reader.json overview.html`
+prints the headings, text and links in reading order per language (`[en]`, `[uk]`; `[-]` is text outside a language
+section) and saves a baseline (a SHA-256 and a length per language) with the lines next to it as `reader.json.txt`.
+After the change, `folio check --reader reader.json overview.html` exits 0 when only markup or style changed, and
+exits 1 with a `-`/`+` line diff when the text changed.
+
 ## Check
 
 `folio check <dir>` runs the spec contract and the page rules and exits 1 when anything is found. Text output is one

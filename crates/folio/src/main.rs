@@ -39,6 +39,20 @@ enum Command {
         /// `text`: one `code path: message` line per finding; `json`: one `{code, path, message}` object per line.
         #[arg(long, value_enum, default_value_t = Format::Text)]
         format: Format,
+        /// Compare the page's reader view with this baseline (written by `folio reader --write`) and run nothing
+        /// else; `dir` may then also be a page file. Exit 1 with a line diff when the reading text changed.
+        #[arg(long, value_name = "BASELINE")]
+        reader: Option<PathBuf>,
+    },
+    /// Print the reader view of a page: headings, text and links in reading order, per language (`[en]`, `[uk]`;
+    /// `[-]` is text outside a language section). `--write` saves a baseline for `check --reader`.
+    Reader {
+        /// The page file, or a folder with `overview.html`.
+        page: PathBuf,
+        /// Write the baseline (a SHA-256 and a length per language) here, and the lines next to it as
+        /// `<baseline>.txt`, used to show a diff.
+        #[arg(long, value_name = "BASELINE")]
+        write: Option<PathBuf>,
     },
     /// Write a passing page folder: `overview.yaml` with the four standard tabs, `OVERVIEW.md` sections 1 to 3, one
     /// example decision and question; build it, then run `build --check` and `check` on it. Refuses a folder that
@@ -120,7 +134,13 @@ fn run(cli: &Cli) -> Result<ExitCode> {
             *check,
             *reproducible || std::env::var_os("SOURCE_DATE_EPOCH").is_some(),
         ),
-        Command::Check { dir, format } => Ok(check(dir, *format)),
+        Command::Check {
+            dir,
+            reader: Some(baseline),
+            ..
+        } => reader_check(dir, baseline),
+        Command::Check { dir, format, .. } => Ok(check(dir, *format)),
+        Command::Reader { page, write } => reader(page, write.as_deref()),
         Command::Init { dir, lang, name } => init(dir, lang, name.as_deref()),
         Command::Schema { markdown } => {
             let text = if *markdown {
@@ -137,6 +157,70 @@ fn run(cli: &Cli) -> Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
     }
+}
+
+/// The reader view of the page at `path` (a page file, or a folder with the built page).
+fn page_view(path: &std::path::Path) -> Result<folio_core::reader::ReaderView> {
+    let file = if path.is_dir() {
+        path.join(OUTPUT)
+    } else {
+        path.to_path_buf()
+    };
+    let html = folio_load::read_page(&file)?.with_context(|| format!("{} does not exist", file.display()))?;
+    Ok(folio_core::reader::reader_view(&html))
+}
+
+/// The file with the saved lines next to a baseline: `<baseline>.txt`.
+fn lines_file(baseline: &std::path::Path) -> PathBuf {
+    let mut name = baseline.as_os_str().to_owned();
+    name.push(".txt");
+    PathBuf::from(name)
+}
+
+/// `folio reader`: print the view; with `--write` also save the baseline and its lines.
+fn reader(page: &std::path::Path, write: Option<&std::path::Path>) -> Result<ExitCode> {
+    let view = page_view(page)?;
+    let text = folio_core::reader::render_view(&view);
+    if let Some(baseline) = write {
+        let json = serde_json::to_string_pretty(&folio_core::reader::Baseline::of(&view))?;
+        std::fs::write(baseline, format!("{json}\n")).with_context(|| format!("writing {}", baseline.display()))?;
+        let lines = lines_file(baseline);
+        std::fs::write(&lines, &text).with_context(|| format!("writing {}", lines.display()))?;
+        let _ = writeln!(
+            std::io::stderr(),
+            "wrote {} and {}",
+            baseline.display(),
+            lines.display()
+        );
+    }
+    let _ = write!(std::io::stdout(), "{text}");
+    Ok(ExitCode::SUCCESS)
+}
+
+/// `folio check --reader`: exit 1 with a diff when the reading text differs from the baseline.
+fn reader_check(page: &std::path::Path, baseline: &std::path::Path) -> Result<ExitCode> {
+    let view = page_view(page)?;
+    let text = std::fs::read_to_string(baseline).with_context(|| format!("reading {}", baseline.display()))?;
+    let saved: folio_core::reader::Baseline =
+        serde_json::from_str(&text).with_context(|| format!("parsing {}", baseline.display()))?;
+    let old = std::fs::read_to_string(lines_file(baseline))
+        .ok()
+        .map(|t| folio_core::reader::parse_view(&t));
+    let diff = folio_core::reader::compare(&saved, &view, old.as_ref());
+    let mut stdout = std::io::stdout();
+    if diff.is_empty() {
+        let _ = writeln!(stdout, "ok: the reader view matches {}", baseline.display());
+        return Ok(ExitCode::SUCCESS);
+    }
+    for line in &diff {
+        let _ = writeln!(stdout, "{line}");
+    }
+    let _ = writeln!(
+        std::io::stderr(),
+        "the reading text differs from {}",
+        baseline.display()
+    );
+    Ok(ExitCode::FAILURE)
 }
 
 /// `folio init`: write the scaffold, build it, then print what `build --check` and `check` say.

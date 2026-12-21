@@ -2,6 +2,11 @@
 
 ## 0.1.0 (unreleased)
 
+- Reader view: `folio reader <page.html>` prints a page's headings, text and links in reading order per language;
+  `folio reader --write <baseline>` saves a small baseline (a SHA-256 and a length per language), and
+  `folio check --reader <baseline> <page>` exits 1 with a line diff when the reading text changed and 0 when only
+  markup or style did, so a refactor can prove "no reader change" (B-261127-folio-reader-view-baseline).
+
 - `folio init <dir> [--lang en,uk,ru] [--name N]` writes a passing page folder (the four standard tabs, `OVERVIEW.md`
   sections 1 to 3, one example decision and question), builds it and prints the `build --check` and `check` lines;
   it refuses a folder that is not empty. `folio schema --markdown` prints the spec reference, committed as
