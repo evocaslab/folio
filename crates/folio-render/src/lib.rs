@@ -102,6 +102,7 @@ struct Page {
     print_icon: String,
     tabs_label: String,
     tablist: String,
+    tabtools: String,
     panes: String,
     footer: String,
     version: String,
@@ -164,9 +165,15 @@ fn tabs(input: &Input, report: &mut glossary::Report) -> Result<(String, String)
         if linker.applies(&body) {
             body = linker.link(&body, report);
         }
+        let folds = parts::fold_bar(input, &body)?;
+        let contents = if tab.contents {
+            parts::contents(input, &tab.blocks)?
+        } else {
+            String::new()
+        };
         let _ = write!(
             panes,
-            r#"<section role="tabpanel" id="pan-{id}" aria-labelledby="tab-{id}" data-title="{en}" tabindex="0"><h2>{label}</h2>{body}</section>"#,
+            r#"<section role="tabpanel" id="pan-{id}" aria-labelledby="tab-{id}" data-title="{en}" tabindex="0"><h2>{label}</h2>{folds}{contents}{body}</section>"#,
             en = esc(tab
                 .label
                 .get("en")
@@ -206,16 +213,7 @@ pub fn render_report(input: &Input) -> Result<(String, Vec<folio_core::Finding>)
     let codes: Vec<&str> = langs.iter().map(|l| l.code.as_str()).collect();
     let findings = folio_core::glossary::usage_findings(spec.glossary_terms(), &codes, &linked.used, &linked.unknown);
 
-    let mut lang_buttons = String::new();
-    for l in langs {
-        let _ = write!(
-            lang_buttons,
-            r#"<button type="button" class="tb" data-setlang="{c}" aria-pressed="false" lang="{c}" title="{n}">{lb}</button>"#,
-            c = esc(&l.code),
-            n = esc(&l.name),
-            lb = esc(&l.label),
-        );
-    }
+    let lang_buttons = lang_buttons(langs);
     let choices = ["light", "dark", "system"].map(|v| (v, chrome(&format!("theme-{v}"), None)));
     let theme_switch = kit::theme_switch(&chrome("theme", spec.ui.theme.as_ref()), &choices, langs);
     let mark = Mark {
@@ -289,6 +287,7 @@ pub fn render_report(input: &Input) -> Result<(String, Vec<folio_core::Finding>)
         print_icon: icons::svg("print"),
         tabs_label: slash(&chrome("tabs", spec.ui.tabs.as_ref()), langs),
         tablist,
+        tabtools: tab_tools(spec.tabs.len() > 1, &ui, langs),
         panes,
         footer: spans(&footer, langs),
         version: spec.ui.version.as_ref().map_or_else(String::new, |t| spans(t, langs)),
@@ -302,6 +301,40 @@ pub fn render_report(input: &Input) -> Result<(String, Vec<folio_core::Finding>)
     };
     let html = page.render().map_err(|e| RenderError::Template(e.to_string()))?;
     Ok((html, findings))
+}
+
+/// One button per language, in the header's language switch.
+fn lang_buttons(langs: &[Language]) -> String {
+    let mut out = String::new();
+    for l in langs {
+        let _ = write!(
+            out,
+            r#"<button type="button" class="tb" data-setlang="{c}" aria-pressed="false" lang="{c}" title="{n}">{lb}</button>"#,
+            c = esc(&l.code),
+            n = esc(&l.name),
+            lb = esc(&l.label),
+        );
+    }
+    out
+}
+
+/// The buttons under the tab bar ("show all tabs" for a page with several tabs, "print this tab"), hidden until the
+/// script shows them: without script they would do nothing.
+fn tab_tools(several: bool, ui: &ui::Interface, langs: &[Language]) -> String {
+    let mut out = String::from("<div class=\"tabtools\" hidden>");
+    if several {
+        let _ = write!(
+            out,
+            r#"<button type="button" class="tb" data-alltabs aria-pressed="false">{}</button>"#,
+            spans(&ui.text("show-all-tabs", None, langs), langs)
+        );
+    }
+    let _ = write!(
+        out,
+        r#"<button type="button" class="tb" data-printtab>{}</button></div>"#,
+        spans(&ui.text("print-tab", None, langs), langs)
+    );
+    out
 }
 
 /// The header's level switch, only for a page with level blocks (no dead control); hidden without script.

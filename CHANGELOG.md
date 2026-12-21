@@ -2,6 +2,12 @@
 
 ## 0.1.0 (unreleased)
 
+- Section folds and contents: `section` and `sections` blocks render as `<details>` with the heading in the
+  `<summary>`, open in the markup; `start: closed` makes the script close one. A link or search hit opens a fold and
+  its parents, toggling keeps its id in the address, print opens every fold and restores them. Each tab gets collapse
+  all / expand all, the tab bar gets "show all tabs" and "print this tab" (all hidden without script), and
+  `contents: true` on a tab lists its section headings (B-261127-folio-folds-and-contents).
+
 - `folio init <dir> [--lang en,uk,ru] [--name N]` writes a passing page folder (the four standard tabs, `OVERVIEW.md`
   sections 1 to 3, one example decision and question), builds it and prints the `build --check` and `check` lines;
   it refuses a folder that is not empty. `folio schema --markdown` prints the spec reference, committed as
