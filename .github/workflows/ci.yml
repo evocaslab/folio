@@ -17,7 +17,22 @@ env:
 # Runner: GitHub-hosted. The repo is public, and a public repo never runs a pull request on a self-hosted runner
 # (HQ practices/github-actions-runners.md, rule 1).
 jobs:
+  # The required check is named `gate`: it passes only when both parts below pass. They run side by side, because
+  # the budgets step builds a clean release binary and was about a third of one long job.
   gate:
+    runs-on: ubuntu-24.04
+    needs: [checks, budgets]
+    if: always()
+    steps:
+      - name: every part passed
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          BUDGETS: ${{ needs.budgets.result }}
+        run: |
+          echo "checks=$CHECKS budgets=$BUDGETS"
+          [ "$CHECKS" = success ] && [ "$BUDGETS" = success ]
+
+  checks:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,6 +77,16 @@ jobs:
           cargo run -q -- check fixtures/minimal
           cargo run -q -- check fixtures/charts
           cargo run -q -- check fixtures/diagrams
+
+  # scripts/budgets.sh wipes its own target folder and times a clean build, so it takes no build cache.
+  budgets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain (pinned by rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
       - name: budgets
         run: |
           chmod +x scripts/budgets.sh
