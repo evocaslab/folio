@@ -1,0 +1,6 @@
+/* The docs site's colour tokens: the roles of brand/brand.yaml (EvoCASLab umbrella colours), light and dark.
+   `accent` is the brand's `glass`; `error` and `line` keep folio's neutral values. */
+:root{color-scheme:light;--paper:#F5F8F6;--surface:#FFFFFF;--ink:#13201B;--muted:#4A5A53;--primary:#0A6B4A;--on-primary:#FFFFFF;--accent:#0E7490;--error:#A4262C;--focus:#13201B;--line:#6B6F78}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#0F1714;--surface:#16211D;--ink:#E6EFEB;--muted:#A8B8B1;--primary:#4FD1A5;--on-primary:#08201A;--accent:#67D4EE;--error:#F09A96;--focus:#E6EFEB;--line:#868A94}}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#0F1714;--surface:#16211D;--ink:#E6EFEB;--muted:#A8B8B1;--primary:#4FD1A5;--on-primary:#08201A;--accent:#67D4EE;--error:#F09A96;--focus:#E6EFEB;--line:#868A94}
+:root[data-theme="light"]{color-scheme:light;--paper:#F5F8F6;--surface:#FFFFFF;--ink:#13201B;--muted:#4A5A53;--primary:#0A6B4A;--on-primary:#FFFFFF;--accent:#0E7490;--error:#A4262C;--focus:#13201B;--line:#6B6F78}

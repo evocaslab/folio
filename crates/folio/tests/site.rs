@@ -141,6 +141,16 @@ fn menu_headings_and_tabs_carry_named_icons() {
 }
 
 #[test]
+fn an_example_item_id_in_a_site_readme_without_items_is_not_a_reference() {
+    let dir = scratch("example-ids", None);
+    let readme = dir.join("README.md");
+    let text = fs::read_to_string(&readme).unwrap();
+    fs::write(&readme, format!("{text}\nAn id looks like D-1 or Q-2.\n")).unwrap();
+    build(&dir);
+    assert_eq!(site_codes(&dir), Vec::<String>::new());
+}
+
+#[test]
 fn check_passes_on_the_output_and_fails_on_inline_style_or_script() {
     let dir = scratch("check", None);
     build(&dir);

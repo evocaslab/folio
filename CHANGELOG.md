@@ -9,6 +9,8 @@
   and an optional Cloudflare Web Analytics token; menu entries, headings and tabs take a named `icon`; a README with
   unnumbered `##` headings is a valid source. The default `overview.html` is unchanged
   (B-261210-folio-site-mode).
+- A docs site with no decision or question no longer reports a `D-1` or `Q-1` in its README as
+  `text-ref-unresolved`. folio's own docs page is now built by site mode (B-261210-docs-page-folio).
 - `folio init <dir> [--lang en,uk,ru] [--name N]` writes a passing page folder (the four standard tabs, `OVERVIEW.md`
   sections 1 to 3, one example decision and question), builds it and prints the `build --check` and `check` lines;
   it refuses a folder that is not empty. `folio schema --markdown` prints the spec reference, committed as

@@ -1,0 +1,5 @@
+# False positives by fingerprint, one finding per line (HQ practices/supply-chain-security.md).
+# The Cloudflare Web Analytics site token of docs.evocaslab.com: public by design, every page sends it
+# (R-2612142101-85dd).
+overview.yaml:generic-api-key:17
+docs/site/index.html:generic-api-key:150

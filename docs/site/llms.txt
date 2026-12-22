@@ -1,0 +1,21 @@
+# folio
+
+> A Rust tool that builds one self-contained overview page from YAML and Markdown, and checks it.
+
+One overview page from YAML and Markdown, offline, same bytes every run.
+
+## Pages
+
+- [Start](https://docs.evocaslab.com/folio/#pan-start)
+- [Reference](https://docs.evocaslab.com/folio/#pan-use)
+- [AI agents](https://docs.evocaslab.com/folio/#pan-agents)
+
+## Links
+
+- [EvoCASLab docs](https://docs.evocaslab.com/)
+- [Source](https://github.com/evocaslab/folio)
+- [Licence](https://github.com/evocaslab/folio/blob/main/LICENSE)
+- [Security policy](https://github.com/evocaslab/folio/blob/main/SECURITY.md)
+- [Changelog](https://github.com/evocaslab/folio/blob/main/CHANGELOG.md)
+- [Spec JSON Schema](https://docs.evocaslab.com/folio/schemas/overview.schema.json)
+- [Back to all projects](https://docs.evocaslab.com/)
