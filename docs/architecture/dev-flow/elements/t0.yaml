@@ -5,3 +5,4 @@ parent: folio
 tech: "prek"
 sources:
   - {kind: file, ref: .pre-commit-config.yaml}
+description: "The fixers skip the files compared byte for byte: fixtures, brand, the vendored UI kit and the generated docs/site/."
