@@ -88,6 +88,10 @@ jobs:
           cargo run -q -- check fixtures/minimal
           cargo run -q -- check fixtures/charts
           cargo run -q -- check fixtures/diagrams
+      - name: the docs site is current and passes folio check
+        run: |
+          cargo run -q -- build --check . --site docs/site
+          cargo run -q -- check . --site docs/site
 
   # scripts/budgets.sh wipes its own target folder and times a clean build, so it takes no build cache.
   budgets:
