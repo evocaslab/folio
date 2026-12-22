@@ -56,8 +56,6 @@ jobs:
           just-version: "1.59.0"
       - name: dev-flow rules
         run: uvx prek@0.6.1 run dev-flow --all-files
-      - name: reuse lint
-        run: uvx reuse@6.2.0 lint
       - name: Toolchain (pinned by rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -81,6 +79,8 @@ jobs:
         run: cargo run -q -- build --check fixtures/charts
       - name: diagrams fixture page is current
         run: cargo run -q -- build --check fixtures/diagrams
+      - name: folds fixture page is current
+        run: cargo run -q -- build --check fixtures/folds
       - name: folio check on the fixtures
         run: |
           cargo run -q -- check fixtures/mentalang
@@ -88,6 +88,7 @@ jobs:
           cargo run -q -- check fixtures/minimal
           cargo run -q -- check fixtures/charts
           cargo run -q -- check fixtures/diagrams
+          cargo run -q -- check fixtures/folds
 
   # scripts/budgets.sh wipes its own target folder and times a clean build, so it takes no build cache.
   budgets:

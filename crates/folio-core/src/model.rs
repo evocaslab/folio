@@ -239,6 +239,29 @@ pub struct CardPart {
 /// A card is a list of parts.
 pub type Card = Vec<CardPart>;
 
+/// How a section fold starts.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Start {
+    /// Open (the default, and always the markup).
+    #[default]
+    Open,
+    /// Closed by the script; a link to it, a search hit and print open it.
+    Closed,
+}
+
+impl Start {
+    /// True for the default, so a serialised block leaves it out.
+    #[must_use]
+    #[expect(
+        clippy::trivially_copy_pass_by_ref,
+        reason = "serde's skip_serializing_if passes a reference"
+    )]
+    pub const fn is_open(&self) -> bool {
+        matches!(self, Self::Open)
+    }
+}
+
 /// A block of a tab panel.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "snake_case")]
@@ -268,6 +291,9 @@ pub enum Block {
         n: u32,
         /// Heading level.
         level: u8,
+        /// `closed`: the fold starts closed once the script runs. The markup is always open.
+        #[serde(default, skip_serializing_if = "Start::is_open")]
+        start: Start,
         /// Optional name of a built-in icon drawn before the heading (see [`crate::icons::ICON_NAMES`]).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         icon: Option<String>,
@@ -278,6 +304,9 @@ pub enum Block {
         numbers: Vec<u32>,
         /// Heading level.
         level: u8,
+        /// `closed`: every fold of the list starts closed once the script runs.
+        #[serde(default, skip_serializing_if = "Start::is_open")]
+        start: Start,
     },
     /// A grid of cards. Only inside a split.
     Cards(Vec<Card>),
@@ -310,6 +339,15 @@ impl Block {
         match self {
             Self::LangSplit(inner) | Self::Plain(inner) | Self::Scientific(inner) => Some(inner),
             _ => None,
+        }
+    }
+
+    /// Whether this block, or a block inside a wrapper, is a `section` or `sections` block.
+    #[must_use]
+    pub fn has_section(&self) -> bool {
+        match self {
+            Self::Section { .. } | Self::Sections { .. } => true,
+            other => other.children().is_some_and(|c| c.iter().any(Self::has_section)),
         }
     }
 
@@ -572,6 +610,9 @@ pub struct Tab {
     pub label: Text,
     /// Panel content.
     pub blocks: Vec<Block>,
+    /// List the headings of the tab's `section` blocks under its title, as links (default off).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub contents: bool,
 }
 
 /// A link of the site menu or footer: a label, an address and an optional icon.

@@ -36,7 +36,7 @@ pub use model::Analytics;
 pub use model::{
     Block, Card, CardPart, CheckConfig, DEFAULT_MAX_BYTES, Decision, DecisionStatus, DenyPattern, FEATURES_SCHEMA,
     Feature, FeatureStatus, Features, Glossary, Include, Input, LangStatus, Language, Matches, Question,
-    QuestionStatus, SCHEMA, SCHEMA_I18N, SOURCE_LANG, Site, SiteLink, Spec, Tab, Term, Text, Ui, Wordmark,
+    QuestionStatus, SCHEMA, SCHEMA_I18N, SOURCE_LANG, Site, SiteLink, Spec, Start, Tab, Term, Text, Ui, Wordmark,
 };
 pub use reference::{EXAMPLE_MARKDOWN, EXAMPLES, Example, Place, block_kinds, example_page, reference_markdown};
 pub use rules::{deny_findings, page_findings, site_findings};

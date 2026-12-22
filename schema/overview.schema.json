@@ -261,6 +261,10 @@
                   "type": "integer",
                   "format": "uint32",
                   "minimum": 0
+                },
+                "start": {
+                  "description": "`closed`: the fold starts closed once the script runs. The markup is always open.",
+                  "$ref": "#/$defs/Start"
                 }
               },
               "additionalProperties": false,
@@ -297,6 +301,10 @@
                     "format": "uint32",
                     "minimum": 0
                   }
+                },
+                "start": {
+                  "description": "`closed`: every fold of the list starts closed once the script runs.",
+                  "$ref": "#/$defs/Start"
                 }
               },
               "additionalProperties": false,
@@ -1043,6 +1051,21 @@
         "href"
       ]
     },
+    "Start": {
+      "description": "How a section fold starts.",
+      "oneOf": [
+        {
+          "description": "Open (the default, and always the markup).",
+          "type": "string",
+          "const": "open"
+        },
+        {
+          "description": "Closed by the script; a link to it, a search hit and print open it.",
+          "type": "string",
+          "const": "closed"
+        }
+      ]
+    },
     "Tab": {
       "description": "One tab and its panel.",
       "type": "object",
@@ -1053,6 +1076,10 @@
           "items": {
             "$ref": "#/$defs/Block"
           }
+        },
+        "contents": {
+          "description": "List the headings of the tab's `section` blocks under its title, as links (default off).",
+          "type": "boolean"
         },
         "icon": {
           "description": "Icon name from the built-in sprite.",

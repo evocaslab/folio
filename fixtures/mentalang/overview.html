@@ -3,7 +3,7 @@
 <html lang="uk" class="no-js">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-joJXf19vmH6ZF8vW0F6KDt47n448ltzHKK+W4QQnMY4=' 'sha256-B1+Zv89qu4CDTAHWN41ov2lSrkSdR1tAJHRIURc9uf0='; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-joJXf19vmH6ZF8vW0F6KDt47n448ltzHKK+W4QQnMY4=' 'sha256-zW49k+utP6ju/WHfTC2nECA+RF3A0wFy16npDchq7BY='; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="generator" content="folio 0.1.0">
@@ -310,6 +310,18 @@ a.gl{text-decoration:underline dotted;text-underline-offset:.2em}
 .fallback{border-left:3px dashed var(--line);padding-left:12px;margin:8px 0}
 .fallback-note{margin:.2em 0;color:var(--muted);font-size:.85rem;font-style:italic}
 .small{font-size:.85rem}
+.fold{margin:12px 0;scroll-margin-top:1rem}
+.fold>summary{display:flex;align-items:center;gap:.5em;min-height:44px;cursor:pointer;list-style:none}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::before{content:"\25B8";content:"\25B8" / "";flex:none;color:var(--primary)}
+.fold[open]>summary::before{content:"\25BE";content:"\25BE" / ""}
+.fold>summary>:is(h2,h3,h4,h5,h6){margin:.3em 0}
+.foldbar,.tabtools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.foldbar[hidden],.tabtools[hidden]{display:none}
+.foldbar .tb,.tabtools .tb{border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.tabtools .tb[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:700}
+.contents ol{margin:.4em 0 1em;padding-left:1.4em}
+.contents li{margin:.2em 0}
 .cands{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:10px;list-style:none;margin:12px 0;padding:0}
 .cand{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}
 .cand.pick{border:3px solid var(--primary)}
@@ -380,16 +392,18 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 @media (prefers-reduced-motion:no-preference){.tb,.tablist [role="tab"]{transition:background-color .12s}}
 @media print{
  :root{color-scheme:light}
- .tools,.tablist,.skip,.search,.fbar,.cbar{display:none}
+ .tools,.tablist,.tabtools,.foldbar,.skip,.search,.fbar,.cbar{display:none}
  .sortb::after{display:none}
  [role="tabpanel"]{display:block!important}
+ .print-one [role="tabpanel"][hidden]{display:none!important}
+ .fold>summary::before{display:none}
  [role="tabpanel"]::before{content:attr(data-title);display:block;font-size:1.4rem;font-weight:700;margin-top:1.2em}
  .book{height:auto;min-height:60rem}
  .scroll{overflow:visible}
 }
 
 </style>
-<script type="application/json" id="folio-page">{"schema":"folio.page/1","folio":"0.1.0","ui":"v0.68.0","spec":"overview.yaml","spec_sha256":"2e1c1c6ae7adc4ed5706a7863adcd06caad7d690a6d57fc3f4e752e70f217eb3","repo":"github.com/evocaslab/folio","commit":"de1dddeab2b3fa90809410692aaf67a3a6275d9d","dirty":false,"built":null}</script>
+<script type="application/json" id="folio-page">{"schema":"folio.page/1","folio":"0.1.0","ui":"v0.68.0","spec":"overview.yaml","spec_sha256":"2e1c1c6ae7adc4ed5706a7863adcd06caad7d690a6d57fc3f4e752e70f217eb3","repo":"github.com/evocaslab/folio","commit":"64e775481334f692df4894e9cdcfcdb2643348cf","dirty":false,"built":null}</script>
 </head>
 <body>
 <a class="skip" href="#main"><span data-l="uk" lang="uk">Перейти до змісту</span><span data-l="en" lang="en">Skip to content</span><span data-l="ru" lang="ru">Перейти к содержимому</span></a>
@@ -405,14 +419,15 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 </header>
 <main id="main">
 <div class="tablist" role="tablist" aria-label="Розділи огляду / Overview sections / Разделы обзора"><button role="tab" type="button" id="tab-overview" aria-controls="pan-overview" aria-selected="true" tabindex="0" data-tab="overview"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span><span data-l="uk" lang="uk">Огляд</span><span data-l="en" lang="en">Overview</span><span data-l="ru" lang="ru">Обзор</span></span></button><button role="tab" type="button" id="tab-brand" aria-controls="pan-brand" aria-selected="false" tabindex="-1" data-tab="brand"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg><span><span data-l="uk" lang="uk">Бренд</span><span data-l="en" lang="en">Brand</span><span data-l="ru" lang="ru">Бренд</span></span></button><button role="tab" type="button" id="tab-decisions" aria-controls="pan-decisions" aria-selected="false" tabindex="-1" data-tab="decisions"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/></svg><span><span data-l="uk" lang="uk">Рішення</span><span data-l="en" lang="en">Decisions</span><span data-l="ru" lang="ru">Решения</span></span></button><button role="tab" type="button" id="tab-questions" aria-controls="pan-questions" aria-selected="false" tabindex="-1" data-tab="questions"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg><span><span data-l="uk" lang="uk">Відкриті питання</span><span data-l="en" lang="en">Open questions</span><span data-l="ru" lang="ru">Открытые вопросы</span></span></button></div>
-<section role="tabpanel" id="pan-overview" aria-labelledby="tab-overview" data-title="Overview" tabindex="0"><h2><span data-l="uk" lang="uk">Огляд</span><span data-l="en" lang="en">Overview</span><span data-l="ru" lang="ru">Обзор</span></h2><div data-l="uk" lang="uk"><div class="card lead"><h3>Коротко, у п&#x27;яти рядках</h3><ul>
+<div class="tabtools" hidden><button type="button" class="tb" data-alltabs aria-pressed="false"><span data-l="uk" lang="uk">Показати всі вкладки</span><span data-l="en" lang="en">Show all tabs</span><span data-l="ru" lang="ru">Показать все вкладки</span></button><button type="button" class="tb" data-printtab><span data-l="uk" lang="uk">Друк цієї вкладки</span><span data-l="en" lang="en">Print this tab</span><span data-l="ru" lang="ru">Печать этой вкладки</span></button></div>
+<section role="tabpanel" id="pan-overview" aria-labelledby="tab-overview" data-title="Overview" tabindex="0"><h2><span data-l="uk" lang="uk">Огляд</span><span data-l="en" lang="en">Overview</span><span data-l="ru" lang="ru">Обзор</span></h2><div class="foldbar" hidden><button type="button" class="tb" data-folds="collapse"><span data-l="uk" lang="uk">Згорнути все</span><span data-l="en" lang="en">Collapse all</span><span data-l="ru" lang="ru">Свернуть всё</span></button><button type="button" class="tb" data-folds="expand"><span data-l="uk" lang="uk">Розгорнути все</span><span data-l="en" lang="en">Expand all</span><span data-l="ru" lang="ru">Развернуть всё</span></button></div><div data-l="uk" lang="uk"><div class="card lead"><h3>Коротко, у п&#x27;яти рядках</h3><ul>
 <li><strong>Що це:</strong> вебзастосунок для телефона, що допомагає думати новою мовою через короткі щоденні сесії по 5–15 хвилин.</li>
 <li><strong>Для кого:</strong> російсько- й україномовні підлітки (14+) та дорослі, обидві мови першорядні й рівні; інтерфейс українською, російською та англійською.</li>
 <li><strong>Стан:</strong> чернетка бренду, огляд v2. Доступність назви невідома. Живий логотип і жива палітра ще не обрані.</li>
 <li><strong>Вирішено:</strong> написання Mentalang і гасло (типовий варіант hq#190, застосований), аудиторія, бурштин лише як оздоба, Inter для тексту, один латинський напис для всіх мов.</li>
 <li><strong>Потрібна ваша відповідь:</strong> hq#190 (типовий варіант написання й гасла діє з 2026-12-01), вибір логотипа (типово R), вибір палітри (типово поточна), правило мови першого візиту, DNS, заглушки GitHub і npm, пошук торговельної марки.</li>
 </ul>
-</div><h3>Що таке Mentalang</h3>
+</div><details class="fold" id="sec-1-uk" open><summary><h3>Що таке продукт</h3></summary>
 <p>Вебзастосунок для вивчення мов. Аудиторія: російсько- й україномовні дорослі та підлітки (14+), обидві мови
 першорядні; вони вчать спершу англійську, пізніше інші мови; сесії по 5–15 хвилин на телефоні. Мови інтерфейсу:
 українська й російська, рівноправні, та англійська (R-2611241555-ef2d; формулювання аудиторії R-2611241923-3477).
@@ -422,14 +437,14 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 продакшену <code>mentalang.com</code> належить клієнтові.</p>
 <p>Місія: допомогти думати новою мовою через коротку щоденну практику, що будує пам'ять і розуміння, а не серії заради
 серій. Цінності: розуміння, а не зубріння; спокійний фокус; чесний прогрес; повага до мови учня; мало, але щодня.</p>
-<div class="cards"><div class="card"><h4>Гасло</h4><p class="big">Думайте мовою.</p></div><div class="card"><h4>Бачення</h4><p>Через місяці учень помічає, що більше не перекладає, а застосунок — спокійне місце, яке його туди привело.</p></div><div class="card"><h4>Аудиторія</h4><p>Російсько- й україномовні люди; обидві мови першорядні</p><h4>Мови інтерфейсу</h4><ul class="chips"><li class="chip">Українська</li><li class="chip">English</li><li class="chip">Русский</li></ul></div><div class="card"><h4>Стан</h4><ul class="chips"><li class="chip">Доступність назви: невідома</li><li class="chip">Набір бренду: чернетка</li></ul></div></div><div data-filter><ul class="cards features"><li class="card"><p class="feature"><b>Щоденна практика</b> <span class="chip st-built">Готово</span></p><p>Короткі заняття по 5–15 хвилин на телефоні, що тренують пригадування й розуміння.</p></li><li class="card"><p class="feature"><b>Інтерфейс трьома мовами</b> <span class="chip st-partial">Частково готово</span></p><p>Українська й російська на рівних, а також англійська.</p></li><li class="card"><p class="feature"><b>Чесний прогрес</b> <span class="chip st-planned">Заплановано</span></p><p>Що учень уже може пригадати й зрозуміти, а не серії днів заради серій.</p></li></ul></div></div><div data-l="en" lang="en"><div class="card lead"><h3>In five lines</h3><ul>
+</details><div class="cards"><div class="card"><h4>Гасло</h4><p class="big">Думайте мовою.</p></div><div class="card"><h4>Бачення</h4><p>Через місяці учень помічає, що більше не перекладає, а застосунок — спокійне місце, яке його туди привело.</p></div><div class="card"><h4>Аудиторія</h4><p>Російсько- й україномовні люди; обидві мови першорядні</p><h4>Мови інтерфейсу</h4><ul class="chips"><li class="chip">Українська</li><li class="chip">English</li><li class="chip">Русский</li></ul></div><div class="card"><h4>Стан</h4><ul class="chips"><li class="chip">Доступність назви: невідома</li><li class="chip">Набір бренду: чернетка</li></ul></div></div><div data-filter><ul class="cards features"><li class="card"><p class="feature"><b>Щоденна практика</b> <span class="chip st-built">Готово</span></p><p>Короткі заняття по 5–15 хвилин на телефоні, що тренують пригадування й розуміння.</p></li><li class="card"><p class="feature"><b>Інтерфейс трьома мовами</b> <span class="chip st-partial">Частково готово</span></p><p>Українська й російська на рівних, а також англійська.</p></li><li class="card"><p class="feature"><b>Чесний прогрес</b> <span class="chip st-planned">Заплановано</span></p><p>Що учень уже може пригадати й зрозуміти, а не серії днів заради серій.</p></li></ul></div></div><div data-l="en" lang="en"><div class="card lead"><h3>In five lines</h3><ul>
 <li><strong>What:</strong> a phone-first web app that helps people think in a new language through short daily sessions of 5 to 15 minutes.</li>
 <li><strong>For whom:</strong> Russian- and Ukrainian-speaking teenagers (14+) and adults, both first and equal; the interface ships in Ukrainian, Russian and English.</li>
 <li><strong>Status:</strong> brand draft, overview v2. Name availability is unknown. The live logo and the live palette are not picked yet.</li>
 <li><strong>Decided:</strong> spelling Mentalang and the tagline (the default of hq#190, applied), the audience, amber as decoration only, Inter for text, one Latin wordmark for every language.</li>
 <li><strong>Needs your answer:</strong> hq#190 (the spelling and tagline default stands from 2026-12-01), the logo pick (default R), the palette pick (default: the current one), the first-visit locale rule, DNS, GitHub and npm placeholders, trademark search.</li>
 </ul>
-</div><h3>What Mentalang is</h3>
+</div><details class="fold" id="sec-1-en" open><summary><h3>What the product is</h3></summary>
 <p>A language-learning web app. Audience: Russian- and Ukrainian-speaking adults and teenagers (14+), both first, learning
 English first and other languages later; phone-first sessions of 5 to 15 minutes. Interface languages: Ukrainian and
 Russian, equal, plus English (R-2611241555-ef2d; audience wording R-2611241923-3477). Ukrainian is not "the" language of
@@ -440,14 +455,14 @@ the production domain is the client's <code>mentalang.com</code>.</p>
 <p>Mission: help learners think in a new language through short daily practice that builds recall and understanding, not
 streaks for their own sake. Values: understanding over memorising, calm focus, honest progress, respect for the
 learner's language, small and steady.</p>
-<div class="cards"><div class="card"><h4>Tagline</h4><p class="big">Think in the language.</p></div><div class="card"><h4>Vision</h4><p>After months, the learner notices they no longer translate, and the app is the calm place that got them there.</p></div><div class="card"><h4>Audience</h4><p>Russian- and Ukrainian-speaking people; both languages first</p><h4>Interface languages</h4><ul class="chips"><li class="chip">Українська</li><li class="chip">English</li><li class="chip">Русский</li></ul></div><div class="card"><h4>Status</h4><ul class="chips"><li class="chip">Name availability: unknown</li><li class="chip">Brand kit: draft</li></ul></div></div><div data-filter><ul class="cards features"><li class="card"><p class="feature"><b>Daily practice</b> <span class="chip st-built">Built</span></p><p>Short sessions of 5 to 15 minutes on a phone that build recall and understanding.</p></li><li class="card"><p class="feature"><b>Interface in three languages</b> <span class="chip st-partial">Partly built</span></p><p>Ukrainian and Russian as equals, plus English.</p></li><li class="card"><p class="feature"><b>Honest progress</b> <span class="chip st-planned">Planned</span></p><p>What the learner can recall and understand now, not streaks for their own sake.</p></li></ul></div></div><div data-l="ru" lang="ru"><div class="card lead"><h3>Коротко, в пяти строках</h3><ul>
+</details><div class="cards"><div class="card"><h4>Tagline</h4><p class="big">Think in the language.</p></div><div class="card"><h4>Vision</h4><p>After months, the learner notices they no longer translate, and the app is the calm place that got them there.</p></div><div class="card"><h4>Audience</h4><p>Russian- and Ukrainian-speaking people; both languages first</p><h4>Interface languages</h4><ul class="chips"><li class="chip">Українська</li><li class="chip">English</li><li class="chip">Русский</li></ul></div><div class="card"><h4>Status</h4><ul class="chips"><li class="chip">Name availability: unknown</li><li class="chip">Brand kit: draft</li></ul></div></div><div data-filter><ul class="cards features"><li class="card"><p class="feature"><b>Daily practice</b> <span class="chip st-built">Built</span></p><p>Short sessions of 5 to 15 minutes on a phone that build recall and understanding.</p></li><li class="card"><p class="feature"><b>Interface in three languages</b> <span class="chip st-partial">Partly built</span></p><p>Ukrainian and Russian as equals, plus English.</p></li><li class="card"><p class="feature"><b>Honest progress</b> <span class="chip st-planned">Planned</span></p><p>What the learner can recall and understand now, not streaks for their own sake.</p></li></ul></div></div><div data-l="ru" lang="ru"><div class="card lead"><h3>Коротко, в пяти строках</h3><ul>
 <li><strong>Что это:</strong> веб-приложение для телефона, которое помогает думать на новом языке через короткие ежедневные сессии по 5–15 минут.</li>
 <li><strong>Для кого:</strong> русско- и украиноязычные подростки (14+) и взрослые, оба языка первые и равные; интерфейс на украинском, русском и английском.</li>
 <li><strong>Состояние:</strong> черновик бренда, обзор v2. Доступность названия неизвестна. Живой логотип и живая палитра ещё не выбраны.</li>
 <li><strong>Решено:</strong> написание Mentalang и слоган (вариант по умолчанию hq#190, уже применён), аудитория, янтарь только как украшение, Inter для текста, одна латинская надпись для всех языков.</li>
 <li><strong>Нужен ваш ответ:</strong> hq#190 (вариант написания и слогана действует с 2026-12-01), выбор логотипа (по умолчанию R), выбор палитры (по умолчанию текущая), правило языка первого визита, DNS, заглушки GitHub и npm, поиск по товарному знаку.</li>
 </ul>
-</div><h3>Что такое Mentalang</h3>
+</div><details class="fold" id="sec-1-ru" open><summary><h3>Что это за продукт</h3></summary>
 <p>Веб-приложение для изучения языков. Аудитория: русско- и украиноязычные взрослые и подростки (14+), оба языка первые;
 они учат сначала английский, позже другие языки; сессии по 5–15 минут на телефоне. Языки интерфейса: украинский и
 русский, равноправные, и английский (R-2611241555-ef2d; формулировка аудитории R-2611241923-3477). Украинский больше не
@@ -458,7 +473,7 @@ learner's language, small and steady.</p>
 <p>Миссия: помочь думать на новом языке через короткую ежедневную практику, которая строит память и понимание, а не серии
 ради серий. Ценности: понимание, а не зубрёжка; спокойный фокус; честный прогресс; уважение к языку ученика; понемногу,
 но постоянно.</p>
-<div class="cards"><div class="card"><h4>Слоган</h4><p class="big">Думайте на языке.</p></div><div class="card"><h4>Видение</h4><p>Через месяцы ученик замечает, что больше не переводит, а приложение — спокойное место, которое его туда привело.</p></div><div class="card"><h4>Аудитория</h4><p>Русско- и украиноязычные люди; оба языка первые</p><h4>Языки интерфейса</h4><ul class="chips"><li class="chip">Українська</li><li class="chip">English</li><li class="chip">Русский</li></ul></div><div class="card"><h4>Состояние</h4><ul class="chips"><li class="chip">Доступность названия: неизвестна</li><li class="chip">Набор бренда: черновик</li></ul></div></div><div data-filter><ul class="cards features"><li class="card"><p class="feature"><b>Ежедневная практика</b> <span class="chip st-built">Готово</span></p><p>Короткие занятия по 5–15 минут на телефоне, которые тренируют припоминание и понимание.</p></li><li class="card"><p class="feature"><b>Интерфейс на трёх языках</b> <span class="chip st-partial">Частично готово</span></p><p>Украинский и русский на равных, а также английский.</p></li><li class="card"><p class="feature"><b>Честный прогресс</b> <span class="chip st-planned">Запланировано</span></p><p>Что ученик уже может вспомнить и понять, а не серии дней ради серий.</p></li></ul></div></div></section><section role="tabpanel" id="pan-brand" aria-labelledby="tab-brand" data-title="Brand" tabindex="0"><h2><span data-l="uk" lang="uk">Бренд</span><span data-l="en" lang="en">Brand</span><span data-l="ru" lang="ru">Бренд</span></h2><h3><span data-l="uk" lang="uk">Логотип</span><span data-l="en" lang="en">Logo</span><span data-l="ru" lang="ru">Логотип</span></h3><h4><span data-l="uk" lang="uk">Складений лого R і круглий бейдж</span><span data-l="en" lang="en">R stacked lockup and round badge</span><span data-l="ru" lang="ru">Составной логотип R и круглый бейдж</span></h4><h3><span data-l="uk" lang="uk">Палітра</span><span data-l="en" lang="en">Palette</span><span data-l="ru" lang="ru">Палитра</span></h3><h4><span data-l="uk" lang="uk">Поточна: індиго #3846B8 на теплому папері</span><span data-l="en" lang="en">Current: indigo #3846B8 on warm paper</span><span data-l="ru" lang="ru">Текущая: индиго #3846B8 на тёплой бумаге</span></h4><h4><span data-l="uk" lang="uk">A: глибший чорнильний індиго</span><span data-l="en" lang="en">A: deeper ink indigo</span><span data-l="ru" lang="ru">A: более глубокий чернильный индиго</span></h4><h4><span data-l="uk" lang="uk">B: бірюзова</span><span data-l="en" lang="en">B: teal</span><span data-l="ru" lang="ru">B: бирюзовая</span></h4><div data-l="uk" lang="uk"><h3>Назва</h3>
+</details><div class="cards"><div class="card"><h4>Слоган</h4><p class="big">Думайте на языке.</p></div><div class="card"><h4>Видение</h4><p>Через месяцы ученик замечает, что больше не переводит, а приложение — спокойное место, которое его туда привело.</p></div><div class="card"><h4>Аудитория</h4><p>Русско- и украиноязычные люди; оба языка первые</p><h4>Языки интерфейса</h4><ul class="chips"><li class="chip">Українська</li><li class="chip">English</li><li class="chip">Русский</li></ul></div><div class="card"><h4>Состояние</h4><ul class="chips"><li class="chip">Доступность названия: неизвестна</li><li class="chip">Набор бренда: черновик</li></ul></div></div><div data-filter><ul class="cards features"><li class="card"><p class="feature"><b>Ежедневная практика</b> <span class="chip st-built">Готово</span></p><p>Короткие занятия по 5–15 минут на телефоне, которые тренируют припоминание и понимание.</p></li><li class="card"><p class="feature"><b>Интерфейс на трёх языках</b> <span class="chip st-partial">Частично готово</span></p><p>Украинский и русский на равных, а также английский.</p></li><li class="card"><p class="feature"><b>Честный прогресс</b> <span class="chip st-planned">Запланировано</span></p><p>Что ученик уже может вспомнить и понять, а не серии дней ради серий.</p></li></ul></div></div></section><section role="tabpanel" id="pan-brand" aria-labelledby="tab-brand" data-title="Brand" tabindex="0"><h2><span data-l="uk" lang="uk">Бренд</span><span data-l="en" lang="en">Brand</span><span data-l="ru" lang="ru">Бренд</span></h2><div class="foldbar" hidden><button type="button" class="tb" data-folds="collapse"><span data-l="uk" lang="uk">Згорнути все</span><span data-l="en" lang="en">Collapse all</span><span data-l="ru" lang="ru">Свернуть всё</span></button><button type="button" class="tb" data-folds="expand"><span data-l="uk" lang="uk">Розгорнути все</span><span data-l="en" lang="en">Expand all</span><span data-l="ru" lang="ru">Развернуть всё</span></button></div><h3><span data-l="uk" lang="uk">Логотип</span><span data-l="en" lang="en">Logo</span><span data-l="ru" lang="ru">Логотип</span></h3><h4><span data-l="uk" lang="uk">Складений лого R і круглий бейдж</span><span data-l="en" lang="en">R stacked lockup and round badge</span><span data-l="ru" lang="ru">Составной логотип R и круглый бейдж</span></h4><h3><span data-l="uk" lang="uk">Палітра</span><span data-l="en" lang="en">Palette</span><span data-l="ru" lang="ru">Палитра</span></h3><h4><span data-l="uk" lang="uk">Поточна: індиго #3846B8 на теплому папері</span><span data-l="en" lang="en">Current: indigo #3846B8 on warm paper</span><span data-l="ru" lang="ru">Текущая: индиго #3846B8 на тёплой бумаге</span></h4><h4><span data-l="uk" lang="uk">A: глибший чорнильний індиго</span><span data-l="en" lang="en">A: deeper ink indigo</span><span data-l="ru" lang="ru">A: более глубокий чернильный индиго</span></h4><h4><span data-l="uk" lang="uk">B: бірюзова</span><span data-l="en" lang="en">B: teal</span><span data-l="ru" lang="ru">B: бирюзовая</span></h4><div data-l="uk" lang="uk"><details class="fold" id="sec-2-uk" open><summary><h3>Назва</h3></summary>
 <ul>
 <li><strong>Написання: Mentalang</strong>, одним словом, точно як домен. Причина: домен задає те, що користувачі вводять; організація,
 пакети й назви в магазинах мають бути одним рядком. «Mental lang» лишається лише як пояснення («скорочено від mental
@@ -478,7 +493,7 @@ PyPI, магазини, соцмережі й торговельна марка 
 ніколи не вважаємо вільною; класи 9, 41, 42 — для власника або юриста. Ніде в цьому огляді не сказано, що назва
 вільна.</li>
 </ul>
-<h3>Знак</h3>
+</details><details class="fold" id="sec-3-uk" open><summary><h3>Знак</h3></summary>
 <p>Знаків два. Ця сторінка показує новий.</p>
 <ul>
 <li><strong>Нова основа, показано типово R.</strong> Власна монограма замовника: літера M, що стоїть на літері L, тож основа M — це L
@@ -492,7 +507,7 @@ PyPI, магазини, соцмережі й торговельна марка 
 <li>Вільне поле й мінімальні розміри для нового знака ще не перемірено. Не розтягувати, не обводити, без тіні, не писати
 «MentaLang».</li>
 </ul>
-<h3>Колір</h3>
+</details><details class="fold" id="sec-4-uk" open><summary><h3>Колір</h3></summary>
 <table><thead><tr><th>Роль</th><th>Світла</th><th>Темна</th><th>Правило</th></tr></thead><tbody>
 <tr><td data-label="Роль">Папір</td><td data-label="Світла"><code>#FAF8F3</code></td><td data-label="Темна"><code>#12162A</code></td><td data-label="Правило">тло сторінки</td></tr>
 <tr><td data-label="Роль">Чорнило</td><td data-label="Світла"><code>#1B2540</code></td><td data-label="Темна"><code>#ECEEF8</code></td><td data-label="Правило">основний текст, AAA на папері</td></tr>
@@ -504,11 +519,11 @@ PyPI, магазини, соцмережі й торговельна марка 
 <code>brand.yaml</code> і перевіряються <code>brandforge check</code>. Дві альтернативні палітри, A (глибший чорнильний індиго) і B (бірюзова),
 з обчисленим контрастом і даними для дальтоніків, є на вкладці «Бренд»; перемикач там показує їх на цій сторінці.
 Поточна палітра лишається типовою до вибору (<code>B-261124-mentalang-palette-pick</code>).</p>
-<h3>Шрифт</h3>
+</details><details class="fold" id="sec-5-uk" open><summary><h3>Шрифт</h3></summary>
 <p><strong>Inter</strong> для тексту: OFL-1.1, латиниця й кирилиця (<code>ї є і ґ ё ы э</code>), свій хостинг, без запитів до сторонніх шрифтових
 сервісів. <strong>Manrope</strong> заявлено для напису й заголовків (напівжирний, типовий вибір замість Onest), але файлів ще немає;
 текст лого тимчасово набрано Inter. Перед друком чи магазином обведіть напис у криві або додайте файли Manrope.</p>
-<h3>Голос</h3>
+</details><details class="fold" id="sec-6-uk" open><summary><h3>Голос</h3></summary>
 <p>Терплячий, зрозумілий наставник: тепло, конкретно, короткі речення. Українська й російська звертаються до учня на «ви»;
 кожна дотримується власних правил множини й дат.</p>
 <table><thead><tr><th>Так</th><th>Ні</th></tr></thead><tbody>
@@ -517,7 +532,7 @@ PyPI, магазини, соцмережі й торговельна марка 
 <tr><td data-label="Так">пояснити термін одним рядком</td><td data-label="Ні">медичні чи психологічні слова (ризик «Mental»)</td></tr>
 <tr><td data-label="Так">українські й російські правила множини й дат</td><td data-label="Ні">скопійовані англійські формати, запах машинного перекладу</td></tr>
 </tbody></table>
-</div><div data-l="en" lang="en"><h3>The name</h3>
+</details></div><div data-l="en" lang="en"><details class="fold" id="sec-2-en" open><summary><h3>The name</h3></summary>
 <ul>
 <li><strong>Spelling: Mentalang</strong>, one word, written exactly like the domain. Reason: the domain fixes what users type; org,
 package and store names must be one string. "Mental lang" survives only as the explanatory form ("short for mental
@@ -538,7 +553,7 @@ crates.io, PyPI, app stores, social handles and trademark were never verified (s
 evidence). Trademark is never claimed clear; classes 9, 41, 42 are for the maintainer or counsel. Nothing in this
 overview says the name is clear.</li>
 </ul>
-<h3>The mark</h3>
+</details><details class="fold" id="sec-3-en" open><summary><h3>The mark</h3></summary>
 <p>Two marks exist. This page shows the new one.</p>
 <ul>
 <li><strong>New base, default shown here: R.</strong> The maintainer's own monogram: an M standing on an L, so the foot of the M is the
@@ -553,7 +568,7 @@ kit favicon would use Q's drawing; this page's tab icon uses R.</li>
 <li>Clear space and minimum sizes are not re-measured for the new mark yet. Do not stretch, outline, shadow, or write
 "MentaLang".</li>
 </ul>
-<h3>Colour</h3>
+</details><details class="fold" id="sec-4-en" open><summary><h3>Colour</h3></summary>
 <table><thead><tr><th>Role</th><th>Light</th><th>Dark</th><th>Rule</th></tr></thead><tbody>
 <tr><td data-label="Role">Paper</td><td data-label="Light"><code>#FAF8F3</code></td><td data-label="Dark"><code>#12162A</code></td><td data-label="Rule">page background</td></tr>
 <tr><td data-label="Role">Ink</td><td data-label="Light"><code>#1B2540</code></td><td data-label="Dark"><code>#ECEEF8</code></td><td data-label="Rule">body text, AAA on paper</td></tr>
@@ -565,12 +580,12 @@ kit favicon would use Q's drawing; this page's tab icon uses R.</li>
 are declared in <code>brand.yaml</code> and checked by <code>brandforge check</code>. Two alternative palettes, A (deeper ink indigo) and B
 (teal), with computed contrast and colour-blind numbers, are on the Brand tab; the switcher there previews them on this
 page. The current palette stays the default until the pick (<code>B-261124-mentalang-palette-pick</code>).</p>
-<h3>Type</h3>
+</details><details class="fold" id="sec-5-en" open><summary><h3>Type</h3></summary>
 <p><strong>Inter</strong> for text: OFL-1.1, Latin and Cyrillic (<code>ї є і ґ ё ы э</code>), self-hosted, no third-party font request on a
 learner's page. <strong>Manrope</strong> is named for the wordmark and headings (semibold, package default over Onest) but its files
 are not bundled yet; the lockup text falls back to Inter. Outline the wordmark or add Manrope files before print or
 store use.</p>
-<h3>Voice</h3>
+</details><details class="fold" id="sec-6-en" open><summary><h3>Voice</h3></summary>
 <p>A patient, clear coach: warm, concrete, short sentences. Ukrainian and Russian address the learner formally ("ви",
 "вы"); both follow their own plural and date rules.</p>
 <table><thead><tr><th>Do</th><th>Don't</th></tr></thead><tbody>
@@ -579,7 +594,7 @@ store use.</p>
 <tr><td data-label="Do">explain a term in one line</td><td data-label="Don&#x27;t">medical or psychology wording (the "Mental" risk)</td></tr>
 <tr><td data-label="Do">Ukrainian and Russian plural and date rules</td><td data-label="Don&#x27;t">copied English formats, machine-translation smell</td></tr>
 </tbody></table>
-</div><div data-l="ru" lang="ru"><h3>Название</h3>
+</details></div><div data-l="ru" lang="ru"><details class="fold" id="sec-2-ru" open><summary><h3>Название</h3></summary>
 <ul>
 <li><strong>Написание: Mentalang</strong>, одним словом, точно как домен. Причина: домен задаёт то, что пользователи вводят;
 организация, пакеты и названия в магазинах должны быть одной строкой. «Mental lang» остаётся только как пояснение
@@ -600,7 +615,7 @@ crates.io, PyPI, магазины приложений, соцсети и тов
 доказательство). Товарный знак никогда не считаем свободным; классы 9, 41, 42 — для владельца или юриста. Нигде в этом
 обзоре не сказано, что название свободно.</li>
 </ul>
-<h3>Знак</h3>
+</details><details class="fold" id="sec-3-ru" open><summary><h3>Знак</h3></summary>
 <p>Знаков два. Эта страница показывает новый.</p>
 <ul>
 <li><strong>Новая основа, по умолчанию показан R.</strong> Собственная монограмма заказчика: буква M, стоящая на букве L, так что
@@ -615,7 +630,7 @@ crates.io, PyPI, магазины приложений, соцсети и тов
 <li>Свободное поле и минимальные размеры для нового знака ещё не перемерены. Не растягивать, не обводить, без тени, не
 писать «MentaLang».</li>
 </ul>
-<h3>Цвет</h3>
+</details><details class="fold" id="sec-4-ru" open><summary><h3>Цвет</h3></summary>
 <table><thead><tr><th>Роль</th><th>Светлая</th><th>Тёмная</th><th>Правило</th></tr></thead><tbody>
 <tr><td data-label="Роль">Бумага</td><td data-label="Светлая"><code>#FAF8F3</code></td><td data-label="Тёмная"><code>#12162A</code></td><td data-label="Правило">фон страницы</td></tr>
 <tr><td data-label="Роль">Чернила</td><td data-label="Светлая"><code>#1B2540</code></td><td data-label="Тёмная"><code>#ECEEF8</code></td><td data-label="Правило">основной текст, AAA на бумаге</td></tr>
@@ -628,12 +643,12 @@ crates.io, PyPI, магазины приложений, соцсети и тов
 (бирюзовая), с вычисленным контрастом и данными для людей с нарушением цветового зрения, есть на вкладке «Бренд»;
 переключатель там показывает их на этой странице. Текущая палитра остаётся по умолчанию до выбора
 (<code>B-261124-mentalang-palette-pick</code>).</p>
-<h3>Шрифт</h3>
+</details><details class="fold" id="sec-5-ru" open><summary><h3>Шрифт</h3></summary>
 <p><strong>Inter</strong> для текста: OFL-1.1, латиница и кириллица (<code>ї є і ґ ё ы э</code>), собственный хостинг, без запросов к сторонним
 шрифтовым сервисам. <strong>Manrope</strong> заявлен для надписи и заголовков (полужирный, выбор по умолчанию вместо Onest), но
 файлов пока нет; текст лого временно набран Inter. Перед печатью или магазином переведите надпись в кривые или добавьте
 файлы Manrope.</p>
-<h3>Голос</h3>
+</details><details class="fold" id="sec-6-ru" open><summary><h3>Голос</h3></summary>
 <p>Терпеливый, понятный наставник: тепло, конкретно, короткие предложения. Украинский и русский обращаются к ученику на
 «ви» и «вы»; у каждого свои правила множественного числа и дат.</p>
 <table><thead><tr><th>Да</th><th>Нет</th></tr></thead><tbody>
@@ -642,7 +657,7 @@ crates.io, PyPI, магазины приложений, соцсети и тов
 <tr><td data-label="Да">объяснить термин одной строкой</td><td data-label="Нет">медицинские или психологические слова (риск «Mental»)</td></tr>
 <tr><td data-label="Да">украинские и русские правила множественного числа и дат</td><td data-label="Нет">скопированные английские форматы, запах машинного перевода</td></tr>
 </tbody></table>
-</div><h3><span data-l="uk" lang="uk">Книга бренду</span><span data-l="en" lang="en">Brand book</span><span data-l="ru" lang="ru">Книга бренда</span></h3></section><section role="tabpanel" id="pan-decisions" aria-labelledby="tab-decisions" data-title="Decisions" tabindex="0"><h2><span data-l="uk" lang="uk">Рішення</span><span data-l="en" lang="en">Decisions</span><span data-l="ru" lang="ru">Решения</span></h2><div data-l="uk" lang="uk"><h3>Журнал рішень</h3>
+</details></div><h3><span data-l="uk" lang="uk">Книга бренду</span><span data-l="en" lang="en">Brand book</span><span data-l="ru" lang="ru">Книга бренда</span></h3></section><section role="tabpanel" id="pan-decisions" aria-labelledby="tab-decisions" data-title="Decisions" tabindex="0"><h2><span data-l="uk" lang="uk">Рішення</span><span data-l="en" lang="en">Decisions</span><span data-l="ru" lang="ru">Решения</span></h2><div class="foldbar" hidden><button type="button" class="tb" data-folds="collapse"><span data-l="uk" lang="uk">Згорнути все</span><span data-l="en" lang="en">Collapse all</span><span data-l="ru" lang="ru">Свернуть всё</span></button><button type="button" class="tb" data-folds="expand"><span data-l="uk" lang="uk">Розгорнути все</span><span data-l="en" lang="en">Expand all</span><span data-l="ru" lang="ru">Развернуть всё</span></button></div><div data-l="uk" lang="uk"><details class="fold" id="sec-7-uk" open><summary><h3>Журнал рішень</h3></summary>
 <table><thead><tr><th>Дата</th><th>Рішення</th><th>Відхилено</th><th>Причина</th><th>Джерело</th></tr></thead><tbody>
 <tr><td data-label="Дата">2026-11-24</td><td data-label="Рішення">Назва «Mental lang», кодове ім'я <code>linguasensei</code> не для користувача</td><td data-label="Відхилено">лишити кодове ім'я</td><td data-label="Причина">це не назва продукту</td><td data-label="Джерело">R-2611241544-54ca; <code>docs/backlog/B-261124-mental-lang-brand-book.md</code></td></tr>
 <tr><td data-label="Дата">2026-11-24</td><td data-label="Рішення">Домен <code>mentalang.com</code> задано (клієнт)</td><td data-label="Відхилено">перевіряти чи реєструвати як кандидата</td><td data-label="Причина">клієнтський домен</td><td data-label="Джерело">R-2611241548-28d5; той самий пункт</td></tr>
@@ -658,7 +673,7 @@ crates.io, PyPI, магазины приложений, соцсети и тов
 <tr><td data-label="Дата">2026-11-24</td><td data-label="Рішення">Inter для тексту, Manrope для напису</td><td data-label="Відхилено">Onest</td><td data-label="Причина">типово; тест рендеру попереду</td><td data-label="Джерело">brand-package.md розділ 8</td></tr>
 <tr><td data-label="Дата">2026-11-24</td><td data-label="Рішення">Доступність лишається <code>unknown</code></td><td data-label="Відхилено">назвати «вільною»</td><td data-label="Причина">лише слабкі докази</td><td data-label="Джерело">brand-package.md розділ 11</td></tr>
 </tbody></table>
-</div><div data-l="en" lang="en"><h3>Decisions log</h3>
+</details></div><div data-l="en" lang="en"><details class="fold" id="sec-7-en" open><summary><h3>Decisions log</h3></summary>
 <table><thead><tr><th>Date</th><th>Decision</th><th>Rejected</th><th>Reason</th><th>Source</th></tr></thead><tbody>
 <tr><td data-label="Date">2026-11-24</td><td data-label="Decision">Name is "Mental lang", codename <code>linguasensei</code> retired from user text</td><td data-label="Rejected">keep the codename</td><td data-label="Reason">not the product name</td><td data-label="Source">R-2611241544-54ca; <code>docs/backlog/B-261124-mental-lang-brand-book.md</code></td></tr>
 <tr><td data-label="Date">2026-11-24</td><td data-label="Decision">Domain <code>mentalang.com</code> is given (client)</td><td data-label="Rejected">check or register it as a candidate</td><td data-label="Reason">client domain</td><td data-label="Source">R-2611241548-28d5; same item</td></tr>
@@ -674,7 +689,7 @@ crates.io, PyPI, магазины приложений, соцсети и тов
 <tr><td data-label="Date">2026-11-24</td><td data-label="Decision">Inter text, Manrope wordmark</td><td data-label="Rejected">Onest</td><td data-label="Reason">default; render test pending</td><td data-label="Source">brand-package.md section 8</td></tr>
 <tr><td data-label="Date">2026-11-24</td><td data-label="Decision">Availability stays <code>unknown</code></td><td data-label="Rejected">claim "clear"</td><td data-label="Reason">only weak evidence</td><td data-label="Source">brand-package.md section 11</td></tr>
 </tbody></table>
-</div><div data-l="ru" lang="ru"><h3>Журнал решений</h3>
+</details></div><div data-l="ru" lang="ru"><details class="fold" id="sec-7-ru" open><summary><h3>Журнал решений</h3></summary>
 <table><thead><tr><th>Дата</th><th>Решение</th><th>Отклонено</th><th>Причина</th><th>Источник</th></tr></thead><tbody>
 <tr><td data-label="Дата">2026-11-24</td><td data-label="Решение">Название «Mental lang», кодовое имя <code>linguasensei</code> не для пользователя</td><td data-label="Отклонено">оставить кодовое имя</td><td data-label="Причина">это не название продукта</td><td data-label="Источник">R-2611241544-54ca; <code>docs/backlog/B-261124-mental-lang-brand-book.md</code></td></tr>
 <tr><td data-label="Дата">2026-11-24</td><td data-label="Решение">Домен <code>mentalang.com</code> задан (клиент)</td><td data-label="Отклонено">проверять или регистрировать как кандидата</td><td data-label="Причина">клиентский домен</td><td data-label="Источник">R-2611241548-28d5; тот же пункт</td></tr>
@@ -690,7 +705,7 @@ crates.io, PyPI, магазины приложений, соцсети и тов
 <tr><td data-label="Дата">2026-11-24</td><td data-label="Решение">Inter для текста, Manrope для надписи</td><td data-label="Отклонено">Onest</td><td data-label="Причина">по умолчанию; тест рендера впереди</td><td data-label="Источник">brand-package.md раздел 8</td></tr>
 <tr><td data-label="Дата">2026-11-24</td><td data-label="Решение">Доступность остаётся <code>unknown</code></td><td data-label="Отклонено">назвать «свободной»</td><td data-label="Причина">лишь слабые доказательства</td><td data-label="Источник">brand-package.md раздел 11</td></tr>
 </tbody></table>
-</div></section><section role="tabpanel" id="pan-questions" aria-labelledby="tab-questions" data-title="Open questions" tabindex="0"><h2><span data-l="uk" lang="uk">Відкриті питання</span><span data-l="en" lang="en">Open questions</span><span data-l="ru" lang="ru">Открытые вопросы</span></h2><div data-l="uk" lang="uk"><h3>Відкриті питання</h3>
+</details></div></section><section role="tabpanel" id="pan-questions" aria-labelledby="tab-questions" data-title="Open questions" tabindex="0"><h2><span data-l="uk" lang="uk">Відкриті питання</span><span data-l="en" lang="en">Open questions</span><span data-l="ru" lang="ru">Открытые вопросы</span></h2><div class="foldbar" hidden><button type="button" class="tb" data-folds="collapse"><span data-l="uk" lang="uk">Згорнути все</span><span data-l="en" lang="en">Collapse all</span><span data-l="ru" lang="ru">Свернуть всё</span></button><button type="button" class="tb" data-folds="expand"><span data-l="uk" lang="uk">Розгорнути все</span><span data-l="en" lang="en">Expand all</span><span data-l="ru" lang="ru">Развернуть всё</span></button></div><div data-l="uk" lang="uk"><details class="fold" id="sec-8-uk" open><summary><h3>Відкриті питання</h3></summary>
 <p>У кожного рядка є типовий варіант, що діє, якщо ніхто не відповість, і дата, з якої він діє. Рядок без дати: дати немає,
 питання лишається відкритим, а типовий варіант і далі використовується.</p>
 <table><thead><tr><th>Питання</th><th>Стан</th><th>Типово, якщо відповіді немає</th><th>Діє з</th></tr></thead><tbody>
@@ -709,7 +724,7 @@ crates.io, PyPI, магазины приложений, соцсети и тов
 розділі 10 пакета: app, api, docs, status, cdn, auth, staging, mail під <code>mentalang.com</code>), а також книга бренду з новим
 логотипом і справжнім російським текстом (її генерує brandforge, якого на цій машині немає).</li>
 </ul>
-</div><div data-l="en" lang="en"><h3>Open questions</h3>
+</details></div><div data-l="en" lang="en"><details class="fold" id="sec-8-en" open><summary><h3>Open questions</h3></summary>
 <p>Every row has a default that applies if nobody answers, and the date it takes effect. A row without a date has none
 set: it stays open and its default keeps being used.</p>
 <table><thead><tr><th>Question</th><th>Status</th><th>Default if no answer</th><th>Takes effect</th></tr></thead><tbody>
@@ -728,7 +743,7 @@ set: it stays open and its default keeps being used.</p>
 in package section 10: app, api, docs, status, cdn, auth, staging, mail under <code>mentalang.com</code>), and a brand book that
 shows the new logo and real Russian text (it is generated by brandforge, which is not installed on this machine).</li>
 </ul>
-</div><div data-l="ru" lang="ru"><h3>Открытые вопросы</h3>
+</details></div><div data-l="ru" lang="ru"><details class="fold" id="sec-8-ru" open><summary><h3>Открытые вопросы</h3></summary>
 <p>У каждой строки есть вариант по умолчанию, который действует, если никто не ответит, и дата, с которой он действует.
 Строка без даты: даты нет, вопрос остаётся открытым, а вариант по умолчанию продолжает применяться.</p>
 <table><thead><tr><th>Вопрос</th><th>Состояние</th><th>По умолчанию, если ответа нет</th><th>Действует с</th></tr></thead><tbody>
@@ -747,12 +762,12 @@ shows the new logo and real Russian text (it is generated by brandforge, which i
 разделе 10 пакета: app, api, docs, status, cdn, auth, staging, mail под <code>mentalang.com</code>), а также книга бренда с новым
 логотипом и настоящим русским текстом (её генерирует brandforge, которого на этой машине нет).</li>
 </ul>
-</div></section>
+</details></div></section>
 </main>
 <footer><p><span data-l="uk" lang="uk">Згенеровано folio з OVERVIEW.md та його одиниць перекладу в i18n/. Не редагуйте вручну; команда:</span><span data-l="en" lang="en">Generated by folio from OVERVIEW.md and its translation units in i18n/. Do not edit by hand; command:</span><span data-l="ru" lang="ru">Сгенерировано folio из OVERVIEW.md и его единиц перевода в i18n/. Не редактируйте вручную; команда:</span> <code>folio build</code>.</p><p><span data-l="uk" lang="uk">Огляд v2, 2026-11-24.</span><span data-l="en" lang="en">Overview v2, 2026-11-24.</span><span data-l="ru" lang="ru">Обзор v2, 2026-11-24.</span></p>
 <ui-about><button type="button" class="tb solo" data-open><span data-l="uk" lang="uk">Про сторінку</span><span data-l="en" lang="en">About</span><span data-l="ru" lang="ru">О странице</span></button><dialog aria-labelledby="folio-about-h"><p class="about-h" id="folio-about-h"><span data-l="uk" lang="uk">Про сторінку</span><span data-l="en" lang="en">About</span><span data-l="ru" lang="ru">О странице</span></p><pre id="folio-about-diag" data-wrap>folio: 0.1.0
 ui: v0.68.0
-commit: de1dddeab2b3fa90809410692aaf67a3a6275d9d
+commit: 64e775481334f692df4894e9cdcfcdb2643348cf
 repository: github.com/evocaslab/folio
 spec: overview.yaml
 spec sha256: 2e1c1c6ae7adc4ed5706a7863adcd06caad7d690a6d57fc3f4e752e70f217eb3
@@ -969,7 +984,7 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
  var root=document.documentElement, LANGS=["uk","en","ru"], THEMES=['light','dark','system'], KEY="mentalang-overview";
  var TABS=["overview","brand","decisions","questions"];
  var PALS=['current','a','b'];
- var st={lang:LANGS[0],tab:TABS[0],pal:'current',level:'plain'}, hashTheme;
+ var st={lang:LANGS[0],tab:TABS[0],pal:'current',level:'plain',all:false}, hashTheme;
  var LEVELS=['plain','scientific'];
  function rd(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
  function wr(){try{localStorage.setItem(KEY,JSON.stringify({lang:st.lang,pal:st.pal,level:st.level}))}catch(e){}}
@@ -1095,7 +1110,7 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
  function show(id,focus,keep){
   st.tab=id;
   TABS.forEach(function(t){var tab=document.getElementById('tab-'+t),p=document.getElementById('pan-'+t),on=t===id;
-   tab.setAttribute('aria-selected',on?'true':'false'); tab.tabIndex=on?0:-1; p.hidden=!on; if(on&&focus)tab.focus();});
+   tab.setAttribute('aria-selected',on?'true':'false'); tab.tabIndex=on?0:-1; p.hidden=!(on||st.all); if(on&&focus)tab.focus();});
   fit(); setTimeout(fit,60);
   if(!keep){try{history.replaceState(null,'','#'+id)}catch(e){}}
  }
@@ -1108,13 +1123,24 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
  window.addEventListener('hashchange',route);
  root.classList.remove('no-js');
  document.addEventListener('click',function(e){
-  var b=e.target.closest&&e.target.closest('[data-setlang],[data-setlevel],[data-setpalette],[data-tab],#printBtn'); if(!b)return;
+  var b=e.target.closest&&e.target.closest('[data-setlang],[data-setlevel],[data-setpalette],[data-tab],[data-folds],[data-alltabs],[data-printtab],#printBtn'); if(!b)return;
   if(b.hasAttribute('data-setlang')){st.lang=b.getAttribute('data-setlang');wr();apply();fit();}
   else if(b.hasAttribute('data-setlevel')){st.level=b.getAttribute('data-setlevel');wr();apply();fit();}
   else if(b.hasAttribute('data-setpalette')){st.pal=b.getAttribute('data-setpalette');wr();apply();}
   else if(b.hasAttribute('data-tab')){show(b.getAttribute('data-tab'),false);}
   else if(b.id==='printBtn'){window.print();}
+  else if(b.hasAttribute('data-folds')){var open=b.getAttribute('data-folds')==='expand';
+   [].forEach.call(b.closest('[role=tabpanel]').querySelectorAll('details.fold'),function(d){d.open=open});fit();}
+  else if(b.hasAttribute('data-alltabs')){st.all=!st.all; b.setAttribute('aria-pressed',st.all?'true':'false'); show(st.tab,false,true);}
+  else if(b.hasAttribute('data-printtab')){root.classList.add('print-one'); window.print();}
  });
+ /* folds: a click or key on a summary keeps the fold's id in the link (after the browser has toggled it) */
+ document.addEventListener('click',function(e){
+  var s=e.target.closest&&e.target.closest('details.fold>summary'); if(!s)return; var d=s.parentNode;
+  setTimeout(function(){try{history.replaceState(null,'','#'+d.id)}catch(x){} fit();},0);});
+ /* the folds that start closed (the markup is open, so a page without script shows everything) */
+ [].forEach.call(document.querySelectorAll('details.fold[data-start=closed]'),function(d){d.open=false});
+ [].forEach.call(document.querySelectorAll('.foldbar,.tabtools'),function(e){e.hidden=false});
  var tl=document.querySelector('[role=tablist]');
  tl.addEventListener('keydown',function(e){
   var i=TABS.indexOf(st.tab),n=null;
@@ -1129,8 +1155,12 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
  if(window.MutationObserver)new MutationObserver(syncBook).observe(root,{attributes:true,attributeFilter:['data-theme']});
  /* paper is white: a page shown dark prints with the light tokens */
  var screenTheme;
- window.addEventListener('beforeprint',function(){screenTheme=root.getAttribute('data-theme'); if(screenTheme)root.setAttribute('data-theme','light'); fit()});
- window.addEventListener('afterprint',function(){if(screenTheme)root.setAttribute('data-theme',screenTheme)});
+ /* print shows every fold open, then puts each back as it was */
+ var folds;
+ window.addEventListener('beforeprint',function(){screenTheme=root.getAttribute('data-theme'); if(screenTheme)root.setAttribute('data-theme','light');
+  if(!folds){folds=[].map.call(document.querySelectorAll('details.fold'),function(d){var o=d.open; d.open=true; return [d,o]});} fit()});
+ window.addEventListener('afterprint',function(){if(screenTheme)root.setAttribute('data-theme',screenTheme);
+  if(folds){folds.forEach(function(f){f[0].open=f[1]}); folds=undefined;} root.classList.remove('print-one');});
  var qi=document.getElementById('q');
  if(qi){
   var sw=document.getElementById('search'),hl=document.getElementById('hits'),nh=document.getElementById('nohits'),cur=-1,hits=[];
