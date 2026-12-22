@@ -2,6 +2,9 @@
 
 ## 0.1.0 (unreleased)
 
+- YAML is read by serde-saphyr 3: a quoted or block scalar is now a string, so a numeric or boolean key written as
+  `level: "2"` is refused (write `level: 2`), and `!int`-style tags are application tags (use `!!int`).
+
 - `folio init <dir> [--lang en,uk,ru] [--name N]` writes a passing page folder (the four standard tabs, `OVERVIEW.md`
   sections 1 to 3, one example decision and question), builds it and prints the `build --check` and `check` lines;
   it refuses a folder that is not empty. `folio schema --markdown` prints the spec reference, committed as
