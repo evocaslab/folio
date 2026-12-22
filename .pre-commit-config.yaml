@@ -20,6 +20,12 @@ repos:
       - id: check-added-large-files
         args: [--maxkb=1024]
 
+  - repo: https://github.com/fsfe/reuse-tool
+    # Every file has a licence and a copyright holder (REUSE.toml).
+    rev: v6.2.0
+    hooks:
+      - id: reuse
+
   # Secret scan of the staged changes on every commit; the whole history runs nightly (nightly.yml):
   # `prek run gitleaks-history --hook-stage manual --all-files`. Never allowlist a real secret: rotate it.
   - repo: https://github.com/gitleaks/gitleaks

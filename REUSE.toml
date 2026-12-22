@@ -1,0 +1,12 @@
+version = 1
+
+# The last matching table wins, so the narrow one comes after the catch-all.
+[[annotations]]
+path = "**"
+SPDX-FileCopyrightText = "2026 EvoCASLab"
+SPDX-License-Identifier = "MIT OR Apache-2.0"
+
+[[annotations]]
+path = ["**.md", "docs/**"]
+SPDX-FileCopyrightText = "2026 EvoCASLab"
+SPDX-License-Identifier = "CC-BY-4.0"
