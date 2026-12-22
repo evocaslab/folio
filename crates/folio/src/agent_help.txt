@@ -52,6 +52,19 @@ DIAGRAM
   the build: evocaslab-atlas render <view> <atlas-dir> --format svg --interactive --id-prefix <view> -o x.svg. Any
   script but the vendored Atlas one fails the build; other active or outside content is dropped.
 
+SITE MODE
+  folio build <dir> --site <out>    Write a docs site: index.html, site.css, site.js, 404.html, favicon.svg, llms.txt,
+                                    sitemap.xml. No inline <style>, <script> or style=; CSP style-src and script-src
+                                    'self'. The same input gives the same bytes. Needs a `site:` key.
+  folio build <dir> --site <out> --check   Exit 1 when a file of <out> is stale or missing.
+  folio check <dir> --site <out>    The spec checks plus the site rules on the files in <out>: site-inline-style,
+                                    site-inline-script, site-external, site-csp, site-file, output-stale.
+  site: {url: "https://host/path/", description: {en: ...}, menu: [{label, href, icon?}], footer: [{label, href,
+  icon?}], analytics: {cloudflare_token: <hex>}}. The optional beacon adds script-src https://static.cloudflareinsights.com
+  and connect-src https://cloudflareinsights.com, and the footer says what is counted; no other host is allowed.
+  A README with unnumbered `##` headings is a source (numbered by position). A heading, section or tab takes
+  icon: <name> (see the schema). Charts and diagrams carry inline style and are refused in a site.
+
 OVERVIEW.YAML
   Required: name, languages, title, sources, tabs. Optional, with a default: schema (1), wordmark (the name), tagline
   (none), theme (built-in neutral light and dark tokens), ui.footer (built-in sentence with the name), ui.command
