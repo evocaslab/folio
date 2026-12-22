@@ -78,6 +78,12 @@ pub enum LoadError {
         #[source]
         source: std::io::Error,
     },
+    /// `folio init` was pointed at a folder that already holds something.
+    #[error("{path} is not empty: folio init writes only into a new or empty folder")]
+    NotEmpty {
+        /// The folder.
+        path: PathBuf,
+    },
     /// A schema-2 spec must name exactly one source, the English one.
     #[error("schema 2: sources must be the one English Markdown file (`sources: OVERVIEW.md`)")]
     Schema2Sources,
@@ -297,6 +303,39 @@ pub fn write_spec(dir: &Path, spec: &Spec) -> Result<(), LoadError> {
         message: e.to_string(),
     })?;
     std::fs::write(&path, text).map_err(|source| LoadError::Write { path, source })
+}
+
+/// Write the files of a new page folder (`folio init`): `files` are `(relative path, content)`. The folder is created
+/// when missing; it must not hold anything yet. Returns the paths written, in order.
+///
+/// # Errors
+///
+/// [`LoadError::NotEmpty`] when the folder has an entry, [`LoadError::Write`] when a file or folder cannot be made.
+pub fn write_new_folder(dir: &Path, files: &[(String, String)]) -> Result<Vec<PathBuf>, LoadError> {
+    let io = |path: &Path| {
+        let path = path.to_path_buf();
+        move |source| LoadError::Write { path, source }
+    };
+    if dir.exists() {
+        let mut entries = std::fs::read_dir(dir).map_err(io(dir))?;
+        if entries.next().is_some() {
+            return Err(LoadError::NotEmpty {
+                path: dir.to_path_buf(),
+            });
+        }
+    } else {
+        std::fs::create_dir_all(dir).map_err(io(dir))?;
+    }
+    let mut written = Vec::new();
+    for (name, content) in files {
+        let path = inside(dir, name)?;
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).map_err(io(parent))?;
+        }
+        std::fs::write(&path, content).map_err(io(&path))?;
+        written.push(path);
+    }
+    Ok(written)
 }
 
 /// [`load`], and for schema 2 the other languages filled from the i18n units, with their findings.
