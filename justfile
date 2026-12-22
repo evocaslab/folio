@@ -31,6 +31,7 @@ check:
     cargo run -q -- build --check . --site docs/site
     cargo run -q -- check . --site docs/site
     scripts/boundaries.sh
+    uvx reuse@6.2.0 lint
 
 # The gate under the name `hq repos-ship` runs.
 q-check: check
