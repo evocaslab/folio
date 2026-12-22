@@ -30,6 +30,17 @@
       "description": "Show a search box in the header that finds text in every tab (needs script; `/` focuses it). Default off.",
       "type": "boolean"
     },
+    "site": {
+      "description": "Site mode (`folio build <dir> --site <out>`): where the page is published and what its head, menu and footer\nsay. Optional; the offline `overview.html` ignores it.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Site"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "sources": {
       "description": "Markdown source file per language, relative to the spec; in schema 2 the one English file.",
       "$ref": "#/$defs/Text"
@@ -88,6 +99,20 @@
     "tabs"
   ],
   "$defs": {
+    "Analytics": {
+      "description": "Cloudflare Web Analytics, as the org pages count visits: one beacon script, no cookies.",
+      "type": "object",
+      "properties": {
+        "cloudflare_token": {
+          "description": "The site token of the beacon (public: it is in the page).",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "cloudflare_token"
+      ]
+    },
     "AxisType": {
       "description": "How an axis reads its values.",
       "oneOf": [
@@ -166,6 +191,13 @@
             "heading": {
               "type": "object",
               "properties": {
+                "icon": {
+                  "description": "Optional name of a built-in icon drawn before the text (see [`crate::icons::ICON_NAMES`]).",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "level": {
                   "description": "Heading level, 2 to 6.",
                   "type": "integer",
@@ -210,6 +242,13 @@
             "section": {
               "type": "object",
               "properties": {
+                "icon": {
+                  "description": "Optional name of a built-in icon drawn before the heading (see [`crate::icons::ICON_NAMES`]).",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "level": {
                   "description": "Heading level.",
                   "type": "integer",
@@ -932,6 +971,76 @@
           "type": "string",
           "const": "dropped"
         }
+      ]
+    },
+    "Site": {
+      "description": "The `site:` key: what site mode needs besides the page itself.",
+      "type": "object",
+      "properties": {
+        "analytics": {
+          "description": "Count visits with Cloudflare Web Analytics. Optional: no beacon, and the check allows no outside host.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Analytics"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "description": "Description for search results and link previews (`description` and Open Graph).",
+          "$ref": "#/$defs/Text"
+        },
+        "footer": {
+          "description": "Footer links: licence, security policy, changelog, the way back to all projects. Optional.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SiteLink"
+          }
+        },
+        "menu": {
+          "description": "Header menu: in-page links, the source repository, the docs root. Optional.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SiteLink"
+          }
+        },
+        "url": {
+          "description": "The public address of the folder, `https://` and ending in `/`: canonical link, sitemap and the 404 page.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "description"
+      ]
+    },
+    "SiteLink": {
+      "description": "A link of the site menu or footer: a label, an address and an optional icon.",
+      "type": "object",
+      "properties": {
+        "href": {
+          "description": "`#id` in the page, or an `https://` address.",
+          "type": "string"
+        },
+        "icon": {
+          "description": "Optional name of a built-in icon drawn before the label (see [`crate::icons::ICON_NAMES`]).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "label": {
+          "description": "Link text.",
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "href"
       ]
     },
     "Tab": {

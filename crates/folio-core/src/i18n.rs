@@ -202,6 +202,14 @@ pub fn spec_texts_mut(spec: &mut Spec, f: &mut dyn FnMut(&str, &mut Text)) {
             f(key, t);
         }
     }
+    if let Some(site) = &mut spec.site {
+        f("site.description", &mut site.description);
+        for (key, links) in [("menu", &mut site.menu), ("footer", &mut site.footer)] {
+            for (i, link) in links.iter_mut().enumerate() {
+                f(&format!("site.{key}.{i}"), &mut link.label);
+            }
+        }
+    }
     for tab in &mut spec.tabs {
         let at = format!("tabs.{}", tab.id);
         f(&format!("{at}.label"), &mut tab.label);

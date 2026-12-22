@@ -13,6 +13,7 @@ mod items;
 mod kit;
 mod markdown;
 mod parts;
+mod site;
 mod ui;
 
 use std::fmt::Write as _;
@@ -20,7 +21,6 @@ use std::fmt::Write as _;
 use askama::Template;
 use folio_core::{Input, Language, MARK_SCHEMA, Mark, Spec, Text};
 
-pub use icons::NAMES as ICON_NAMES;
 pub use kit::tag as ui_tag;
 
 use html::{esc, one, slash, spans};
@@ -66,6 +66,9 @@ pub enum RenderError {
     /// The built-in interface text did not parse (a bug: the unit tests parse it).
     #[error("interface text: {0}")]
     Interface(String),
+    /// The spec has no `site:` key, so there is no site to build.
+    #[error("the spec has no site: key")]
+    NoSite,
     /// The template failed (a bug: templates are checked at compile time).
     #[error("template error: {0}")]
     Template(String),
@@ -82,11 +85,8 @@ struct Page {
     csp: String,
     title: String,
     folio_version: &'static str,
-    theme_css: String,
-    fragment_css: String,
-    kit_css: &'static str,
-    css: &'static str,
-    mark: String,
+    /// The styles and the mark block (a page), or the description, links and stylesheet link (a site).
+    head_assets: String,
     skip: String,
     name: String,
     wordmark_lead: String,
@@ -106,16 +106,78 @@ struct Page {
     footer: String,
     version: String,
     about: String,
-    kit_js: &'static str,
+    /// The menu of a site, after the title; empty for a page.
+    site_nav: String,
+    /// The links and the analytics sentence of a site, after the version line; empty for a page.
+    site_footer: String,
+    /// The inline `script` elements (a page) or the one script file and the beacon (a site).
+    body_scripts: String,
+}
+
+/// The assets of one render before they go into the template.
+struct Bundle<'a> {
+    theme_css: &'a str,
+    /// Fragment, kit, page, chart and diagram styles, in the order the page has them.
+    styles: String,
+    mark_json: String,
+    js: &'a str,
+    chart_scripts: &'a str,
+    diagram_script: &'a str,
+    /// Every script of the page, in order.
+    scripts: &'a [&'a str],
+}
+
+/// The template's asset slots, and the two files a site writes for them.
+struct Parts {
+    head_assets: String,
+    body_scripts: String,
+    site_nav: String,
+    site_footer: String,
+    sheet: String,
+    script_file: String,
+}
+
+impl Bundle<'_> {
+    /// A page: everything inline, nothing in separate files.
+    fn page(&self) -> Parts {
+        Parts {
+            head_assets: format!(
+                "<style>\n{}\n{}\n</style>\n<script type=\"application/json\" id=\"folio-page\">{}</script>",
+                self.theme_css, self.styles, self.mark_json
+            ),
+            body_scripts: format!(
+                "<script>{}</script>\n<script>{}</script>{}{}",
+                kit::JS,
+                self.js,
+                self.chart_scripts,
+                self.diagram_script
+            ),
+            site_nav: String::new(),
+            site_footer: String::new(),
+            sheet: String::new(),
+            script_file: String::new(),
+        }
+    }
+
+    /// A site: the styles and scripts go to `site.css` and `site.js`, the page links them.
+    fn site(&self, s: &folio_core::Site, words: &site::Words, title: &str, lang: &str, langs: &[Language]) -> Parts {
+        Parts {
+            head_assets: site::head(s, title, lang),
+            body_scripts: site::body_scripts(s),
+            site_nav: site::nav(s, words, langs),
+            site_footer: site::footer(s, words, langs),
+            sheet: format!("{}\n{}{}\n", self.theme_css, self.styles, site::CSS),
+            script_file: self.scripts.join("\n;\n"),
+        }
+    }
+}
+
+/// What a render also hands over for a site: the one stylesheet and the one script, as the files will hold them.
+struct Rendered {
+    html: String,
+    findings: Vec<folio_core::Finding>,
+    css: String,
     js: String,
-    /// Styles of pages with charts; empty without, so their bytes do not change.
-    chart_css: String,
-    /// The `script` elements of pages with live charts, each on a new line; empty without.
-    chart_scripts: String,
-    /// Styles of pages with diagrams; empty without.
-    diagram_css: String,
-    /// The one script of a page's diagrams, on a new line; empty without.
-    diagram_script: String,
 }
 
 /// What a page's charts add to it: the styles, the script elements and the scripts the policy must allow.
@@ -195,47 +257,59 @@ pub fn render(input: &Input) -> Result<String, RenderError> {
 ///
 /// A [`RenderError`] when a block cannot be rendered (run `folio_core::validate` first for readable findings).
 pub fn render_report(input: &Input) -> Result<(String, Vec<folio_core::Finding>), RenderError> {
+    render_inner(input, false).map(|r| (r.html, r.findings))
+}
+
+/// Render the site of a spec that has a `site:` key: `index.html`, `404.html`, `site.css`, `site.js`, `favicon.svg`,
+/// `llms.txt` and `sitemap.xml`, by name. The page loads its one stylesheet and one script by `src`, has no inline
+/// style or script, and allows only its own files (`site_csp`). The same input gives the same bytes: the mark carries
+/// no clock and no git fact. Also returns the glossary findings, as [`render_report`] does.
+///
+/// # Errors
+///
+/// [`RenderError::NoSite`] without a `site:` key; otherwise as [`render_report`].
+pub fn render_site(
+    input: &Input,
+) -> Result<(std::collections::BTreeMap<String, String>, Vec<folio_core::Finding>), RenderError> {
+    let site = input.spec.site.as_ref().ok_or(RenderError::NoSite)?;
+    let rendered = render_inner(input, true)?;
+    let langs: &[Language] = &input.spec.languages;
+    let default_lang = langs.first().map_or("en", |l| l.code.as_str());
+    let ui = ui::Interface::builtin()?;
+    let mut files = std::collections::BTreeMap::new();
+    files.insert("index.html".to_owned(), rendered.html);
+    files.insert("site.css".to_owned(), rendered.css);
+    files.insert("site.js".to_owned(), rendered.js);
+    files.insert(
+        "404.html".to_owned(),
+        site::not_found(&input.spec, site, &ui, default_lang),
+    );
+    files.insert("favicon.svg".to_owned(), site::favicon(&input.spec.name));
+    files.insert("llms.txt".to_owned(), site::llms(&input.spec, site, default_lang));
+    files.insert("sitemap.xml".to_owned(), site::sitemap(site));
+    Ok((files, rendered.findings))
+}
+
+fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
     let spec = &input.spec;
+    let site = spec.site.as_ref().filter(|_| as_site);
     let langs: &[Language] = &spec.languages;
     let default_lang = langs.first().map_or("en", |l| l.code.as_str());
     let ui = ui::Interface::builtin()?;
     let chrome = |key: &str, over: Option<&Text>| ui.text(key, over, langs);
 
     let mut linked = glossary::Report::default();
-    let (tablist, panes) = tabs(input, &mut linked)?;
+    let (tablist, mut panes) = tabs(input, &mut linked)?;
+    if site.is_some() {
+        panes = site::align_classes(&panes);
+    }
     let codes: Vec<&str> = langs.iter().map(|l| l.code.as_str()).collect();
     let findings = folio_core::glossary::usage_findings(spec.glossary_terms(), &codes, &linked.used, &linked.unknown);
 
-    let mut lang_buttons = String::new();
-    for l in langs {
-        let _ = write!(
-            lang_buttons,
-            r#"<button type="button" class="tb" data-setlang="{c}" aria-pressed="false" lang="{c}" title="{n}">{lb}</button>"#,
-            c = esc(&l.code),
-            n = esc(&l.name),
-            lb = esc(&l.label),
-        );
-    }
     let choices = ["light", "dark", "system"].map(|v| (v, chrome(&format!("theme-{v}"), None)));
     let theme_switch = kit::theme_switch(&chrome("theme", spec.ui.theme.as_ref()), &choices, langs);
-    let mark = Mark {
-        schema: MARK_SCHEMA.to_owned(),
-        folio: VERSION.to_owned(),
-        ui: kit::tag().to_owned(),
-        ..input.mark.clone()
-    };
-    let about = kit::about(
-        &mark,
-        default_lang,
-        &kit::AboutText {
-            about: chrome("about", None),
-            close: chrome("close", None),
-            copy: chrome("copy-diagnostics", None),
-            copied: chrome("copied", None),
-            failed: chrome("copy-failed", None),
-        },
-        langs,
-    );
+    let mark = mark_of(input, site.is_some());
+    let about = about_panel(&mark, &ui, default_lang, langs);
     // The script's own labels, only when a block of the page asks for filter or sort controls.
     let labels = (panes.contains("data-filter") || panes.contains("data-sort") || panes.contains("<pre"))
         .then(|| ["filter", "sort", "search-none", "copy", "copied", "wrap"].map(|k| chrome(k, None)));
@@ -248,8 +322,8 @@ pub fn render_report(input: &Input) -> Result<(String, Vec<folio_core::Finding>)
     };
 
     let footer = spec.ui.footer.clone().unwrap_or_else(|| {
-        chrome("footer", None)
-            .iter()
+        let text = chrome("footer", None);
+        text.iter()
             .map(|(lang, s)| (lang.clone(), s.replace("{name}", &spec.name)))
             .collect()
     });
@@ -262,19 +336,37 @@ pub fn render_report(input: &Input) -> Result<(String, Vec<folio_core::Finding>)
     let mut scripts = [&[kit::JS, js.as_str()], chart_js.as_slice()].concat();
     let (diagram_css, diagram_script, diagram_js) = diagram::assets(spec)?;
     scripts.extend(diagram_js);
-    let csp = kit::csp(&scripts);
+    let csp = match site {
+        Some(s) => folio_core::rules::site_csp(s.analytics.is_some()),
+        None => kit::csp(&scripts),
+    };
+    let title = text_of(&spec.title, default_lang);
+    let fragment_css = fragments::page_css(input);
+    let bundle = Bundle {
+        theme_css: &input.theme_css,
+        styles: format!("{fragment_css}{}{CSS}{chart_css}{diagram_css}", kit::CSS),
+        mark_json: mark.to_json(),
+        js: &js,
+        chart_scripts: &chart_scripts,
+        diagram_script: &diagram_script,
+        scripts: &scripts,
+    };
+    let words = site::Words {
+        menu: chrome("menu", None),
+        analytics: chrome("analytics", None),
+    };
+    let parts = site.map_or_else(
+        || bundle.page(),
+        |s| bundle.site(s, &words, &title, default_lang, langs),
+    );
 
     let page = Page {
         command: esc(spec.ui.command.as_deref().unwrap_or(DEFAULT_COMMAND)),
         default_lang: esc(default_lang),
         csp,
-        title: text_of(&spec.title, default_lang),
+        title,
         folio_version: VERSION,
-        theme_css: input.theme_css.clone(),
-        fragment_css: fragments::page_css(input),
-        kit_css: kit::CSS,
-        css: CSS,
-        mark: mark.to_json(),
+        head_assets: parts.head_assets,
         skip: spans(&chrome("skip", spec.ui.skip.as_ref()), langs),
         name: esc(&spec.name),
         wordmark_lead: esc(wordmark_lead),
@@ -282,7 +374,7 @@ pub fn render_report(input: &Input) -> Result<(String, Vec<folio_core::Finding>)
         tagline: spec.tagline.as_ref().map_or_else(String::new, |t| spans(t, langs)),
         search_box,
         lang_label: slash(&chrome("lang", spec.ui.lang.as_ref()), langs),
-        lang_buttons,
+        lang_buttons: lang_buttons(langs),
         level_switch: level_switch(&panes, &ui, langs),
         theme_switch,
         print_label: slash(&chrome("print", spec.ui.print.as_ref()), langs),
@@ -293,15 +385,66 @@ pub fn render_report(input: &Input) -> Result<(String, Vec<folio_core::Finding>)
         footer: spans(&footer, langs),
         version: spec.ui.version.as_ref().map_or_else(String::new, |t| spans(t, langs)),
         about,
-        kit_js: kit::JS,
-        js,
-        chart_css,
-        chart_scripts,
-        diagram_css,
-        diagram_script,
+        site_nav: parts.site_nav,
+        site_footer: parts.site_footer,
+        body_scripts: parts.body_scripts,
     };
     let html = page.render().map_err(|e| RenderError::Template(e.to_string()))?;
-    Ok((html, findings))
+    Ok(Rendered {
+        html,
+        findings,
+        css: parts.sheet,
+        js: parts.script_file,
+    })
+}
+
+/// The version mark of the page; a site's carries no clock and no git fact, so the same sources give the same bytes.
+fn mark_of(input: &Input, as_site: bool) -> Mark {
+    let mark = Mark {
+        schema: MARK_SCHEMA.to_owned(),
+        folio: VERSION.to_owned(),
+        ui: kit::tag().to_owned(),
+        ..input.mark.clone()
+    };
+    if as_site {
+        Mark {
+            repo: None,
+            commit: None,
+            dirty: false,
+            built: None,
+            ..mark
+        }
+    } else {
+        mark
+    }
+}
+
+/// The About panel of the footer.
+fn about_panel(mark: &Mark, ui: &ui::Interface, default_lang: &str, langs: &[Language]) -> String {
+    let chrome = |key: &str| ui.text(key, None, langs);
+    let words = kit::AboutText {
+        about: chrome("about"),
+        close: chrome("close"),
+        copy: chrome("copy-diagnostics"),
+        copied: chrome("copied"),
+        failed: chrome("copy-failed"),
+    };
+    kit::about(mark, default_lang, &words, langs)
+}
+
+/// The header's language buttons.
+fn lang_buttons(langs: &[Language]) -> String {
+    let mut out = String::new();
+    for l in langs {
+        let _ = write!(
+            out,
+            r#"<button type="button" class="tb" data-setlang="{c}" aria-pressed="false" lang="{c}" title="{n}">{lb}</button>"#,
+            c = esc(&l.code),
+            n = esc(&l.name),
+            lb = esc(&l.label),
+        );
+    }
+    out
 }
 
 /// The header's level switch, only for a page with level blocks (no dead control); hidden without script.

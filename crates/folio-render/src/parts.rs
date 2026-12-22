@@ -31,9 +31,10 @@ pub(crate) fn block(input: &Input, b: &Block, lang: Option<&str>) -> Result<Stri
         }
         Block::Plain(inner) => level(input, "plain", inner, lang),
         Block::Scientific(inner) => level(input, "scientific", inner, lang),
-        Block::Heading { level, text } => {
+        Block::Heading { level, text, icon } => {
             let inner = lang.map_or_else(|| spans(text, langs), |l| one(text, l));
-            Ok(format!("<h{level}>{inner}</h{level}>"))
+            let icon = icon.as_deref().map_or_else(String::new, crate::icons::svg);
+            Ok(format!("<h{level}>{icon}{inner}</h{level}>"))
         }
         Block::Intro(heading) => {
             let l = in_split(lang, "intro")?;
@@ -45,11 +46,11 @@ pub(crate) fn block(input: &Input, b: &Block, lang: Option<&str>) -> Result<Stri
                 to_html_noted(&src.intro, l, &note(input, l, &src.intro)?)
             ))
         }
-        Block::Section { n, level } => section(input, lang, *n, *level),
+        Block::Section { n, level, icon } => section(input, lang, *n, *level, icon.as_deref()),
         Block::Sections { numbers, level } => {
             let mut out = String::new();
             for n in numbers {
-                out.push_str(&section(input, lang, *n, *level)?);
+                out.push_str(&section(input, lang, *n, *level, None)?);
             }
             Ok(out)
         }
@@ -116,8 +117,9 @@ fn features(input: &Input, items: &[Feature], lang: &str) -> Result<String, Rend
     Ok(out)
 }
 
-fn section(input: &Input, lang: Option<&str>, n: u32, level: u8) -> Result<String, RenderError> {
+fn section(input: &Input, lang: Option<&str>, n: u32, level: u8, icon: Option<&str>) -> Result<String, RenderError> {
     let l = in_split(lang, "section")?;
+    let icon = icon.map_or_else(String::new, crate::icons::svg);
     let sec = source(input, l)?
         .sections
         .get(&n)
@@ -129,11 +131,11 @@ fn section(input: &Input, lang: Option<&str>, n: u32, level: u8) -> Result<Strin
     match sec.heading.strip_suffix(FALLBACK_HEADING) {
         // a section heading still in English: marked, with the note under it
         Some(english) => Ok(format!(
-            "<h{level} lang=\"en\">{}</h{level}>\n{}{body}",
+            "<h{level} lang=\"en\">{icon}{}</h{level}>\n{}{body}",
             esc(english.trim_end()),
             fallback_note(l, &note(input, l, &sec.heading)?)
         )),
-        None => Ok(format!("<h{level}>{}</h{level}>\n{body}", esc(&sec.heading))),
+        None => Ok(format!("<h{level}>{icon}{}</h{level}>\n{body}", esc(&sec.heading))),
     }
 }
 

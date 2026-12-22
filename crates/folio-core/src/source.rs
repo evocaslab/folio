@@ -33,16 +33,24 @@ pub enum SourceError {
 
 /// Split Markdown at its `## ` lines (the text before the first one is the introduction, minus the H1 line).
 ///
-/// A `## ` inside a fenced code block is not special-cased: sources are overview documents, not READMEs.
+/// A `## ` line inside a fenced code block (a README's shell example) is not a heading. A source whose `##` headings
+/// carry no number at all, such as a README, is numbered by position: the first is 1, the second 2.
 ///
 /// # Errors
 ///
-/// A `##` heading without a leading `N.` number, or a repeated number.
+/// A `##` heading without a leading `N.` number in a source that numbers some, or a repeated number.
 pub fn split_sections(text: &str) -> Result<MdSource, SourceError> {
     let mut parts: Vec<&str> = Vec::new();
     let mut start = 0;
+    let mut fence: Option<(char, usize)> = None;
     for (idx, line) in line_offsets(text) {
-        if line.starts_with("## ") {
+        match (fence, fence_marker(line)) {
+            // a backtick in the info string makes it inline code, not a fence
+            (None, Some((c, n, info))) if !(c == '`' && info.contains('`')) => fence = Some((c, n)),
+            (Some((open, len)), Some((c, n, info))) if c == open && n >= len && info.trim().is_empty() => fence = None,
+            _ => {}
+        }
+        if fence.is_none() && line.starts_with("## ") {
             parts.push(text.get(start..idx).unwrap_or_default());
             start = idx + 3;
         }
@@ -51,10 +59,19 @@ pub fn split_sections(text: &str) -> Result<MdSource, SourceError> {
 
     let first = parts.first().copied().unwrap_or_default();
     let intro = first.split_once('\n').map_or("", |(_, rest)| rest).trim().to_owned();
+    let head_of = |part: &str| {
+        part.split_once('\n')
+            .map_or_else(|| part.to_owned(), |(h, _)| h.to_owned())
+    };
+    let by_position = parts.iter().skip(1).all(|part| parse_number(&head_of(part)).is_none());
     let mut sections = BTreeMap::new();
-    for part in parts.iter().skip(1) {
+    for (position, part) in (1_u32..).zip(parts.iter().skip(1)) {
         let (head, body) = part.split_once('\n').unwrap_or((part, ""));
-        let (number, title) = parse_number(head).ok_or_else(|| SourceError::UnnumberedHeading(head.to_owned()))?;
+        let (number, title) = if by_position {
+            (position, head.trim())
+        } else {
+            parse_number(head).ok_or_else(|| SourceError::UnnumberedHeading(head.to_owned()))?
+        };
         let section = Section {
             heading: title.to_owned(),
             body: body.trim().to_owned(),
@@ -64,6 +81,15 @@ pub fn split_sections(text: &str) -> Result<MdSource, SourceError> {
         }
     }
     Ok(MdSource { intro, sections })
+}
+
+/// The fence a line is (CommonMark): three or more backticks or tildes, with the text after them.
+fn fence_marker(line: &str) -> Option<(char, usize, &str)> {
+    let line = line.trim_start();
+    let c = line.chars().next().filter(|c| matches!(c, '`' | '~'))?;
+    let rest = line.trim_start_matches(c);
+    let n = line.len() - rest.len();
+    (n >= 3).then_some((c, n, rest))
 }
 
 /// Byte offset and text of every line (without the newline).
@@ -98,9 +124,29 @@ mod tests {
     }
 
     #[test]
-    fn unnumbered_heading_fails() {
-        let err = split_sections("# T\n\n## Nope\nx\n").unwrap_err();
+    fn an_unnumbered_heading_among_numbered_ones_fails() {
+        let err = split_sections("# T\n\n## 1. Yes\na\n\n## Nope\nx\n").unwrap_err();
         assert_eq!(err, SourceError::UnnumberedHeading("Nope".to_owned()));
+    }
+
+    #[test]
+    fn a_readme_without_numbers_is_numbered_by_position_and_fences_hide_headings() {
+        let md = "# T\n\nIntro.\n\n## Install\n```bash\n## not a heading\ncargo install x\n```\n\n## Use\nrun it\n";
+        let s = split_sections(md).unwrap();
+        assert_eq!(s.intro, "Intro.");
+        assert_eq!(s.sections.len(), 2);
+        assert_eq!(s.sections[&1].heading, "Install");
+        assert!(s.sections[&1].body.contains("## not a heading"));
+        assert_eq!(s.sections[&2].heading, "Use");
+    }
+
+    #[test]
+    fn a_fence_closes_only_on_its_own_length_and_inline_backticks_open_none() {
+        let md = "# T\n\n## A\n````md\n```bash\n## inside\n```\n````\n```x``` is inline\n\n## B\nb\n";
+        let s = split_sections(md).unwrap();
+        assert_eq!(s.sections.len(), 2);
+        assert!(s.sections[&1].body.contains("## inside"));
+        assert_eq!(s.sections[&2].heading, "B");
     }
 
     #[test]
