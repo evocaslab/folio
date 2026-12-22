@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-23)
 
 - Site mode: `folio build <dir> --site <out>` writes a docs site (`index.html`, `site.css`, `site.js`, `404.html`,
   `favicon.svg`, `llms.txt`, `sitemap.xml`) with no inline style or script and a CSP of `'self'`; `folio check <dir>
