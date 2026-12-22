@@ -191,7 +191,9 @@ pub fn item_findings(spec: &Spec, sources: &[(String, String)]) -> Vec<Finding> 
             }
         }
     }
-    for (name, text) in sources {
+    // A docs site without a decision or question has nothing to refer to: a `D-1` in its prose is an example.
+    let docs_prose = spec.site.is_some() && items.is_empty();
+    for (name, text) in sources.iter().filter(|_| !docs_prose) {
         for (n, line) in text.lines().enumerate() {
             for (_, r) in item_refs(line) {
                 if !first.contains_key(r) {
