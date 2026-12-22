@@ -16,6 +16,7 @@ string (`{en: Overview, uk: Огляд}`). Every example below builds: a test wr
 | `name` | string | yes | Product name, for accessible labels. |
 | `schema` | integer | no | Schema number: `SCHEMA` (the default) or `SCHEMA_I18N`. |
 | `search` | boolean | no | Show a search box in the header that finds text in every tab (needs script; `/` focuses it). Default off. |
+| `site` | Site | no | Site mode (`folio build <dir> --site <out>`): where the page is published and what its head, menu and footer say. Optional; the offline `overview.html` ignores it. |
 | `sources` | Text | yes | Markdown source file per language, relative to the spec; in schema 2 the one English file. |
 | `tabs` | list of Tab | yes | The tabs, in order. |
 | `tagline` | Text | no | Tagline per language. Optional. |
@@ -112,6 +113,7 @@ A heading with its text in every language as inline spans, or in the current lan
 
 | Key | Type | Required | What it is |
 | --- | --- | --- | --- |
+| `icon` | string | no | Optional name of a built-in icon drawn before the text (see `crate::icons::ICON_NAMES`). |
 | `level` | integer | yes | Heading level, 2 to 6. |
 | `text` | Text | yes | The text. |
 
@@ -139,6 +141,7 @@ One numbered Markdown section of the language's source, as a heading and its bod
 
 | Key | Type | Required | What it is |
 | --- | --- | --- | --- |
+| `icon` | string | no | Optional name of a built-in icon drawn before the heading (see `crate::icons::ICON_NAMES`). |
 | `level` | integer | yes | Heading level. |
 | `n` | integer | yes | Section number. |
 | `start` | open \| closed | no | `closed`: the fold starts closed once the script runs. The markup is always open. |
@@ -347,7 +350,7 @@ It reads: `diagrams/service.svg`.
 
 A tab's `icon` is one of these names (an unknown name draws no icon). The standard tabs use `info`, `palette`, `list` and `help`; `print`, `sun`, `moon` and `auto` are the page chrome's own.
 
-`info`, `palette`, `list`, `help`, `print`, `sun`, `moon`, `auto`
+`auto`, `book`, `check`, `code`, `download`, `external`, `file`, `help`, `home`, `info`, `link`, `list`, `moon`, `palette`, `play`, `print`, `shield`, `sun`, `terminal`, `wrench`
 
 ## Theme tokens
 

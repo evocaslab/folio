@@ -27,6 +27,8 @@ check:
     cargo run -q -- check fixtures/charts
     cargo run -q -- check fixtures/diagrams
     cargo run -q -- check fixtures/folds
+    cargo run -q -- build --check fixtures/site --site fixtures/site/public
+    cargo run -q -- check fixtures/site --site fixtures/site/public
     scripts/boundaries.sh
 
 # The gate under the name `hq repos-ship` runs.

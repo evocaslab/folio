@@ -1,0 +1,15 @@
+# Folio Site
+
+> A docs site built from one README, with no inline style or script.
+
+A docs site from one README.
+
+## Pages
+
+- [Start](https://example.github.io/folio-site/#pan-start)
+- [Use](https://example.github.io/folio-site/#pan-use)
+
+## Links
+
+- [Source](https://github.com/evocaslab/folio)
+- [Repository](https://github.com/evocaslab/folio)

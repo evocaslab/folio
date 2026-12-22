@@ -11,7 +11,7 @@ use crate::RenderError;
 
 /// The keys every `ui.<lang>.yaml` has, in a fixed order (the ones `render` asks for).
 #[cfg(test)]
-const KEYS: [&str; 52] = [
+const KEYS: [&str; 56] = [
     "collapse-all",
     "expand-all",
     "show-all-tabs",
@@ -64,6 +64,10 @@ const KEYS: [&str; 52] = [
     "chart-zoom-in",
     "chart-zoom-out",
     "chart-plot",
+    "menu",
+    "analytics",
+    "not-found",
+    "back-home",
 ];
 
 /// The language used when a content language has no built-in map.

@@ -31,9 +31,10 @@ pub(crate) fn block(input: &Input, b: &Block, lang: Option<&str>) -> Result<Stri
         }
         Block::Plain(inner) => level(input, "plain", inner, lang),
         Block::Scientific(inner) => level(input, "scientific", inner, lang),
-        Block::Heading { level, text } => {
+        Block::Heading { level, text, icon } => {
             let inner = lang.map_or_else(|| spans(text, langs), |l| one(text, l));
-            Ok(format!("<h{level}>{inner}</h{level}>"))
+            let icon = icon.as_deref().map_or_else(String::new, crate::icons::svg);
+            Ok(format!("<h{level}>{icon}{inner}</h{level}>"))
         }
         Block::Intro(heading) => {
             let l = in_split(lang, "intro")?;
@@ -45,11 +46,11 @@ pub(crate) fn block(input: &Input, b: &Block, lang: Option<&str>) -> Result<Stri
                 to_html_noted(&src.intro, l, &note(input, l, &src.intro)?)
             ))
         }
-        Block::Section { n, level, start } => section(input, lang, *n, *level, *start),
+        Block::Section { n, level, start, icon } => section(input, lang, *n, *level, *start, icon.as_deref()),
         Block::Sections { numbers, level, start } => {
             let mut out = String::new();
             for n in numbers {
-                out.push_str(&section(input, lang, *n, *level, *start)?);
+                out.push_str(&section(input, lang, *n, *level, *start, None)?);
             }
             Ok(out)
         }
@@ -116,8 +117,16 @@ fn features(input: &Input, items: &[Feature], lang: &str) -> Result<String, Rend
     Ok(out)
 }
 
-fn section(input: &Input, lang: Option<&str>, n: u32, level: u8, start: Start) -> Result<String, RenderError> {
+fn section(
+    input: &Input,
+    lang: Option<&str>,
+    n: u32,
+    level: u8,
+    start: Start,
+    icon: Option<&str>,
+) -> Result<String, RenderError> {
     let l = in_split(lang, "section")?;
+    let icon = icon.map_or_else(String::new, crate::icons::svg);
     let sec = source(input, l)?
         .sections
         .get(&n)
@@ -132,10 +141,13 @@ fn section(input: &Input, lang: Option<&str>, n: u32, level: u8, start: Start) -
     let (heading, fallback) = match sec.heading.strip_suffix(FALLBACK_HEADING) {
         // a section heading still in English: marked, with the note under it
         Some(english) => (
-            format!("<h{level} lang=\"en\">{}</h{level}>", esc(english.trim_end())),
+            format!("<h{level} lang=\"en\">{icon}{}</h{level}>", esc(english.trim_end())),
             fallback_note(l, &note(input, l, &sec.heading)?),
         ),
-        None => (format!("<h{level}>{}</h{level}>", esc(&sec.heading)), String::new()),
+        None => (
+            format!("<h{level}>{icon}{}</h{level}>", esc(&sec.heading)),
+            String::new(),
+        ),
     };
     Ok(format!(
         "<details class=\"fold\" id=\"{id}\" open{closed}><summary>{heading}</summary>\n{fallback}{body}</details>"

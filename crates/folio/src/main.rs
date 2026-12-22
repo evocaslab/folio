@@ -30,6 +30,10 @@ enum Command {
         /// `SOURCE_DATE_EPOCH` does the same.
         #[arg(long)]
         reproducible: bool,
+        /// Build the site instead (the spec needs a `site:` key): `index.html`, `404.html`, `site.css`, `site.js`,
+        /// `favicon.svg`, `llms.txt` and `sitemap.xml` in this folder, with no inline style or script.
+        #[arg(long, value_name = "OUT")]
+        site: Option<PathBuf>,
     },
     /// Check a page folder: the spec contract and the page rules (ids, links, network, size, deny list, current
     /// output). Exit 1 when anything is found.
@@ -39,6 +43,10 @@ enum Command {
         /// `text`: one `code path: message` line per finding; `json`: one `{code, path, message}` object per line.
         #[arg(long, value_enum, default_value_t = Format::Text)]
         format: Format,
+        /// Check the site folder `OUT` as well: the files on disk against the site rules, and each against what the
+        /// sources build. The committed `overview.html` is not compared then.
+        #[arg(long, value_name = "OUT")]
+        site: Option<PathBuf>,
     },
     /// Write a passing page folder: `overview.yaml` with the four standard tabs, `OVERVIEW.md` sections 1 to 3, one
     /// example decision and question; build it, then run `build --check` and `check` on it. Refuses a folder that
@@ -70,6 +78,7 @@ enum Command {
 }
 
 mod i18n_cmd;
+mod site_cmd;
 
 /// Version of every JSON object folio prints (`check --format json` lines, `i18n todo --json` entries); bumped on a
 /// breaking change of their shape.
@@ -115,16 +124,18 @@ fn run(cli: &Cli) -> Result<ExitCode> {
             dir,
             check,
             reproducible,
+            site,
         } => build(
             dir,
             *check,
             *reproducible || std::env::var_os("SOURCE_DATE_EPOCH").is_some(),
+            site.as_deref(),
         ),
-        Command::Check { dir, format } => Ok(check(dir, *format)),
+        Command::Check { dir, format, site } => Ok(check(dir, *format, site.as_deref())),
         Command::Init { dir, lang, name } => init(dir, lang, name.as_deref()),
         Command::Schema { markdown } => {
             let text = if *markdown {
-                folio_core::reference_markdown(&folio_render::ICON_NAMES)
+                folio_core::reference_markdown(&folio_core::icons::ICON_NAMES)
             } else {
                 folio_core::json_schema()
             };
@@ -154,15 +165,15 @@ fn init(dir: &std::path::Path, langs: &[String], name: Option<&str>) -> Result<E
     for path in &written {
         let _ = writeln!(stdout, "wrote {}", path.display());
     }
-    if build(dir, false, true)? != ExitCode::SUCCESS || build(dir, true, true)? != ExitCode::SUCCESS {
+    if build(dir, false, true, None)? != ExitCode::SUCCESS || build(dir, true, true, None)? != ExitCode::SUCCESS {
         return Ok(ExitCode::FAILURE);
     }
-    Ok(check(dir, Format::Text))
+    Ok(check(dir, Format::Text, None))
 }
 
 /// Every finding of `folio check` for `dir`: a load or render failure is one `load` finding, not an error exit, so
 /// the JSON stream is always complete.
-fn findings(dir: &std::path::Path) -> Vec<Finding> {
+fn findings(dir: &std::path::Path, site: Option<&std::path::Path>) -> Vec<Finding> {
     let load = |e: &dyn std::fmt::Display| vec![Finding::new(rules::LOAD, dir.display().to_string(), e.to_string())];
     let (mut input, i18n) = match folio_load::load_page(dir) {
         Ok(page) => (page.input, page.i18n),
@@ -183,6 +194,12 @@ fn findings(dir: &std::path::Path) -> Vec<Finding> {
         let mut all = contract;
         all.append(&mut out);
         return all;
+    }
+    if let Some(site_dir) = site {
+        out.extend(site_cmd::check_findings(&input, site_dir));
+        let theme = input.spec.theme.as_deref().unwrap_or("theme");
+        out.extend(folio_core::theme_findings(theme, &input.theme_css));
+        return out;
     }
     let committed = folio_load::read_page(&dir.join(OUTPUT));
     let mark = committed
@@ -260,8 +277,8 @@ fn mark_summary(dir: &std::path::Path) -> Option<String> {
     ))
 }
 
-fn check(dir: &std::path::Path, format: Format) -> ExitCode {
-    let found = findings(dir);
+fn check(dir: &std::path::Path, format: Format, site: Option<&std::path::Path>) -> ExitCode {
+    let found = findings(dir, site);
     let mut stdout = std::io::stdout();
     for f in &found {
         let line = match format {
@@ -292,7 +309,7 @@ fn check(dir: &std::path::Path, format: Format) -> ExitCode {
                 format!(" ({warned} warning(s))")
             };
             let _ = writeln!(stdout, "ok: {} passes every check{note}", dir.display());
-            if let Some(summary) = mark_summary(dir) {
+            if let Some(summary) = mark_summary(dir).filter(|_| site.is_none()) {
                 let _ = writeln!(stdout, "{summary}");
             }
         } else {
@@ -306,7 +323,7 @@ fn check(dir: &std::path::Path, format: Format) -> ExitCode {
     }
 }
 
-fn build(dir: &std::path::Path, check: bool, reproducible: bool) -> Result<ExitCode> {
+fn build(dir: &std::path::Path, check: bool, reproducible: bool, site: Option<&std::path::Path>) -> Result<ExitCode> {
     let print = |findings: &[Finding]| -> Result<()> {
         let mut err = std::io::stderr();
         for f in findings {
@@ -320,6 +337,9 @@ fn build(dir: &std::path::Path, check: bool, reproducible: bool) -> Result<ExitC
     };
     if let Err(findings) = folio_core::validate(&input) {
         print(&findings)?;
+    }
+    if let Some(site_dir) = site {
+        return site_cmd::build(dir, &input, site_dir, check);
     }
     let out = dir.join(OUTPUT);
     let current = if check {

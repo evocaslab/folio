@@ -7,7 +7,13 @@
   its parents, toggling keeps its id in the address, print opens every fold and restores them. Each tab gets collapse
   all / expand all, the tab bar gets "show all tabs" and "print this tab" (all hidden without script), and
   `contents: true` on a tab lists its section headings (B-261127-folio-folds-and-contents).
-
+- Site mode: `folio build <dir> --site <out>` writes a docs site (`index.html`, `site.css`, `site.js`, `404.html`,
+  `favicon.svg`, `llms.txt`, `sitemap.xml`) with no inline style or script and a CSP of `'self'`; `folio check <dir>
+  --site <out>` fails an inline style or script, an outside host and a stale file (rules `site-inline-style`,
+  `site-inline-script`, `site-external`, `site-csp`, `site-file`). The `site:` key holds url, description, menu, footer
+  and an optional Cloudflare Web Analytics token; menu entries, headings and tabs take a named `icon`; a README with
+  unnumbered `##` headings is a valid source. The default `overview.html` is unchanged
+  (B-261210-folio-site-mode).
 - `folio init <dir> [--lang en,uk,ru] [--name N]` writes a passing page folder (the four standard tabs, `OVERVIEW.md`
   sections 1 to 3, one example decision and question), builds it and prints the `build --check` and `check` lines;
   it refuses a folder that is not empty. `folio schema --markdown` prints the spec reference, committed as
