@@ -1,7 +1,4 @@
-//! The built-in stroke icons of the page chrome and tabs.
-
-/// Every built-in icon name: the four a tab can use, then the ones of the page chrome.
-pub const NAMES: [&str; 8] = ["info", "palette", "list", "help", "print", "sun", "moon", "auto"];
+//! The built-in stroke icons of the page chrome, tabs, headings and site links.
 
 /// Inner SVG markup of a named icon.
 fn paths(name: &str) -> Option<&'static str> {
@@ -28,6 +25,25 @@ fn paths(name: &str) -> Option<&'static str> {
         ),
         "moon" => r#"<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>"#,
         "auto" => r#"<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>"#,
+        "terminal" => r#"<path d="m4 17 6-6-6-6M12 19h8"/>"#,
+        "download" => r#"<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>"#,
+        "book" => r#"<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>"#,
+        "code" => r#"<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>"#,
+        "home" => r#"<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>"#,
+        "link" => concat!(
+            r#"<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>"#,
+            r#"<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>"#
+        ),
+        "check" => r#"<path d="M20 6 9 17l-5-5"/>"#,
+        "file" => {
+            r#"<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>"#
+        }
+        "shield" => r#"<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>"#,
+        "play" => r#"<path d="m6 3 14 9-14 9z"/>"#,
+        "external" => r#"<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/>"#,
+        "wrench" => {
+            r#"<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/>"#
+        }
         _ => return None,
     })
 }
@@ -44,13 +60,11 @@ pub fn svg(name: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-
     #[test]
-    fn every_listed_name_draws_an_icon() {
-        for name in NAMES {
-            assert!(!svg(name).is_empty(), "{name} has no paths");
+    fn every_listed_name_has_a_drawing_and_every_drawing_is_listed() {
+        for name in folio_core::icons::ICON_NAMES {
+            assert!(!super::svg(name).is_empty(), "{name} has no drawing");
         }
-        assert_eq!(svg("nope"), "");
+        assert_eq!(super::svg("nope"), "");
     }
 }

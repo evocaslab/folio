@@ -256,6 +256,9 @@ pub enum Block {
         level: u8,
         /// The text.
         text: Text,
+        /// Optional name of a built-in icon drawn before the text (see [`crate::icons::ICON_NAMES`]).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        icon: Option<String>,
     },
     /// The lead card: a heading and the introduction of the language's Markdown source. Only inside a split.
     Intro(Text),
@@ -265,6 +268,9 @@ pub enum Block {
         n: u32,
         /// Heading level.
         level: u8,
+        /// Optional name of a built-in icon drawn before the heading (see [`crate::icons::ICON_NAMES`]).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        icon: Option<String>,
     },
     /// Several numbered sections in order. Only inside a split.
     Sections {
@@ -568,6 +574,46 @@ pub struct Tab {
     pub blocks: Vec<Block>,
 }
 
+/// A link of the site menu or footer: a label, an address and an optional icon.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SiteLink {
+    /// Link text.
+    pub label: Text,
+    /// `#id` in the page, or an `https://` address.
+    pub href: String,
+    /// Optional name of a built-in icon drawn before the label (see [`crate::icons::ICON_NAMES`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+}
+
+/// Cloudflare Web Analytics, as the org pages count visits: one beacon script, no cookies.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Analytics {
+    /// The site token of the beacon (public: it is in the page).
+    pub cloudflare_token: String,
+}
+
+/// The `site:` key: what site mode needs besides the page itself.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Site {
+    /// The public address of the folder, `https://` and ending in `/`: canonical link, sitemap and the 404 page.
+    pub url: String,
+    /// Description for search results and link previews (`description` and Open Graph).
+    pub description: Text,
+    /// Header menu: in-page links, the source repository, the docs root. Optional.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub menu: Vec<SiteLink>,
+    /// Footer links: licence, security policy, changelog, the way back to all projects. Optional.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub footer: Vec<SiteLink>,
+    /// Count visits with Cloudflare Web Analytics. Optional: no beacon, and the check allows no outside host.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub analytics: Option<Analytics>,
+}
+
 /// The whole `overview.yaml`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -600,6 +646,10 @@ pub struct Spec {
     /// Show a search box in the header that finds text in every tab (needs script; `/` focuses it). Default off.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub search: bool,
+    /// Site mode (`folio build <dir> --site <out>`): where the page is published and what its head, menu and footer
+    /// say. Optional; the offline `overview.html` ignores it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub site: Option<Site>,
     /// Settings of `folio check`. Optional: every key has a default.
     #[serde(default, skip_serializing_if = "CheckConfig::is_default")]
     pub check: CheckConfig,
