@@ -5,4 +5,4 @@ parent: folio
 tech: "GitHub Actions"
 sources:
   - {kind: file, ref: .github/workflows/ci.yml}
-description: "Each job has a time limit and read-only token permissions; a newer push to a pull request cancels its older run. The checks job also fails a stale fixture page (the composite and folds ones included) or a stale docs site (docs/site/). The gate includes reuse lint (every file has a licence). On a pull request autofix.yml commits what the fixer hooks, lint fixes and regeneration change, runs the gate on that commit and reports it as the required check."
+description: "Each job has a time limit and read-only token permissions; a newer push to a pull request cancels its older run. The checks job also fails a stale fixture page (the composite and folds ones included) or a stale docs site (docs/site/). The gate includes reuse lint (every file has a licence). On a pull request autofix.yml commits what the fixer hooks, lint fixes and regeneration change, runs the gate on that commit and reports it as the required check. The fix job rebuilds the pages without a build time, from the full history; the gate checks out a given commit only on a pull request run."
