@@ -14,6 +14,10 @@ close: Close
 copy-diagnostics: Copy diagnostics
 copy-failed: Copy failed
 print: Print
+print-tab: Print this tab
+show-all-tabs: Show all tabs
+collapse-all: Collapse all
+expand-all: Expand all
 contents: Contents
 why: Why
 alternatives: Options considered
@@ -47,3 +51,7 @@ wrap: Wrap lines
 see-also: See also
 glossary-az: Terms by first letter
 footer: "{name} overview, built with"
+menu: Site menu
+analytics: No cookies. Anonymous page-view statistics without tracking individuals (Cloudflare Web Analytics).
+not-found: Page not found
+back-home: Back to the start page

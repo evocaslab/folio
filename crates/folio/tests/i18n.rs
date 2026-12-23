@@ -77,7 +77,7 @@ fn english_only_spec_with_units_builds_the_committed_page() {
         assert!(input.sources.contains_key(lang), "no {lang} source");
     }
     let committed = fs::read_to_string(fixture().join("overview.html")).unwrap();
-    // as `folio check` does: the last commit depends on the checkout (a shallow CI clone answers with its HEAD)
+    // as `folio check` does: the last commit depends on the checkout (a shallow CI clone may have none)
     input
         .mark
         .carry_provenance(&folio_core::Mark::from_page(&committed).unwrap());
@@ -322,7 +322,7 @@ fn an_orphan_unit_is_reported_and_its_heading_shows_english() {
     let html = folio_render::render(&folio_load::load(&dir).unwrap()).unwrap();
     assert!(
         html.contains(
-            "<h3 lang=\"en\">What Mentalang is</h3>\n<p class=\"fallback-note\" lang=\"uk\">Ще не перекладено; показано англійською</p>"
+            "<summary><h3 lang=\"en\">What the product is</h3></summary>\n<p class=\"fallback-note\" lang=\"uk\">Ще не перекладено; показано англійською</p>"
         ),
         "the English section heading is not marked"
     );

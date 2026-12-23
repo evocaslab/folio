@@ -20,12 +20,20 @@ check:
     cargo run -q -- build --check fixtures/minimal
     cargo run -q -- build --check fixtures/charts
     cargo run -q -- build --check fixtures/diagrams
+    cargo run -q -- build --check fixtures/folds
     cargo run -q -- check fixtures/mentalang
     cargo run -q -- check fixtures/composite
     cargo run -q -- check fixtures/minimal
     cargo run -q -- check fixtures/charts
     cargo run -q -- check fixtures/diagrams
+    cargo run -q -- check fixtures/folds
+    cargo run -q -- build --check fixtures/site --site fixtures/site/public
+    cargo run -q -- check fixtures/site --site fixtures/site/public
+    # folio's own docs site (docs/site/, published by pages.yml) stays current with README.md
+    cargo run -q -- build --check . --site docs/site
+    cargo run -q -- check . --site docs/site
     scripts/boundaries.sh
+    uvx reuse@6.2.0 lint
 
 # The gate under the name `hq repos-ship` runs.
 q-check: check

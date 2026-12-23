@@ -8,17 +8,13 @@
 <meta name="color-scheme" content="light dark">
 <meta name="generator" content="folio {{ folio_version }}">
 <title>{{ title|safe }}</title>
-<style>
-{{ theme_css|safe }}
-{{ fragment_css|safe }}{{ kit_css|safe }}{{ css|safe }}{{ chart_css|safe }}{{ diagram_css|safe }}
-</style>
-<script type="application/json" id="folio-page">{{ mark|safe }}</script>
+{{ head_assets|safe }}
 </head>
 <body>
 <a class="skip" href="#main">{{ skip|safe }}</a>
 <header class="top">
  <div class="id"><div><h1 class="wm" aria-label="{{ name|safe }}"><span>{{ wordmark_lead|safe }}</span><span class="lg">{{ wordmark_tail|safe }}</span></h1>
- {% if !tagline.is_empty() %}<p class="sub">{{ tagline|safe }}</p>{% endif %}</div></div>
+ {% if !tagline.is_empty() %}<p class="sub">{{ tagline|safe }}</p>{% endif %}</div></div>{{ site_nav|safe }}
  <div class="tools">
 {{ search_box|safe }}
   <div class="seg" role="group" aria-label="{{ lang_label|safe }}">{{ lang_buttons|safe }}</div>{{ level_switch|safe }}
@@ -28,11 +24,11 @@
 </header>
 <main id="main">
 <div class="tablist" role="tablist" aria-label="{{ tabs_label|safe }}">{{ tablist|safe }}</div>
+{{ tabtools|safe }}
 {{ panes|safe }}
 </main>
-<footer><p>{{ footer|safe }} <code>{{ command|safe }}</code>.</p>{% if !version.is_empty() %}<p>{{ version|safe }}</p>{% endif %}
+<footer><p>{{ footer|safe }} <code>{{ command|safe }}</code>.</p>{% if !version.is_empty() %}<p>{{ version|safe }}</p>{% endif %}{{ site_footer|safe }}
 {{ about|safe }}</footer>
-<script>{{ kit_js|safe }}</script>
-<script>{{ js|safe }}</script>{{ chart_scripts|safe }}{{ diagram_script|safe }}
+{{ body_scripts|safe }}
 </body>
 </html>

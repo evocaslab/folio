@@ -24,8 +24,14 @@ page. `folio schema` prints the JSON Schema of `overview.yaml`; read it before a
 
 ## A new page
 
-The smallest `overview.yaml` needs `name`, `languages`, `title`, `sources` and `tabs` (copy `fixtures/minimal` of the
-folio repo). `theme`, `ui`, `wordmark`, `tagline` and `schema` are optional: add them only when the project needs its
+Run `folio init <dir> [--lang en,uk] [--name N]`: it writes a passing folder (the four standard tabs, `OVERVIEW.md`
+sections 1 to 3, one example decision and question), builds it and prints the `build --check` and `check` lines; it
+refuses a folder that is not empty. Then edit the texts. Every key, every block kind with a minimal example, the icon
+names and the theme tokens are in the spec reference: `folio schema --markdown` (committed as `docs/spec.md` in the
+folio repo). Read it before you write a block.
+
+The smallest `overview.yaml` needs `name`, `languages`, `title`, `sources` and `tabs` (`fixtures/minimal` of the folio
+repo is the bare minimum). `theme`, `ui`, `wordmark`, `tagline` and `schema` are optional: add them only when the project needs its
 own. A `theme` file replaces folio's built-in colour tokens as a whole.
 
 ```yaml
@@ -46,6 +52,8 @@ tabs:
 ## The loop
 
 1. Edit `overview.yaml` or a Markdown source (keep `## N. Title` section headings; a section is referenced by number).
+   Each referenced section is a fold (`<details>`, open in the markup); `start: closed` on `section`/`sections` closes
+   it once the script runs, and `contents: true` on a tab lists its sections.
 2. `folio build --reproducible <dir>`: writes `<dir>/overview.html` without the build time, so it rebuilds byte for
    byte. Exit 1 with findings on stderr when the spec contract fails.
 3. `folio check --format json <dir>`: JSON Lines, one `{code, message, path, schema_version}` object per finding
@@ -77,6 +85,11 @@ tabs:
   `summary` says in one sentence what the chart shows. See `fixtures/charts` in folio.
 - Parts and flows of a system are a `diagram` block (`svg`, `title`, `summary`): an Atlas interactive SVG rendered
   before the build with its own `--id-prefix`; never edit the SVG by hand. See `fixtures/diagrams` in folio.
+- A docs site is `folio build <dir> --site <out>` with a `site:` key (url, description, menu, footer, optional
+  `analytics.cloudflare_token`); check it with `folio check <dir> --site <out>` and fix by the `site-*` codes. Never
+  put `<style>`, `<script>`, `style=` or an outside host in it; no charts or diagrams in a site. A README with
+  unnumbered `##` headings is a valid source. `icon: <name>` (names in `folio schema`) goes on menu entries, headings
+  and tabs. `schema_version` stays 1: the new keys are additive.
 - Keep the page offline: no `http(s)://` outside a link's `href` (`network-ref`), no scripts in fragments.
 - Decision ids are `D-<n>`, question ids `Q-<n>`; a `D-<n>` / `Q-<n>` in a text must name an item on the page.
 - Do not rewrite a fragment's HTML: it is generated (brandforge); regenerate it there.
