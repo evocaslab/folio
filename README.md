@@ -10,7 +10,7 @@ that want their overview, brand, decisions and open questions on one offline pag
 - **How.** `cargo install --locked --git https://github.com/evocaslab/folio evocaslab-folio`, then
   `folio build <dir>`.
 
-Status: walking skeleton (slice 1). The spec format (`overview.yaml`) is provisional.
+Status: experimental. The spec format (`overview.yaml`) is provisional.
 
 ## Install
 
@@ -464,6 +464,7 @@ The page size is also a test (`page_stays_within_its_size_budget`); CI enforces 
 
 ## Docs
 
+[WHY.md](https://github.com/evocaslab/folio/blob/main/WHY.md) (why this and not another),
 [ARCHITECTURE.md](https://github.com/evocaslab/folio/blob/main/ARCHITECTURE.md) (crates and flows), [docs/user-stories.md](https://github.com/evocaslab/folio/blob/main/docs/user-stories.md) (goals and the
 tests that prove them), [docs/brand.md](https://github.com/evocaslab/folio/blob/main/docs/brand.md) (name and voice).
 
