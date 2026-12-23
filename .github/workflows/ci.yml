@@ -56,7 +56,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ github.event_name == 'pull_request' && inputs.ref || '' }}
           # The dev-flow check reads the history to tell whether the flow model is current.
           fetch-depth: 0
           persist-credentials: false
@@ -125,7 +125,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ github.event_name == 'pull_request' && inputs.ref || '' }}
           fetch-depth: 0
           persist-credentials: false
       # A conflict fails the gate. The merge stays on the runner.
@@ -155,7 +155,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ github.event_name == 'pull_request' && inputs.ref || '' }}
           fetch-depth: 0
           persist-credentials: false
       # A conflict fails the gate. The merge stays on the runner.
