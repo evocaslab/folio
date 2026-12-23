@@ -233,11 +233,112 @@ pub struct CardPart {
     pub text: Option<Text>,
     /// Optional chip list.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub chips: Vec<Text>,
+    pub chips: Vec<Chip>,
+}
+
+/// The state a status chip names. The chip's text says it in words; the state only picks the look.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ChipState {
+    /// Done or healthy.
+    Ok,
+    /// Needs attention.
+    Warn,
+    /// Not done yet.
+    Todo,
+    /// Cannot move.
+    Blocked,
+    /// Not checked.
+    Unknown,
+}
+
+impl ChipState {
+    /// The key as written in the spec.
+    #[must_use]
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::Ok => "ok",
+            Self::Warn => "warn",
+            Self::Todo => "todo",
+            Self::Blocked => "blocked",
+            Self::Unknown => "unknown",
+        }
+    }
+}
+
+/// A chip with a state: `{state: warn, text: ...}`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct StatusChip {
+    /// The state.
+    pub state: ChipState,
+    /// The words shown.
+    pub text: Text,
+}
+
+/// A chip: a plain text, or a text with a state.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum Chip {
+    /// With a state. Tried first: a plain text's language map never has a `state` key.
+    Status(StatusChip),
+    /// Text only.
+    Plain(Text),
+}
+
+impl Chip {
+    /// The words shown.
+    #[must_use]
+    pub const fn text(&self) -> &Text {
+        match self {
+            Self::Status(c) => &c.text,
+            Self::Plain(t) => t,
+        }
+    }
+
+    /// The words shown, to fill in translations.
+    pub const fn text_mut(&mut self) -> &mut Text {
+        match self {
+            Self::Status(c) => &mut c.text,
+            Self::Plain(t) => t,
+        }
+    }
+
+    /// The state, when the chip has one.
+    #[must_use]
+    pub const fn state(&self) -> Option<ChipState> {
+        match self {
+            Self::Status(c) => Some(c.state),
+            Self::Plain(_) => None,
+        }
+    }
 }
 
 /// A card is a list of parts.
 pub type Card = Vec<CardPart>;
+
+/// How a section fold starts.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Start {
+    /// Open (the default, and always the markup).
+    #[default]
+    Open,
+    /// Closed by the script; a link to it, a search hit and print open it.
+    Closed,
+}
+
+impl Start {
+    /// True for the default, so a serialised block leaves it out.
+    #[must_use]
+    #[expect(
+        clippy::trivially_copy_pass_by_ref,
+        reason = "serde's skip_serializing_if passes a reference"
+    )]
+    pub const fn is_open(&self) -> bool {
+        matches!(self, Self::Open)
+    }
+}
 
 /// A block of a tab panel.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -256,6 +357,9 @@ pub enum Block {
         level: u8,
         /// The text.
         text: Text,
+        /// Optional name of a built-in icon drawn before the text (see [`crate::icons::ICON_NAMES`]).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        icon: Option<String>,
     },
     /// The lead card: a heading and the introduction of the language's Markdown source. Only inside a split.
     Intro(Text),
@@ -265,6 +369,12 @@ pub enum Block {
         n: u32,
         /// Heading level.
         level: u8,
+        /// `closed`: the fold starts closed once the script runs. The markup is always open.
+        #[serde(default, skip_serializing_if = "Start::is_open")]
+        start: Start,
+        /// Optional name of a built-in icon drawn before the heading (see [`crate::icons::ICON_NAMES`]).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        icon: Option<String>,
     },
     /// Several numbered sections in order. Only inside a split.
     Sections {
@@ -272,6 +382,9 @@ pub enum Block {
         numbers: Vec<u32>,
         /// Heading level.
         level: u8,
+        /// `closed`: every fold of the list starts closed once the script runs.
+        #[serde(default, skip_serializing_if = "Start::is_open")]
+        start: Start,
     },
     /// A grid of cards. Only inside a split.
     Cards(Vec<Card>),
@@ -304,6 +417,15 @@ impl Block {
         match self {
             Self::LangSplit(inner) | Self::Plain(inner) | Self::Scientific(inner) => Some(inner),
             _ => None,
+        }
+    }
+
+    /// Whether this block, or a block inside a wrapper, is a `section` or `sections` block.
+    #[must_use]
+    pub fn has_section(&self) -> bool {
+        match self {
+            Self::Section { .. } | Self::Sections { .. } => true,
+            other => other.children().is_some_and(|c| c.iter().any(Self::has_section)),
         }
     }
 
@@ -566,6 +688,49 @@ pub struct Tab {
     pub label: Text,
     /// Panel content.
     pub blocks: Vec<Block>,
+    /// List the headings of the tab's `section` blocks under its title, as links (default off).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub contents: bool,
+}
+
+/// A link of the site menu or footer: a label, an address and an optional icon.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SiteLink {
+    /// Link text.
+    pub label: Text,
+    /// `#id` in the page, or an `https://` address.
+    pub href: String,
+    /// Optional name of a built-in icon drawn before the label (see [`crate::icons::ICON_NAMES`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+}
+
+/// Cloudflare Web Analytics, as the org pages count visits: one beacon script, no cookies.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Analytics {
+    /// The site token of the beacon (public: it is in the page).
+    pub cloudflare_token: String,
+}
+
+/// The `site:` key: what site mode needs besides the page itself.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Site {
+    /// The public address of the folder, `https://` and ending in `/`: canonical link, sitemap and the 404 page.
+    pub url: String,
+    /// Description for search results and link previews (`description` and Open Graph).
+    pub description: Text,
+    /// Header menu: in-page links, the source repository, the docs root. Optional.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub menu: Vec<SiteLink>,
+    /// Footer links: licence, security policy, changelog, the way back to all projects. Optional.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub footer: Vec<SiteLink>,
+    /// Count visits with Cloudflare Web Analytics. Optional: no beacon, and the check allows no outside host.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub analytics: Option<Analytics>,
 }
 
 /// The whole `overview.yaml`.
@@ -600,6 +765,10 @@ pub struct Spec {
     /// Show a search box in the header that finds text in every tab (needs script; `/` focuses it). Default off.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub search: bool,
+    /// Site mode (`folio build <dir> --site <out>`): where the page is published and what its head, menu and footer
+    /// say. Optional; the offline `overview.html` ignores it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub site: Option<Site>,
     /// Settings of `folio check`. Optional: every key has a default.
     #[serde(default, skip_serializing_if = "CheckConfig::is_default")]
     pub check: CheckConfig,

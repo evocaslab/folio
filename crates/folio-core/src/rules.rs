@@ -27,12 +27,68 @@ pub const SIZE_BUDGET: &str = "size-budget";
 pub const DENY_PATTERN: &str = "deny-pattern";
 /// The committed page differs from what its sources build.
 pub const OUTPUT_STALE: &str = "output-stale";
+/// The fixed overview tabs are out of order or behind another tab, or there is a Files tab (a warning).
+pub const TAB_ORDER: &str = "tab-order";
+
+/// The tabs every overview shares, in their order. A page may leave one out.
+const FIXED_TABS: [&str; 4] = ["overview", "brand", "decisions", "questions"];
+
+/// Warnings about the tabs: the fixed ones that are present come first and in order, and no tab lists files.
+#[must_use]
+pub fn tab_findings(spec: &Spec) -> Vec<Finding> {
+    let ids: Vec<&str> = spec.tabs.iter().map(|t| t.id.as_str()).collect();
+    let fixed: Vec<&str> = FIXED_TABS.into_iter().filter(|f| ids.contains(f)).collect();
+    let mut out = Vec::new();
+    if !ids.starts_with(&fixed) {
+        out.push(Finding::warning(
+            TAB_ORDER,
+            "tabs",
+            format!("put these tabs first, in this order: {}", fixed.join(", ")),
+        ));
+    }
+    if ids.contains(&"files") {
+        out.push(Finding::warning(
+            TAB_ORDER,
+            "tabs (id files)",
+            "an overview has no Files tab: the repository already lists its files",
+        ));
+    }
+    out
+}
 
 /// The page folder could not be loaded or rendered (a missing or malformed file, a stale fragment).
 pub const LOAD: &str = "load";
 
+/// A site page has a `<style>` element or a `style=` attribute.
+pub const SITE_INLINE_STYLE: &str = "site-inline-style";
+/// A site page has an inline `<script>`, an event handler attribute or a `javascript:` link.
+pub const SITE_INLINE_SCRIPT: &str = "site-inline-script";
+/// A site page loads a resource from another origin, or from a host the spec does not allow.
+pub const SITE_EXTERNAL: &str = "site-external";
+/// A site page's policy is missing, allows inline code, or names a host the spec does not allow.
+pub const SITE_CSP: &str = "site-csp";
+/// A file of the site folder is missing.
+pub const SITE_FILE: &str = "site-file";
+
+/// The files `folio build --site` writes.
+pub const SITE_FILES: [&str; 7] = [
+    "index.html",
+    "404.html",
+    "site.css",
+    "site.js",
+    "favicon.svg",
+    "llms.txt",
+    "sitemap.xml",
+];
+/// The host that serves the Cloudflare Web Analytics beacon.
+pub const BEACON_HOST: &str = "https://static.cloudflareinsights.com";
+/// The host that takes the beacon's page view report.
+pub const REPORT_HOST: &str = "https://cloudflareinsights.com";
+/// The beacon script's address.
+pub const BEACON_SCRIPT: &str = "https://static.cloudflareinsights.com/beacon.min.js";
+
 /// Every rule code `folio check` can print, in the order of the README table.
-pub const CODES: [&str; 20] = [
+pub const CODES: [&str; 26] = [
     LOAD,
     CONTRACT,
     crate::i18n::I18N_STALE,
@@ -52,8 +108,151 @@ pub const CODES: [&str; 20] = [
     crate::glossary::GLOSSARY_ENTRY,
     crate::glossary::GLOSSARY_UNKNOWN,
     crate::glossary::GLOSSARY_UNUSED,
+    SITE_INLINE_STYLE,
+    SITE_INLINE_SCRIPT,
+    SITE_EXTERNAL,
+    SITE_CSP,
+    SITE_FILE,
     OUTPUT_STALE,
+    TAB_ORDER,
 ];
+
+/// The content security policy of a site page: files of its own origin only, plus the two analytics hosts when the
+/// spec turns the beacon on. The renderer writes exactly this string and [`site_findings`] requires exactly it.
+#[must_use]
+pub fn site_csp(analytics: bool) -> String {
+    let (script, connect) = if analytics {
+        (format!(" {BEACON_HOST}"), format!(" connect-src {REPORT_HOST};"))
+    } else {
+        (String::new(), String::new())
+    };
+    format!(
+        "default-src 'none'; style-src 'self'; script-src 'self'{script}; img-src 'self' data:; font-src 'self' data:;{connect} base-uri 'none'; form-action 'none'"
+    )
+}
+
+/// The rules of a site folder over its files, `(name, text)` as read from disk: the seven files exist; the HTML pages
+/// carry no `<style>`, `style=`, inline `<script>`, event handler or `javascript:` link; the policy is exactly
+/// [`site_csp`]; and nothing loads from another origin except the canonical link and, when `site.analytics` is set,
+/// the beacon. Page rules ([`page_findings`]) are separate.
+#[must_use]
+pub fn site_findings(spec: &Spec, files: &[(String, String)]) -> Vec<Finding> {
+    let mut out = Vec::new();
+    let analytics = spec.site.as_ref().is_some_and(|s| s.analytics.is_some());
+    for name in SITE_FILES {
+        if !files.iter().any(|(n, _)| n == name) {
+            out.push(Finding::new(SITE_FILE, name, "the site folder has no such file"));
+        }
+    }
+    for (file, html) in files.iter().filter(|(n, _)| n.rsplit('.').next() == Some("html")) {
+        let mut csp_seen = false;
+        for tag in markup_tags(html) {
+            let here = at(file, html, tag.start);
+            if tag.name == "style" || tag.attr("style").is_some() {
+                out.push(Finding::new(
+                    SITE_INLINE_STYLE,
+                    &here,
+                    "inline style: the policy allows only the stylesheet file; use a class",
+                ));
+            }
+            let handler = tag.attrs.iter().any(|(n, _)| n.starts_with("on"));
+            let js_link = tag.attrs.iter().any(|(n, v)| {
+                (n == "href" || n == "src") && v.trim_start().to_ascii_lowercase().starts_with("javascript:")
+            });
+            if (tag.name == "script" && tag.attr("src").is_none()) || handler || js_link {
+                out.push(Finding::new(
+                    SITE_INLINE_SCRIPT,
+                    &here,
+                    "inline script: the policy allows only the script file",
+                ));
+            }
+            if tag.name == "meta"
+                && tag
+                    .attr("http-equiv")
+                    .is_some_and(|v| v.eq_ignore_ascii_case("content-security-policy"))
+            {
+                csp_seen = true;
+                let content = tag.attr("content").unwrap_or_default();
+                if content != site_csp(analytics) {
+                    out.push(Finding::new(
+                        SITE_CSP,
+                        &here,
+                        format!("policy is {content:?}, expected {:?}", site_csp(analytics)),
+                    ));
+                }
+            }
+            let canonical = tag.name == "link" && tag.attr("rel") == Some("canonical");
+            let beacon = analytics && tag.name == "script" && tag.attr("src") == Some(BEACON_SCRIPT);
+            for key in ["src", "href"] {
+                let Some(value) = tag.attr(key) else { continue };
+                let remote = value.starts_with("http://") || value.starts_with("https://") || value.starts_with("//");
+                if remote && tag.name != "a" && !canonical && !beacon {
+                    out.push(Finding::new(
+                        SITE_EXTERNAL,
+                        &here,
+                        format!("{value:?} is another origin: the page may load only its own files"),
+                    ));
+                }
+            }
+        }
+        if !csp_seen {
+            out.push(Finding::new(
+                SITE_CSP,
+                file,
+                "the page has no content security policy meta tag",
+            ));
+        }
+    }
+    for (file, text) in files {
+        asset_refs(file, text, &mut out);
+    }
+    out
+}
+
+/// Addresses of another origin in the stylesheet (`url()` and `@import`, comments apart) and in the script (quoted
+/// `http(s)://` strings; the SVG namespace is a name, not an address). The policy would block both in the browser.
+fn asset_refs(file: &str, text: &str, out: &mut Vec<Finding>) {
+    let extension = file.rsplit('.').next();
+    let (text, openers): (String, &[&str]) = match extension {
+        Some("css") => (without_css_comments(text), &["url(", "@import"]),
+        Some("js") => (text.to_owned(), &["\"", "'", "`"]),
+        _ => return,
+    };
+    let lower = text.to_ascii_lowercase();
+    for opener in openers {
+        for (at_opener, _) in lower.match_indices(opener) {
+            let mut rest = lower.get(at_opener + opener.len()..).unwrap_or_default();
+            if extension == Some("css") {
+                rest = rest.trim_start().trim_start_matches(['"', '\'']);
+            }
+            let p = lower.len() - rest.len();
+            let remote = rest.starts_with("http://")
+                || rest.starts_with("https://")
+                || (extension == Some("css") && rest.starts_with("//"));
+            if remote && !is_svg_namespace(&text, p) {
+                out.push(Finding::new(
+                    SITE_EXTERNAL,
+                    at(file, &text, p),
+                    "another origin: the page may load only its own files",
+                ));
+            }
+        }
+    }
+}
+
+/// `css` with every comment blanked, line breaks kept, so that offsets and line numbers stay.
+fn without_css_comments(css: &str) -> String {
+    let mut out = String::with_capacity(css.len());
+    let mut rest = css;
+    while let Some((before, after)) = rest.split_once("/*") {
+        out.push_str(before);
+        let (comment, tail) = after.split_once("*/").unwrap_or((after, ""));
+        out.extend(comment.chars().filter(|c| *c == '\n'));
+        rest = tail;
+    }
+    out.push_str(rest);
+    out
+}
 
 /// The rules over a rendered page: ids, links, network references and size. `file` names the page in the findings.
 #[must_use]
@@ -90,7 +289,7 @@ pub fn page_findings(file: &str, html: &str, spec: &Spec) -> Vec<Finding> {
             }
         }
     }
-    network_refs(file, html, &tags, &mut out);
+    network_refs(file, html, &tags, spec.site.is_some(), &mut out);
     let max = spec.check.max_bytes.unwrap_or(DEFAULT_MAX_BYTES);
     let size = u64::try_from(html.len()).unwrap_or(u64::MAX);
     if size > max {
@@ -117,7 +316,7 @@ fn is_svg_namespace(html: &str, p: usize) -> bool {
 
 /// `http(s)://` anywhere but at the start of a link's `href` value or an `xmlns` value (a namespace name, not
 /// fetched), also the SVG namespace name inside a script (the chart script draws SVG).
-fn network_refs(file: &str, html: &str, tags: &[Tag], out: &mut Vec<Finding>) {
+fn network_refs(file: &str, html: &str, tags: &[Tag], site: bool, out: &mut Vec<Finding>) {
     let lower = html.to_ascii_lowercase();
     let code_spans = code_spans(&lower);
     let mut from = 0;
@@ -133,14 +332,15 @@ fn network_refs(file: &str, html: &str, tags: &[Tag], out: &mut Vec<Finding>) {
         }
         let allowed = tags.iter().any(|t| {
             (t.start..t.end).contains(&p)
-                && t.attrs.iter().any(|(name, value)| {
-                    let link = name == "href" && t.name == "a";
-                    let ns = name == "xmlns" || name.starts_with("xmlns:");
-                    (link || ns)
-                        && html
-                            .get(p..)
-                            .is_some_and(|s| !value.is_empty() && s.starts_with(value.as_str()))
-                })
+                && ((site && site_address_tag(t))
+                    || t.attrs.iter().any(|(name, value)| {
+                        let link = name == "href" && t.name == "a";
+                        let ns = name == "xmlns" || name.starts_with("xmlns:");
+                        (link || ns)
+                            && html
+                                .get(p..)
+                                .is_some_and(|s| !value.is_empty() && s.starts_with(value.as_str()))
+                    }))
         });
         if !allowed {
             let shown: String = html.get(p..).unwrap_or_default().chars().take(60).collect();
@@ -154,6 +354,20 @@ fn network_refs(file: &str, html: &str, tags: &[Tag], out: &mut Vec<Finding>) {
                 format!("network address {shown:?} outside a link href: the page must work offline"),
             ));
         }
+    }
+}
+
+/// The tags of a site page that name an address without fetching it from the page's own rules: the canonical link,
+/// the Open Graph and policy meta tags and the analytics beacon. [`site_findings`] checks each one exactly.
+fn site_address_tag(t: &Tag) -> bool {
+    let has = |name: &str, value: &str| t.attr(name).is_some_and(|v| v.eq_ignore_ascii_case(value));
+    match t.name.as_str() {
+        "link" => has("rel", "canonical"),
+        "meta" => {
+            has("http-equiv", "content-security-policy") || t.attr("property").is_some_and(|p| p.starts_with("og:"))
+        }
+        "script" => t.attr("src") == Some(BEACON_SCRIPT),
+        _ => false,
     }
 }
 
@@ -313,9 +527,58 @@ mod tests {
         f.iter().map(|f| f.code).collect()
     }
 
+    #[test]
+    fn the_fixed_tabs_come_first_and_there_is_no_files_tab() {
+        let tabs = |ids: &[&str]| {
+            let mut s = spec(CheckConfig::default());
+            s.tabs = ids
+                .iter()
+                .map(|id| {
+                    let tab = serde_json::json!({"id": id, "icon": "info", "label": {"en": id}, "blocks": []});
+                    serde_json::from_value(tab).unwrap()
+                })
+                .collect();
+            tab_findings(&s)
+        };
+        assert_eq!(
+            codes(&tabs(&["overview", "decisions", "questions", "vocabulary"])),
+            [""; 0]
+        );
+        assert_eq!(codes(&tabs(&["bench", "kinds"])), [""; 0]);
+        assert_eq!(codes(&tabs(&["decisions", "overview"])), [TAB_ORDER]);
+        assert_eq!(codes(&tabs(&["overview", "notes", "questions"])), [TAB_ORDER]);
+        assert_eq!(codes(&tabs(&["overview", "files"])), [TAB_ORDER]);
+        assert!(tabs(&["files"]).iter().all(|f| f.warning));
+    }
+
     const GOOD: &str = "<!doctype html>\n<main id=\"main\"><a href=\"#main\">top</a>\n\
         <a href=\"https://example.org/x\">site</a><svg xmlns=\"http://www.w3.org/2000/svg\"></svg>\n\
         <script>if (a<b) { x.id = 'main'; }</script></main>";
+
+    #[test]
+    fn a_remote_address_in_the_stylesheet_or_script_is_found() {
+        for (file, text, found) in [
+            ("site.css", "a{}\n@import url(https://fonts.example/x.css);", true),
+            ("site.css", "a{background:url( '//cdn.example/x.png')}", true),
+            ("site.css", "@import \"http://cdn.example/x.css\";", true),
+            (
+                "site.css",
+                "/* https://example.org url(https://x) */\na{b:url(data:x)}",
+                false,
+            ),
+            ("site.js", "fetch('https://example.org/x')", true),
+            (
+                "site.js",
+                "// see https://example.org\ne.createElementNS(\"http://www.w3.org/2000/svg\")",
+                false,
+            ),
+        ] {
+            let mut out = Vec::new();
+            asset_refs(file, text, &mut out);
+            assert_eq!(!out.is_empty(), found, "{file}: {text}");
+            assert!(out.iter().all(|f| f.code == SITE_EXTERNAL));
+        }
+    }
 
     #[test]
     fn a_clean_page_has_no_findings() {

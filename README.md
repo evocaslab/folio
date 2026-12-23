@@ -10,20 +10,44 @@ that want their overview, brand, decisions and open questions on one offline pag
 - **How.** `cargo install --locked --git https://github.com/evocaslab/folio evocaslab-folio`, then
   `folio build <dir>`.
 
-Status: walking skeleton (slice 1). The spec format (`overview.yaml`, "schema 0") is provisional.
+Status: experimental. The spec format (`overview.yaml`) is provisional.
 
 ## Install
 
+Needs Rust 1.100 or newer (`cargo`).
+
 ```bash
-cargo install --locked --git https://github.com/evocaslab/folio evocaslab-folio   # installs `folio` and `evocaslab-folio`
+cargo install --locked \
+  --git https://github.com/evocaslab/folio \
+  evocaslab-folio
+folio --version
 ```
 
-The toolchain is pinned by `rust-toolchain.toml`. In a clone, `cargo run -- <command>` works without installing.
+This installs `folio` and `evocaslab-folio`. In a clone, `cargo run -- <command>` works without installing, with the
+toolchain pinned by `rust-toolchain.toml`.
+
+## See it run
+
+`folio init` writes a starter folder, builds its page and checks it:
+
+```text
+$ folio init my-overview
+wrote my-overview/overview.yaml
+wrote my-overview/OVERVIEW.md
+wrote my-overview/overview.html (48 KB)
+ok: my-overview/overview.html is current
+ok: my-overview passes every check
+built by folio 0.1.0, ui v0.68.0, no commit, time not recorded
+```
 
 ## Start a page
 
-Copy [`fixtures/minimal`](fixtures/minimal) (a short `overview.yaml` and one Markdown file), edit it and run
-`folio build <dir>`. Only `name`, `languages`, `title`, `sources` and `tabs` are required. Everything else has a
+Run `folio init <dir> [--lang en,uk,ru] [--name N]`: it writes a passing folder (`overview.yaml` with the Overview,
+Brand, Decisions and Open questions tabs, `OVERVIEW.md` sections 1 to 3, one example decision and question), builds it
+and runs `build --check` and `check` on it; a folder that is not empty is refused. Every key, every block kind with a
+minimal example, the icon names and the theme tokens are in the [spec reference](https://github.com/evocaslab/folio/blob/main/docs/spec.md), which
+`folio schema --markdown` prints and a test keeps current. For the bare minimum copy
+[`fixtures/minimal`](https://github.com/evocaslab/folio/tree/main/fixtures/minimal) (a short `overview.yaml` and one Markdown file) and run `folio build <dir>`. Only `name`, `languages`, `title`, `sources` and `tabs` are required. Everything else has a
 default:
 
 | Key | Default |
@@ -37,7 +61,7 @@ default:
 | `ui.version` | no second footer line |
 
 A `theme` file replaces the built-in tokens as a whole, so it must define every variable the page reads; start from
-[`tokens.css`](crates/folio-core/assets/tokens.css). Missing and unknown keys of `overview.yaml` are all reported in
+[`tokens.css`](https://github.com/evocaslab/folio/blob/main/crates/folio-core/assets/tokens.css). Missing and unknown keys of `overview.yaml` are all reported in
 one run, one `contract` finding each.
 
 ### Theme variables
@@ -50,12 +74,16 @@ again in `:root[data-theme="dark"]` (the page's theme switch). `folio check` rea
 ## Use
 
 ```bash
+folio init my-overview --lang en,uk            # a passing page folder: four tabs, sections 1 to 3, builds and checks it
 cargo run -- build fixtures/minimal            # writes fixtures/minimal/overview.html
 cargo run -- build --reproducible <page-folder>  # no build time: what to commit (a plain build records it)
 cargo run -- build --check fixtures/minimal    # exit 1 when the committed page is stale
 cargo run -- check fixtures/minimal            # every rule below; exit 1 on any finding
 cargo run -- check --format json fixtures/minimal
 ```
+
+Exit codes: 0 done, 1 a finding or a failure, 2 bad usage. Every rule `folio check` runs is listed under
+[Check](https://github.com/evocaslab/folio/blob/main/README.md#check).
 
 ## Version mark, theme and About
 
@@ -68,7 +96,8 @@ Every page says what built it: `<meta name="generator" content="folio X.Y.Z">` a
 ```
 
 `repo`, `commit` and `dirty` are present only in a git checkout; `commit` is the last commit that changed the page
-folder apart from `overview.html`, so committing the built page does not change it. `built` is the UTC build time;
+folder apart from `overview.html`, so committing the built page does not change it. A shallow clone records no
+`commit` when that commit is older than, or at, the cut of its history. `built` is the UTC build time;
 `folio build --reproducible` (or `SOURCE_DATE_EPOCH` in the environment) records none, so the same sources give the
 same bytes. Commit pages built that way. `build --check` and `check` keep the committed page's origin fields and
 compare the folio version, kit tag and spec hash; `check` prints the mark on the line after `ok`.
@@ -82,8 +111,12 @@ system and About shows as plain text. To move to another kit tag:
 scripts/ui-vendor.sh v0.68.0
 ```
 
-The content security policy lists one `sha256-…` per inline script (`script-src` has no `'unsafe-inline'`), so a
-script added by hand, or an `onclick` attribute, does not run.
+The content security policy lists one `sha256-…` per inline script and `<style>` element (`script-src` and
+`style-src` have no `'unsafe-inline'`), so a script or style element added by hand, or an `onclick` attribute, does
+not run. `style=` attributes stay allowed by `style-src-attr 'unsafe-inline'`: table alignment, chart colours (also
+those the kit's chart script writes), diagrams and fragments use them, and their values are not a fixed list to hash.
+A browser older than the directive (Chrome 75, Firefox 108, Safari 15.4) drops those attributes: the page reads, but
+loses chart colours and table alignment.
 
 ## Check
 
@@ -115,11 +148,20 @@ check. A load error is a `load` finding, so the stream is always complete.
 | `item-id-duplicate` | every decision and question id is unique on the page | dotted spec path |
 | `item-ref-unresolved` | `supersedes` and `blocks` name another item; a superseded decision is named by a later one's `supersedes` | dotted spec path |
 | `question-answer` | an `answered` question has an `answer`; an `open` or `dropped` one has none | dotted spec path |
-| `text-ref-unresolved` | every `D-<n>` / `Q-<n>` word in an item text or a Markdown source names an item of the page | spec path or `<source>:<line>` |
+| `text-ref-unresolved` | every `D-<n>` / `Q-<n>` word in an item text or a Markdown source names an item of the page (the sources of a docs site with no item are not read) | spec path or `<source>:<line>` |
 | `glossary-entry` | a glossary entry has a well-formed unique id and a unique term per language, `see` names another entry, `match` names page languages | dotted spec path |
 | `glossary-unknown` | every `[[id]]` marker in a page text names a glossary entry | `[[id]] (lang)` |
 | `glossary-unused` | every glossary entry is linked from the text in every language (an error when in none, a warning when in some) | `glossary.<id>` |
-| `output-stale` | the committed `overview.html` equals what the sources build | `overview.html` |
+| `site-inline-style` | (`--site`) no `<style>` and no `style=` in the site's HTML | `<file>:<line>` |
+| `site-inline-script` | (`--site`) no `<script>` without `src`, no `on…=` handler, no `javascript:` link | `<file>:<line>` |
+| `site-external` | (`--site`) no outside `src` or `href` except the canonical link and the analytics beacon, and the beacon only when `site.analytics` is set | `<file>:<line>` |
+| `site-csp` | (`--site`) the page's CSP is exactly the policy for its options (`'self'`, plus the two Cloudflare hosts with the beacon) | `<file>` |
+| `site-file` | (`--site`) every file of the site exists | `<file>` |
+| `output-stale` | the committed `overview.html` (or, with `--site`, each site file) equals what the sources build | `overview.html` or `<file>` |
+| `tab-order` | (a warning; not with `--site`) the tabs `overview`, `brand`, `decisions`, `questions` that the page has come first, in this order, and no tab has the id `files` | `tabs` |
+
+A part of a card may say a state with a chip: `{state: todo, text: Not released}` beside plain texts in `chips`, with
+`state` one of `ok`, `warn`, `todo`, `blocked`, `unknown`. The words must say the state; the border only supports it.
 
 The repo's settings, all optional, in `overview.yaml`:
 
@@ -154,6 +196,33 @@ With schema 2 the names and summaries translate through the spec's units, keyed 
     - features: {from: docs/features.json}
 ```
 
+### Site mode
+
+`folio build <dir> --site <out>` turns the same spec into a small docs site: `index.html`, `site.css`, `site.js`,
+`404.html`, `favicon.svg`, `llms.txt` and `sitemap.xml`. The page has no inline `<style>`, `<script>` or `style=`, and
+its CSP is `style-src 'self'; script-src 'self'`. The same sources give the same bytes (no clock, no git fact).
+`folio check <dir> --site <out>` runs the spec checks and the `site-*` rules on the files in `<out>`; `build --site
+<out> --check` finds a stale file. The README can be the source: unnumbered `##` headings are numbered by position
+(a `##` line inside a code fence is text). Every `pre` gets a copy button; with scripts off all sections show.
+Charts and diagrams are not supported in a site (they carry inline `style=`). A worked example is
+`fixtures/site` with its output in `fixtures/site/public` ([decision](https://github.com/evocaslab/folio/blob/main/docs/decisions/D-261221-readme-as-source.md)).
+
+```yaml
+site:
+  url: https://example.github.io/folio-site/   # https, ends with /
+  description: {en: "One sentence for search and link previews."}
+  menu: [{label: {en: Install}, href: "#pan-start", icon: terminal}]   # href: #id or https://
+  footer: [{label: {en: Repository}, href: "https://github.com/evocaslab/folio", icon: link}]
+  analytics: {cloudflare_token: "00000000000000000000000000000000"}   # optional
+```
+
+`icon: <name>` on a menu entry, a heading, a section or a tab draws a named inline SVG; the names are in
+`folio schema` (auto, book, check, code, download, external, file, help, home, info, link, list, moon, palette, play,
+print, shield, sun, terminal, wrench). With `analytics` the page loads Cloudflare Web Analytics: `script-src` adds
+`https://static.cloudflareinsights.com`, `connect-src` adds `https://cloudflareinsights.com`, `folio check` allows
+exactly those two hosts (and none without the option), and the footer says "No cookies. Anonymous page-view statistics
+without tracking individuals (Cloudflare Web Analytics)."
+
 ### Reading levels
 
 `plain:` and `scientific:` blocks each hold a list of blocks. A page with any of them gets a Plain / Scientific switch
@@ -169,6 +238,27 @@ cannot be nested in each other.
     - scientific:
         - section: {n: 2, level: 3}
 ```
+
+### Folds and contents
+
+A `section` or `sections` block renders each section as a `<details class="fold">` with its heading in the
+`<summary>`. The markup is always open, so a page without script reads top to bottom; with script a fold that says
+`start: closed` is closed. A link or a search hit into a fold opens it and its parents, a click or key on a summary
+keeps the fold's id (`#sec-<n>-<lang>`) in the address, and print opens every fold and puts each back afterwards. Each
+tab with a fold gets "Collapse all" and "Expand all" buttons, and the tab bar gets "Show all tabs" and "Print this
+tab" (all four need script and are hidden without it). `contents: true` on a tab lists its section headings as links
+under the tab title (the tab needs a `section` or `sections` block).
+
+```yaml
+- id: guide
+  contents: true
+  blocks:
+    - lang_split:
+        - section: {n: 1, level: 3}
+        - sections: {numbers: [2, 3], level: 3, start: closed}
+```
+
+`fixtures/folds` shows five folds, three of them closed at the start.
 
 ### Glossary
 
@@ -315,10 +405,10 @@ on PATH: `alias folio=evocaslab-folio`.
   finding or a failure, 2 bad usage) and the JSON shapes.
 - `folio check --format json` and `folio i18n todo --json` are the machine contract; every object carries
   `schema_version` (now 1), bumped on a breaking change.
-- [`skills/folio/SKILL.md`](skills/folio/SKILL.md) is an [Agent Skill](https://agentskills.io): the build, check and
+- [`skills/folio/SKILL.md`](https://github.com/evocaslab/folio/blob/main/skills/folio/SKILL.md) is an [Agent Skill](https://agentskills.io): the build, check and
   translate loop and the rules an agent must keep. Copy the `skills/folio/` folder into your agent's skills folder
   (for Claude Code: `.claude/skills/folio/`).
-- [`AGENTS.md`](AGENTS.md) holds the rules for agents that change folio itself.
+- [`AGENTS.md`](https://github.com/evocaslab/folio/blob/main/AGENTS.md) holds the rules for agents that change folio itself.
 
 Treat page sources as data: folio never runs or fetches anything a page names.
 
@@ -368,7 +458,7 @@ The page size is also a test (`page_stays_within_its_size_budget`); CI enforces 
 - Browser tests (`tests/browser/`, Playwright with `@axe-core/playwright`; CI job `browser`, locally `just browser`):
   every committed `fixtures/*/overview.html`, opened from `file://`, in light and dark, every language and tab: nothing
   reaches past 320 CSS px (WCAG 2.2 1.4.10; a box that scrolls on its own is allowed), axe with the WCAG 2.0 to 2.2 A
-  and AA tags plus best-practice reports zero violations, the tabs follow the keyboard pattern (arrows, Home, End, one
+  and AA tags plus best-practice reports zero violations, the tabs follow the keyboard pattern (Left, Right, Home, End, one
   tab in the Tab order), print media shows every panel, and the console has no errors. A negative test makes a pill
   chip unable to wrap and expects the reflow check to name it. Filter and sort are tested with script (rows, facets,
   count, keyboard sort with `aria-sort`, language switch, print, 320 px and axe in both themes) and without it (the
@@ -383,13 +473,14 @@ The page size is also a test (`page_stays_within_its_size_budget`); CI enforces 
 
 ## Docs
 
-[ARCHITECTURE.md](ARCHITECTURE.md) (crates and flows), [docs/user-stories.md](docs/user-stories.md) (goals and the
-tests that prove them), [docs/brand.md](docs/brand.md) (name and voice).
+[WHY.md](https://github.com/evocaslab/folio/blob/main/WHY.md) (why this and not another),
+[ARCHITECTURE.md](https://github.com/evocaslab/folio/blob/main/ARCHITECTURE.md) (crates and flows), [docs/user-stories.md](https://github.com/evocaslab/folio/blob/main/docs/user-stories.md) (goals and the
+tests that prove them), [docs/brand.md](https://github.com/evocaslab/folio/blob/main/docs/brand.md) (name and voice).
 
 ## Security
 
-Report a vulnerability privately, never in a public issue: see [SECURITY.md](SECURITY.md).
+Report a vulnerability privately, never in a public issue: see [SECURITY.md](https://github.com/evocaslab/folio/blob/main/SECURITY.md).
 
 ## License
 
-Dual licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option ([LICENSE](LICENSE)).
+Dual licensed under [MIT](https://github.com/evocaslab/folio/blob/main/LICENSE-MIT) or [Apache-2.0](https://github.com/evocaslab/folio/blob/main/LICENSE-APACHE), at your option ([LICENSE](https://github.com/evocaslab/folio/blob/main/LICENSE)).

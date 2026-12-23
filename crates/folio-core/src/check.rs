@@ -81,6 +81,7 @@ pub fn validate(input: &Input) -> Result<(), Vec<Finding>> {
         }
     }
     check_header(spec, &langs, &mut out);
+    check_site(spec, &langs, &mut out);
 
     let mut tab_ids = BTreeSet::new();
     for (i, tab) in spec.tabs.iter().enumerate() {
@@ -89,6 +90,13 @@ pub fn validate(input: &Input) -> Result<(), Vec<Finding>> {
             out.push(finding(&at, format!("tab id {} is used twice", tab.id)));
         }
         text(&langs, &tab.label, &format!("{at}.label"), &mut out);
+        icon_ok(Some(&tab.icon), &format!("{at}.icon"), &mut out);
+        if tab.contents && !tab.blocks.iter().any(Block::has_section) {
+            out.push(finding(
+                &format!("{at}.contents"),
+                "contents: true needs a section or sections block in the tab",
+            ));
+        }
         for (j, block) in tab.blocks.iter().enumerate() {
             check_block(input, &langs, block, false, &format!("{at}.blocks[{j}]"), &mut out);
         }
@@ -149,20 +157,20 @@ fn check_block(input: &Input, langs: &[&str], block: &Block, split: bool, at: &s
         }
         Block::Plain(inner) => check_level(input, langs, inner, split, &format!("{at}.plain"), out),
         Block::Scientific(inner) => check_level(input, langs, inner, split, &format!("{at}.scientific"), out),
-        Block::Heading { level, text: t } => {
-            level_ok(*level, at, out);
+        Block::Heading { level, text: t, icon } => {
+            level_icon_ok(*level, icon.as_deref(), at, out);
             text(langs, t, at, out);
         }
         Block::Intro(t) => {
             needs_split(split, "intro", at, out);
             text(langs, t, at, out);
         }
-        Block::Section { n, level } => {
+        Block::Section { n, level, icon, .. } => {
             needs_split(split, "section", at, out);
-            level_ok(*level, at, out);
+            level_icon_ok(*level, icon.as_deref(), at, out);
             section_exists(input, langs, *n, at, out);
         }
-        Block::Sections { numbers, level } => {
+        Block::Sections { numbers, level, .. } => {
             needs_split(split, "sections", at, out);
             level_ok(*level, at, out);
             for n in numbers {
@@ -179,7 +187,7 @@ fn check_block(input: &Input, langs: &[&str], block: &Block, split: bool, at: &s
                         text(langs, t, &format!("{pat}.text"), out);
                     }
                     for (k, chip) in part.chips.iter().enumerate() {
-                        text(langs, chip, &format!("{pat}.chips[{k}]"), out);
+                        text(langs, chip.text(), &format!("{pat}.chips[{k}]"), out);
                     }
                 }
             }
@@ -312,6 +320,59 @@ fn needs_split(split: bool, kind: &str, at: &str, out: &mut Vec<Finding>) {
     if !split {
         out.push(finding(at, format!("{kind} is only allowed inside lang_split")));
     }
+}
+
+fn icon_ok(icon: Option<&str>, at: &str, out: &mut Vec<Finding>) {
+    if let Some(name) = icon
+        && !crate::icons::is_icon(name)
+    {
+        out.push(finding(
+            at,
+            format!(
+                "icon {name:?} is not built in (one of: {})",
+                crate::icons::ICON_NAMES.join(", ")
+            ),
+        ));
+    }
+}
+
+/// The `site:` key: an `https://` folder address, texts in every language, known icons, and links that stay in the
+/// page or go to an `https://` address.
+fn check_site(spec: &Spec, langs: &[&str], out: &mut Vec<Finding>) {
+    let Some(site) = &spec.site else { return };
+    if !(site.url.starts_with("https://") && site.url.ends_with('/')) {
+        out.push(finding(
+            "site.url",
+            format!("{:?} must start with https:// and end with /", site.url),
+        ));
+    }
+    text(langs, &site.description, "site.description", out);
+    for (key, links) in [("menu", &site.menu), ("footer", &site.footer)] {
+        for (i, link) in links.iter().enumerate() {
+            let at = format!("site.{key}[{i}]");
+            text(langs, &link.label, &format!("{at}.label"), out);
+            icon_ok(link.icon.as_deref(), &at, out);
+            if !(link.href.starts_with('#') || link.href.starts_with("https://")) {
+                out.push(finding(
+                    &at,
+                    format!("href {:?} must be #id or start with https://", link.href),
+                ));
+            }
+        }
+    }
+    if let Some(a) = &site.analytics
+        && (a.cloudflare_token.is_empty() || !a.cloudflare_token.chars().all(|c| c.is_ascii_hexdigit()))
+    {
+        out.push(finding(
+            "site.analytics.cloudflare_token",
+            "the token is the hexadecimal site token of the beacon snippet",
+        ));
+    }
+}
+
+fn level_icon_ok(level: u8, icon: Option<&str>, at: &str, out: &mut Vec<Finding>) {
+    level_ok(level, at, out);
+    icon_ok(icon, at, out);
 }
 
 fn level_ok(level: u8, at: &str, out: &mut Vec<Finding>) {

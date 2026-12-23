@@ -1,0 +1,13 @@
+.al-l{text-align:left}
+.al-c{text-align:center}
+.al-r{text-align:right}
+h2>svg.i,h3>svg.i{vertical-align:-.15em;margin-right:.4em}
+.site-nav{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1rem}
+.site-nav a,.site-links a{display:inline-flex;align-items:center;gap:.4em;color:var(--primary);text-decoration:none;padding:.25rem .5rem;border-radius:.375rem}
+.site-nav a:hover,.site-links a:hover{background:var(--surface);text-decoration:underline}
+.site-nav a:focus-visible,.site-links a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.site-links{display:flex;flex-wrap:wrap;gap:.25rem 1rem;margin:.5rem 0}
+.analytics{color:var(--ink)}
+.notfound main{max-width:40rem;margin:4rem auto;padding:0 1rem}
+.notfound a{color:var(--primary)}
+@media print{.site-nav,.site-links{display:none}}

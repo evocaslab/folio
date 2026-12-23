@@ -8,8 +8,12 @@ on:
   # nightly.yml runs these jobs once a day.
   workflow_call:
 
-permissions:
-  contents: read
+permissions: {}
+
+# A newer push to a pull request cancels its older run; other runs always finish.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -17,8 +21,28 @@ env:
 # Runner: GitHub-hosted. The repo is public, and a public repo never runs a pull request on a self-hosted runner
 # (HQ practices/github-actions-runners.md, rule 1).
 jobs:
+  # The required check is named `gate`: it passes only when both parts below pass. They run side by side, because
+  # the budgets step builds a clean release binary and was about a third of one long job.
   gate:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # It only reads the results of the jobs below, so it keeps the workflow's empty permissions.
+    needs: [checks, budgets]
+    if: always()
+    steps:
+      - name: every part passed
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          BUDGETS: ${{ needs.budgets.result }}
+        run: |
+          echo "checks=$CHECKS budgets=$BUDGETS"
+          [ "$CHECKS" = success ] && [ "$BUDGETS" = success ]
+
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,6 +56,8 @@ jobs:
           just-version: "1.59.0"
       - name: dev-flow rules
         run: uvx prek@0.6.1 run dev-flow --all-files
+      - name: reuse lint
+        run: uvx reuse@6.2.0 lint
       - name: Toolchain (pinned by rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -49,12 +75,16 @@ jobs:
         uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
       - name: fixture page is current
         run: cargo run -q -- build --check fixtures/mentalang
+      - name: composite fixture page is current
+        run: cargo run -q -- build --check fixtures/composite
       - name: minimal fixture page is current
         run: cargo run -q -- build --check fixtures/minimal
       - name: charts fixture page is current
         run: cargo run -q -- build --check fixtures/charts
       - name: diagrams fixture page is current
         run: cargo run -q -- build --check fixtures/diagrams
+      - name: folds fixture page is current
+        run: cargo run -q -- build --check fixtures/folds
       - name: folio check on the fixtures
         run: |
           cargo run -q -- check fixtures/mentalang
@@ -62,6 +92,24 @@ jobs:
           cargo run -q -- check fixtures/minimal
           cargo run -q -- check fixtures/charts
           cargo run -q -- check fixtures/diagrams
+          cargo run -q -- check fixtures/folds
+      - name: the docs site is current and passes folio check
+        run: |
+          cargo run -q -- build --check . --site docs/site
+          cargo run -q -- check . --site docs/site
+
+  # scripts/budgets.sh wipes its own target folder and times a clean build, so it takes no build cache.
+  budgets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain (pinned by rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
       - name: budgets
         run: |
           chmod +x scripts/budgets.sh
@@ -71,6 +119,9 @@ jobs:
   # violations), tabs keyboard pattern, print shows every panel, no console errors. Node is needed only here.
   browser:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: tests/browser

@@ -1,6 +1,36 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## Unreleased
+
+- A card chip can say a state, `{state: ok|warn|todo|blocked|unknown, text}`; `folio check` warns (`tab-order`) when the
+  fixed tabs are not first and in order or there is a `files` tab; the browser's find in page opens a hidden tab; Up and
+  Down no longer switch tabs. Committed pages need a rebuild (B-261219-folio-overview-standard-gaps).
+
+## 0.1.0 (2026-12-23)
+
+- The page's `style-src` lists a hash per `<style>` element, without `'unsafe-inline'`; `style=` attributes stay allowed
+  by `style-src-attr` (see README). Committed pages need a rebuild. In a shallow clone, `folio build` records no commit
+  rather than the one where the history is cut, which may not have changed the sources
+  (B-261216-folio-mark-and-csp-leftovers).
+- Section folds and contents: `section` and `sections` blocks render as `<details>` with the heading in the
+  `<summary>`, open in the markup; `start: closed` makes the script close one. A link or search hit opens a fold and
+  its parents, toggling keeps its id in the address, print opens every fold and restores them. Each tab gets collapse
+  all / expand all, the tab bar gets "show all tabs" and "print this tab" (all hidden without script), and
+  `contents: true` on a tab lists its section headings (B-261127-folio-folds-and-contents).
+- Site mode: `folio build <dir> --site <out>` writes a docs site (`index.html`, `site.css`, `site.js`, `404.html`,
+  `favicon.svg`, `llms.txt`, `sitemap.xml`) with no inline style or script and a CSP of `'self'`; `folio check <dir>
+  --site <out>` fails an inline style or script, an outside host and a stale file (rules `site-inline-style`,
+  `site-inline-script`, `site-external`, `site-csp`, `site-file`). The `site:` key holds url, description, menu, footer
+  and an optional Cloudflare Web Analytics token; menu entries, headings and tabs take a named `icon`; a README with
+  unnumbered `##` headings is a valid source. The default `overview.html` is unchanged
+  (B-261210-folio-site-mode).
+- A docs site with no decision or question no longer reports a `D-1` or `Q-1` in its README as
+  `text-ref-unresolved`. folio's own docs page is now built by site mode (B-261210-docs-page-folio).
+- `folio init <dir> [--lang en,uk,ru] [--name N]` writes a passing page folder (the four standard tabs, `OVERVIEW.md`
+  sections 1 to 3, one example decision and question), builds it and prints the `build --check` and `check` lines;
+  it refuses a folder that is not empty. `folio schema --markdown` prints the spec reference, committed as
+  `docs/spec.md`: every key and block kind with a minimal example, the icon names and the theme tokens; a test builds
+  each example and fails when a block kind has none (B-261127-folio-init-and-reference).
 
 - The four crates are publishable: a version tag publishes them to crates.io in dependency order, so that
   `cargo install evocaslab-folio` works from the first tag on (B-261214-tools-crates-publish-order).
