@@ -70,6 +70,11 @@ OVERVIEW.YAML
   (none), theme (built-in neutral light and dark tokens), ui.footer (built-in sentence with the name), ui.command
   (folio build), ui.version (none). Missing and unknown keys are all reported in one run as "contract" findings.
 
+TABS AND CHIPS
+  The tabs overview, brand, decisions, questions that a page has come first, in this order, and there is no files tab
+  (check: "tab-order", a warning). A card chip is a text or {state: ok|warn|todo|blocked|unknown, text: ...}; the words
+  say the state.
+
 VERSION MARK
   The page holds <script type="application/json" id="folio-page">: schema "folio.page/1", folio, ui (kit tag), spec,
   spec_sha256, repo?, commit?, dirty, built (null when reproducible). check prints it on the line after "ok"; a page of

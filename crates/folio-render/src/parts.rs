@@ -269,7 +269,10 @@ fn render_card(card: &Card, lang: &str) -> String {
         if !part.chips.is_empty() {
             out.push_str(r#"<ul class="chips">"#);
             for chip in &part.chips {
-                let _ = write!(out, r#"<li class="chip">{}</li>"#, one(chip, lang));
+                let state = chip
+                    .state()
+                    .map_or_else(String::new, |s| format!(r#" data-state="{}""#, s.key()));
+                let _ = write!(out, r#"<li class="chip"{state}>{}</li>"#, one(chip.text(), lang));
             }
             out.push_str("</ul>");
         }

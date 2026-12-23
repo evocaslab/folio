@@ -176,7 +176,7 @@ Each item has these keys:
 
 | Key | Type | Required | What it is |
 | --- | --- | --- | --- |
-| `chips` | list of Text | no | Optional chip list. |
+| `chips` | list of Chip | no | Optional chip list. |
 | `class` | string | no | Optional CSS class of the paragraph (`big`, `muted`). |
 | `heading` | Text | yes | The `h4` heading. |
 | `text` | Text | no | Optional paragraph. |
@@ -186,7 +186,7 @@ Minimal example, inside a `lang_split`:
 ```yaml
 - cards:
     - - {heading: Tagline, class: big, text: Think in the language.}
-    - - {heading: Status, chips: [Draft, Private]}
+    - - {heading: Status, chips: [Private, {state: todo, text: Not released}]}
 ```
 
 ### `include`

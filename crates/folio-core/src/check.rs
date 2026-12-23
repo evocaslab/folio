@@ -187,7 +187,7 @@ fn check_block(input: &Input, langs: &[&str], block: &Block, split: bool, at: &s
                         text(langs, t, &format!("{pat}.text"), out);
                     }
                     for (k, chip) in part.chips.iter().enumerate() {
-                        text(langs, chip, &format!("{pat}.chips[{k}]"), out);
+                        text(langs, chip.text(), &format!("{pat}.chips[{k}]"), out);
                     }
                 }
             }
