@@ -14,6 +14,10 @@ close: Закрыть
 copy-diagnostics: Скопировать диагностику
 copy-failed: Не удалось скопировать
 print: Печать
+print-tab: Печать этой вкладки
+show-all-tabs: Показать все вкладки
+collapse-all: Свернуть всё
+expand-all: Развернуть всё
 contents: Содержание
 why: Почему
 alternatives: Рассмотренные варианты

@@ -30,6 +30,7 @@ string (`{en: Overview, uk: Огляд}`). Every example below builds: a test wr
 | Key | Type | Required | What it is |
 | --- | --- | --- | --- |
 | `blocks` | list of Block | yes | Panel content. |
+| `contents` | boolean | no | List the headings of the tab's `section` blocks under its title, as links (default off). |
 | `icon` | string | yes | Icon name from the built-in sprite. |
 | `id` | string | yes | Id used for `tab-<id>` and `pan-<id>`. |
 | `label` | Text | yes | Tab label. |
@@ -143,6 +144,7 @@ One numbered Markdown section of the language's source, as a heading and its bod
 | `icon` | string | no | Optional name of a built-in icon drawn before the heading (see `crate::icons::ICON_NAMES`). |
 | `level` | integer | yes | Heading level. |
 | `n` | integer | yes | Section number. |
+| `start` | open \| closed | no | `closed`: the fold starts closed once the script runs. The markup is always open. |
 
 Minimal example, inside a `lang_split`:
 
@@ -158,11 +160,12 @@ Several numbered sections in order. Only inside a split.
 | --- | --- | --- | --- |
 | `level` | integer | yes | Heading level. |
 | `numbers` | list of integer | yes | Section numbers. |
+| `start` | open \| closed | no | `closed`: every fold of the list starts closed once the script runs. |
 
 Minimal example, inside a `lang_split`:
 
 ```yaml
-- sections: {numbers: [2, 3], level: 3}
+- sections: {numbers: [2, 3], level: 3, start: closed}
 ```
 
 ### `cards`

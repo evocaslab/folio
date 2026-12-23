@@ -99,7 +99,7 @@ pub const EXAMPLES: &[Example] = &[
     Example {
         kind: "sections",
         place: Place::Split,
-        yaml: "- sections: {numbers: [2, 3], level: 3}\n",
+        yaml: "- sections: {numbers: [2, 3], level: 3, start: closed}\n",
         files: &[],
     },
     Example {

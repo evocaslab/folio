@@ -14,6 +14,10 @@ close: Close
 copy-diagnostics: Copy diagnostics
 copy-failed: Copy failed
 print: Print
+print-tab: Print this tab
+show-all-tabs: Show all tabs
+collapse-all: Collapse all
+expand-all: Expand all
 contents: Contents
 why: Why
 alternatives: Options considered

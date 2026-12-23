@@ -230,6 +230,27 @@ cannot be nested in each other.
         - section: {n: 2, level: 3}
 ```
 
+### Folds and contents
+
+A `section` or `sections` block renders each section as a `<details class="fold">` with its heading in the
+`<summary>`. The markup is always open, so a page without script reads top to bottom; with script a fold that says
+`start: closed` is closed. A link or a search hit into a fold opens it and its parents, a click or key on a summary
+keeps the fold's id (`#sec-<n>-<lang>`) in the address, and print opens every fold and puts each back afterwards. Each
+tab with a fold gets "Collapse all" and "Expand all" buttons, and the tab bar gets "Show all tabs" and "Print this
+tab" (all four need script and are hidden without it). `contents: true` on a tab lists its section headings as links
+under the tab title (the tab needs a `section` or `sections` block).
+
+```yaml
+- id: guide
+  contents: true
+  blocks:
+    - lang_split:
+        - section: {n: 1, level: 3}
+        - sections: {numbers: [2, 3], level: 3, start: closed}
+```
+
+`fixtures/folds` shows five folds, three of them closed at the start.
+
 ### Glossary
 
 A `glossary` block (one per page, not inside `lang_split`) is a vocabulary tab: an A-Z strip, a filterable list of

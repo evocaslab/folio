@@ -92,6 +92,18 @@ a.gl{text-decoration:underline dotted;text-underline-offset:.2em}
 .fallback{border-left:3px dashed var(--line);padding-left:12px;margin:8px 0}
 .fallback-note{margin:.2em 0;color:var(--muted);font-size:.85rem;font-style:italic}
 .small{font-size:.85rem}
+.fold{margin:12px 0;scroll-margin-top:1rem}
+.fold>summary{display:flex;align-items:center;gap:.5em;min-height:44px;cursor:pointer;list-style:none}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::before{content:"\25B8";content:"\25B8" / "";flex:none;color:var(--primary)}
+.fold[open]>summary::before{content:"\25BE";content:"\25BE" / ""}
+.fold>summary>:is(h2,h3,h4,h5,h6){margin:.3em 0}
+.foldbar,.tabtools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.foldbar[hidden],.tabtools[hidden]{display:none}
+.foldbar .tb,.tabtools .tb{border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.tabtools .tb[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:700}
+.contents ol{margin:.4em 0 1em;padding-left:1.4em}
+.contents li{margin:.2em 0}
 .cands{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:10px;list-style:none;margin:12px 0;padding:0}
 .cand{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}
 .cand.pick{border:3px solid var(--primary)}
@@ -162,9 +174,11 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 @media (prefers-reduced-motion:no-preference){.tb,.tablist [role="tab"]{transition:background-color .12s}}
 @media print{
  :root{color-scheme:light}
- .tools,.tablist,.skip,.search,.fbar,.cbar{display:none}
+ .tools,.tablist,.tabtools,.foldbar,.skip,.search,.fbar,.cbar{display:none}
  .sortb::after{display:none}
  [role="tabpanel"]{display:block!important}
+ .print-one [role="tabpanel"][hidden]{display:none!important}
+ .fold>summary::before{display:none}
  [role="tabpanel"]::before{content:attr(data-title);display:block;font-size:1.4rem;font-weight:700;margin-top:1.2em}
  .book{height:auto;min-height:60rem}
  .scroll{overflow:visible}

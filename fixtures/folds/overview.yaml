@@ -1,0 +1,25 @@
+# Folded sections: a tab of five folds (two open, three closed once the script runs) with a contents list, and a
+# second tab with one fold, so "collapse all", "show all tabs" and "print this tab" have something to act on.
+name: Folds
+languages:
+  - {code: en, label: EN, name: English}
+  - {code: uk, label: UK, name: Українська}
+title: {en: Fold examples, uk: Приклади згортання}
+sources: {en: OVERVIEW.md, uk: OVERVIEW.uk.md}
+tabs:
+  - id: guide
+    icon: info
+    label: {en: Guide, uk: Посібник}
+    contents: true
+    blocks:
+      - lang_split:
+          - section: {n: 1, level: 3}
+          - sections: {numbers: [2, 3], level: 3, start: closed}
+          - section: {n: 4, level: 3}
+          - section: {n: 5, level: 3, start: closed}
+  - id: notes
+    icon: list
+    label: {en: Notes, uk: Нотатки}
+    blocks:
+      - lang_split:
+          - section: {n: 6, level: 3}

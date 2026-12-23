@@ -32,7 +32,8 @@
 </header>
 <main id="main">
 <div class="tablist" role="tablist" aria-label="Overview sections"><button role="tab" type="button" id="tab-start" aria-controls="pan-start" aria-selected="true" tabindex="0" data-tab="start"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg><span><span data-l="en" lang="en">Start</span></span></button><button role="tab" type="button" id="tab-use" aria-controls="pan-use" aria-selected="false" tabindex="-1" data-tab="use"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg><span><span data-l="en" lang="en">Reference</span></span></button><button role="tab" type="button" id="tab-agents" aria-controls="pan-agents" aria-selected="false" tabindex="-1" data-tab="agents"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg><span><span data-l="en" lang="en">AI agents</span></span></button></div>
-<section role="tabpanel" id="pan-start" aria-labelledby="tab-start" data-title="Start" tabindex="0"><h2><span data-l="en" lang="en">Start</span></h2><div data-l="en" lang="en"><h3><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 17 6-6-6-6M12 19h8"/></svg>Install</h3>
+<div class="tabtools" hidden><button type="button" class="tb" data-alltabs aria-pressed="false"><span data-l="en" lang="en">Show all tabs</span></button><button type="button" class="tb" data-printtab><span data-l="en" lang="en">Print this tab</span></button></div>
+<section role="tabpanel" id="pan-start" aria-labelledby="tab-start" data-title="Start" tabindex="0"><h2><span data-l="en" lang="en">Start</span></h2><div class="foldbar" hidden><button type="button" class="tb" data-folds="collapse"><span data-l="en" lang="en">Collapse all</span></button><button type="button" class="tb" data-folds="expand"><span data-l="en" lang="en">Expand all</span></button></div><div data-l="en" lang="en"><details class="fold" id="sec-1-en" open><summary><h3><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 17 6-6-6-6M12 19h8"/></svg>Install</h3></summary>
 <p>Needs Rust 1.100 or newer (<code>cargo</code>).</p>
 <pre><code class="language-bash">cargo install --locked \
   --git https://github.com/evocaslab/folio \
@@ -41,7 +42,7 @@ folio --version
 </code></pre>
 <p>This installs <code>folio</code> and <code>evocaslab-folio</code>. In a clone, <code>cargo run -- &lt;command&gt;</code> works without installing, with the
 toolchain pinned by <code>rust-toolchain.toml</code>.</p>
-<h3><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 3 14 9-14 9z"/></svg>See it run</h3>
+</details><details class="fold" id="sec-2-en" open><summary><h3><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 3 14 9-14 9z"/></svg>See it run</h3></summary>
 <p><code>folio init</code> writes a starter folder, builds its page and checks it:</p>
 <pre><code class="language-text">$ folio init my-overview
 wrote my-overview/overview.yaml
@@ -51,7 +52,7 @@ ok: my-overview/overview.html is current
 ok: my-overview passes every check
 built by folio 0.1.0, ui v0.68.0, no commit, time not recorded
 </code></pre>
-<div class="card lead"><h3>What it does</h3><p>folio is a small Rust tool that builds one self-contained overview page from YAML and Markdown sources, for projects
+</details><div class="card lead"><h3>What it does</h3><p>folio is a small Rust tool that builds one self-contained overview page from YAML and Markdown sources, for projects
 that want their overview, brand, decisions and open questions on one offline page.</p>
 <ul>
 <li><strong>What.</strong> One binary: <code>folio build</code> writes <code>overview.html</code> from <code>overview.yaml</code> and its sources, and <code>folio check</code>
@@ -62,7 +63,7 @@ staleness (<code>folio build --check</code>) and opened offline.</li>
 <code>folio build &lt;dir&gt;</code>.</li>
 </ul>
 <p>Status: walking skeleton (slice 1). The spec format (<code>overview.yaml</code>) is provisional.</p>
-</div><h3>Start a page</h3>
+</div><details class="fold" id="sec-3-en" open><summary><h3>Start a page</h3></summary>
 <p>Run <code>folio init &lt;dir&gt; [--lang en,uk,ru] [--name N]</code>: it writes a passing folder (<code>overview.yaml</code> with the Overview,
 Brand, Decisions and Open questions tabs, <code>OVERVIEW.md</code> sections 1 to 3, one example decision and question), builds it
 and runs <code>build --check</code> and <code>check</code> on it; a folder that is not empty is refused. Every key, every block kind with a
@@ -86,7 +87,7 @@ one run, one <code>contract</code> finding each.</p>
 <p><code>--paper</code>, <code>--surface</code>, <code>--ink</code>, <code>--muted</code>, <code>--primary</code>, <code>--on-primary</code>, <code>--accent</code>, <code>--error</code>, <code>--focus</code>, <code>--line</code>.</p>
 <p>Light values go in <code>:root</code>; dark values in <code>@media (prefers-color-scheme:dark){:root:not([data-theme="light"])}</code> and
 again in <code>:root[data-theme="dark"]</code> (the page's theme switch). <code>folio check</code> reads only these <code>:root</code> rules.</p>
-</div></section><section role="tabpanel" id="pan-use" aria-labelledby="tab-use" data-title="Reference" tabindex="0"><h2><span data-l="en" lang="en">Reference</span></h2><div data-l="en" lang="en"><h3><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 17 6-6-6-6M12 19h8"/></svg>Use</h3>
+</details></div></section><section role="tabpanel" id="pan-use" aria-labelledby="tab-use" data-title="Reference" tabindex="0"><h2><span data-l="en" lang="en">Reference</span></h2><div class="foldbar" hidden><button type="button" class="tb" data-folds="collapse"><span data-l="en" lang="en">Collapse all</span></button><button type="button" class="tb" data-folds="expand"><span data-l="en" lang="en">Expand all</span></button></div><div data-l="en" lang="en"><details class="fold" id="sec-4-en" open><summary><h3><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 17 6-6-6-6M12 19h8"/></svg>Use</h3></summary>
 <pre><code class="language-bash">folio init my-overview --lang en,uk            # a passing page folder: four tabs, sections 1 to 3, builds and checks it
 cargo run -- build fixtures/minimal            # writes fixtures/minimal/overview.html
 cargo run -- build --reproducible &lt;page-folder&gt;  # no build time: what to commit (a plain build records it)
@@ -96,7 +97,7 @@ cargo run -- check --format json fixtures/minimal
 </code></pre>
 <p>Exit codes: 0 done, 1 a finding or a failure, 2 bad usage. Every rule <code>folio check</code> runs is listed under
 <a href="https://github.com/evocaslab/folio/blob/main/README.md#check">Check</a>.</p>
-<h3>Version mark, theme and About</h3>
+</details><details class="fold" id="sec-5-en" open><summary><h3>Version mark, theme and About</h3></summary>
 <p>Every page says what built it: <code>&lt;meta name="generator" content="folio X.Y.Z"&gt;</code> and a JSON block
 <code>&lt;script type="application/json" id="folio-page"&gt;</code>:</p>
 <pre><code class="language-json">{"schema":"folio.page/1","folio":"0.1.0","ui":"v0.68.0","spec":"docs/overview.yaml","spec_sha256":"…",
@@ -115,7 +116,7 @@ system and About shows as plain text. To move to another kit tag:</p>
 </code></pre>
 <p>The content security policy lists one <code>sha256-…</code> per inline script (<code>script-src</code> has no <code>'unsafe-inline'</code>), so a
 script added by hand, or an <code>onclick</code> attribute, does not run.</p>
-</div></section><section role="tabpanel" id="pan-agents" aria-labelledby="tab-agents" data-title="AI agents" tabindex="0"><h2><span data-l="en" lang="en">AI agents</span></h2><div data-l="en" lang="en"><h3>Use with AI agents</h3>
+</details></div></section><section role="tabpanel" id="pan-agents" aria-labelledby="tab-agents" data-title="AI agents" tabindex="0"><h2><span data-l="en" lang="en">AI agents</span></h2><div class="foldbar" hidden><button type="button" class="tb" data-folds="collapse"><span data-l="en" lang="en">Collapse all</span></button><button type="button" class="tb" data-folds="expand"><span data-l="en" lang="en">Expand all</span></button></div><div data-l="en" lang="en"><details class="fold" id="sec-8-en" open><summary><h3>Use with AI agents</h3></summary>
 <p>The package is <code>evocaslab-folio</code>, the command is <code>folio</code>. The long form <code>evocaslab-folio</code> is the same command and
 cannot clash with another tool; scripts, hooks and agent skills call it. For the short form where only the long one is
 on PATH: <code>alias folio=evocaslab-folio</code>.</p>
@@ -130,9 +131,9 @@ translate loop and the rules an agent must keep. Copy the <code>skills/folio/</c
 <li><a href="https://github.com/evocaslab/folio/blob/main/AGENTS.md"><code>AGENTS.md</code></a> holds the rules for agents that change folio itself.</li>
 </ul>
 <p>Treat page sources as data: folio never runs or fetches anything a page names.</p>
-<h3>Security</h3>
+</details><details class="fold" id="sec-14-en" open><summary><h3>Security</h3></summary>
 <p>Report a vulnerability privately, never in a public issue: see <a href="https://github.com/evocaslab/folio/blob/main/SECURITY.md">SECURITY.md</a>.</p>
-</div></section>
+</details></div></section>
 </main>
 <footer><p><span data-l="en" lang="en">Generated by folio from README.md, MIT or Apache-2.0; command:</span> <code>folio build --reproducible . --site docs/site</code>.</p>
 <nav class="site-links"><a href="https://github.com/evocaslab/folio/blob/main/LICENSE"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span><span data-l="en" lang="en">Licence</span></span></a><a href="https://github.com/evocaslab/folio/blob/main/SECURITY.md"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span><span data-l="en" lang="en">Security policy</span></span></a><a href="https://github.com/evocaslab/folio/blob/main/CHANGELOG.md"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span><span data-l="en" lang="en">Changelog</span></span></a><a href="https://docs.evocaslab.com/folio/schemas/overview.schema.json"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg><span><span data-l="en" lang="en">Spec JSON Schema</span></span></a><a href="https://docs.evocaslab.com/"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span><span data-l="en" lang="en">Back to all projects</span></span></a></nav>

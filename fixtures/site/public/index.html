@@ -32,26 +32,27 @@
 </header>
 <main id="main">
 <div class="tablist" role="tablist" aria-label="Overview sections"><button role="tab" type="button" id="tab-start" aria-controls="pan-start" aria-selected="true" tabindex="0" data-tab="start"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg><span><span data-l="en" lang="en">Start</span></span></button><button role="tab" type="button" id="tab-use" aria-controls="pan-use" aria-selected="false" tabindex="-1" data-tab="use"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg><span><span data-l="en" lang="en">Use</span></span></button></div>
-<section role="tabpanel" id="pan-start" aria-labelledby="tab-start" data-title="Start" tabindex="0"><h2><span data-l="en" lang="en">Start</span></h2><div data-l="en" lang="en"><div class="card lead"><h3>In short</h3><p>A small docs site built from one README.</p>
-</div><h3><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 17 6-6-6-6M12 19h8"/></svg>Install</h3>
+<div class="tabtools" hidden><button type="button" class="tb" data-alltabs aria-pressed="false"><span data-l="en" lang="en">Show all tabs</span></button><button type="button" class="tb" data-printtab><span data-l="en" lang="en">Print this tab</span></button></div>
+<section role="tabpanel" id="pan-start" aria-labelledby="tab-start" data-title="Start" tabindex="0"><h2><span data-l="en" lang="en">Start</span></h2><div class="foldbar" hidden><button type="button" class="tb" data-folds="collapse"><span data-l="en" lang="en">Collapse all</span></button><button type="button" class="tb" data-folds="expand"><span data-l="en" lang="en">Expand all</span></button></div><div data-l="en" lang="en"><div class="card lead"><h3>In short</h3><p>A small docs site built from one README.</p>
+</div><details class="fold" id="sec-1-en" open><summary><h3><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 17 6-6-6-6M12 19h8"/></svg>Install</h3></summary>
 <p>Build the tool once, then run it on a folder:</p>
 <pre><code class="language-bash">cargo install --path crates/folio
 ## a comment line, not a heading
 folio --version
 </code></pre>
-<h3><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 3 14 9-14 9z"/></svg>Build</h3>
+</details><details class="fold" id="sec-2-en" open><summary><h3><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 3 14 9-14 9z"/></svg>Build</h3></summary>
 <p>One command writes the whole site:</p>
 <pre><code class="language-bash">folio build docs --site public
 </code></pre>
 <p>Check it before you publish:</p>
 <pre><code class="language-bash">folio check docs --site public
 </code></pre>
-</div></section><section role="tabpanel" id="pan-use" aria-labelledby="tab-use" data-title="Use" tabindex="0"><h2><span data-l="en" lang="en">Use</span></h2><h3><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/></svg><span data-l="en" lang="en">Reference</span></h3><div data-l="en" lang="en"><h3>Options</h3>
+</details></div></section><section role="tabpanel" id="pan-use" aria-labelledby="tab-use" data-title="Use" tabindex="0"><h2><span data-l="en" lang="en">Use</span></h2><div class="foldbar" hidden><button type="button" class="tb" data-folds="collapse"><span data-l="en" lang="en">Collapse all</span></button><button type="button" class="tb" data-folds="expand"><span data-l="en" lang="en">Expand all</span></button></div><h3><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/></svg><span data-l="en" lang="en">Reference</span></h3><div data-l="en" lang="en"><details class="fold" id="sec-3-en" open><summary><h3>Options</h3></summary>
 <table><thead><tr><th class="al-l">Option</th><th class="al-c">Type</th><th class="al-r">Default</th></tr></thead><tbody>
 <tr><td data-label="Option" class="al-l"><code>--site</code></td><td data-label="Type" class="al-c">folder</td><td data-label="Default" class="al-r">none</td></tr>
 <tr><td data-label="Option" class="al-l"><code>--check</code></td><td data-label="Type" class="al-c">flag</td><td data-label="Default" class="al-r">off</td></tr>
 </tbody></table>
-</div></section>
+</details></div></section>
 </main>
 <footer><p><span data-l="en" lang="en">Generated by folio from README.md. Do not edit by hand; command:</span> <code>folio build --site public</code>.</p>
 <nav class="site-links"><a href="https://github.com/evocaslab/folio"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span><span data-l="en" lang="en">Repository</span></span></a></nav>

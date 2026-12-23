@@ -91,6 +91,12 @@ pub fn validate(input: &Input) -> Result<(), Vec<Finding>> {
         }
         text(&langs, &tab.label, &format!("{at}.label"), &mut out);
         icon_ok(Some(&tab.icon), &format!("{at}.icon"), &mut out);
+        if tab.contents && !tab.blocks.iter().any(Block::has_section) {
+            out.push(finding(
+                &format!("{at}.contents"),
+                "contents: true needs a section or sections block in the tab",
+            ));
+        }
         for (j, block) in tab.blocks.iter().enumerate() {
             check_block(input, &langs, block, false, &format!("{at}.blocks[{j}]"), &mut out);
         }
@@ -159,12 +165,12 @@ fn check_block(input: &Input, langs: &[&str], block: &Block, split: bool, at: &s
             needs_split(split, "intro", at, out);
             text(langs, t, at, out);
         }
-        Block::Section { n, level, icon } => {
+        Block::Section { n, level, icon, .. } => {
             needs_split(split, "section", at, out);
             level_icon_ok(*level, icon.as_deref(), at, out);
             section_exists(input, langs, *n, at, out);
         }
-        Block::Sections { numbers, level } => {
+        Block::Sections { numbers, level, .. } => {
             needs_split(split, "sections", at, out);
             level_ok(*level, at, out);
             for n in numbers {
