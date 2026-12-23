@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-23)
 
 - Section folds and contents: `section` and `sections` blocks render as `<details>` with the heading in the
   `<summary>`, open in the markup; `start: closed` makes the script close one. A link or search hit opens a fold and
