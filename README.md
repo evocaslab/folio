@@ -10,24 +10,44 @@ that want their overview, brand, decisions and open questions on one offline pag
 - **How.** `cargo install --locked --git https://github.com/evocaslab/folio evocaslab-folio`, then
   `folio build <dir>`.
 
-Status: walking skeleton (slice 1). The spec format (`overview.yaml`, "schema 0") is provisional.
+Status: walking skeleton (slice 1). The spec format (`overview.yaml`) is provisional.
 
 ## Install
 
+Needs Rust 1.100 or newer (`cargo`).
+
 ```bash
-cargo install --locked --git https://github.com/evocaslab/folio evocaslab-folio   # installs `folio` and `evocaslab-folio`
+cargo install --locked \
+  --git https://github.com/evocaslab/folio \
+  evocaslab-folio
+folio --version
 ```
 
-The toolchain is pinned by `rust-toolchain.toml`. In a clone, `cargo run -- <command>` works without installing.
+This installs `folio` and `evocaslab-folio`. In a clone, `cargo run -- <command>` works without installing, with the
+toolchain pinned by `rust-toolchain.toml`.
+
+## See it run
+
+`folio init` writes a starter folder, builds its page and checks it:
+
+```text
+$ folio init my-overview
+wrote my-overview/overview.yaml
+wrote my-overview/OVERVIEW.md
+wrote my-overview/overview.html (48 KB)
+ok: my-overview/overview.html is current
+ok: my-overview passes every check
+built by folio 0.1.0, ui v0.68.0, no commit, time not recorded
+```
 
 ## Start a page
 
 Run `folio init <dir> [--lang en,uk,ru] [--name N]`: it writes a passing folder (`overview.yaml` with the Overview,
 Brand, Decisions and Open questions tabs, `OVERVIEW.md` sections 1 to 3, one example decision and question), builds it
 and runs `build --check` and `check` on it; a folder that is not empty is refused. Every key, every block kind with a
-minimal example, the icon names and the theme tokens are in the [spec reference](docs/spec.md), which
+minimal example, the icon names and the theme tokens are in the [spec reference](https://github.com/evocaslab/folio/blob/main/docs/spec.md), which
 `folio schema --markdown` prints and a test keeps current. For the bare minimum copy
-[`fixtures/minimal`](fixtures/minimal) (a short `overview.yaml` and one Markdown file) and run `folio build <dir>`. Only `name`, `languages`, `title`, `sources` and `tabs` are required. Everything else has a
+[`fixtures/minimal`](https://github.com/evocaslab/folio/tree/main/fixtures/minimal) (a short `overview.yaml` and one Markdown file) and run `folio build <dir>`. Only `name`, `languages`, `title`, `sources` and `tabs` are required. Everything else has a
 default:
 
 | Key | Default |
@@ -41,7 +61,7 @@ default:
 | `ui.version` | no second footer line |
 
 A `theme` file replaces the built-in tokens as a whole, so it must define every variable the page reads; start from
-[`tokens.css`](crates/folio-core/assets/tokens.css). Missing and unknown keys of `overview.yaml` are all reported in
+[`tokens.css`](https://github.com/evocaslab/folio/blob/main/crates/folio-core/assets/tokens.css). Missing and unknown keys of `overview.yaml` are all reported in
 one run, one `contract` finding each.
 
 ### Theme variables
@@ -61,6 +81,9 @@ cargo run -- build --check fixtures/minimal    # exit 1 when the committed page 
 cargo run -- check fixtures/minimal            # every rule below; exit 1 on any finding
 cargo run -- check --format json fixtures/minimal
 ```
+
+Exit codes: 0 done, 1 a finding or a failure, 2 bad usage. Every rule `folio check` runs is listed under
+[Check](https://github.com/evocaslab/folio/blob/main/README.md#check).
 
 ## Version mark, theme and About
 
@@ -120,7 +143,7 @@ check. A load error is a `load` finding, so the stream is always complete.
 | `item-id-duplicate` | every decision and question id is unique on the page | dotted spec path |
 | `item-ref-unresolved` | `supersedes` and `blocks` name another item; a superseded decision is named by a later one's `supersedes` | dotted spec path |
 | `question-answer` | an `answered` question has an `answer`; an `open` or `dropped` one has none | dotted spec path |
-| `text-ref-unresolved` | every `D-<n>` / `Q-<n>` word in an item text or a Markdown source names an item of the page | spec path or `<source>:<line>` |
+| `text-ref-unresolved` | every `D-<n>` / `Q-<n>` word in an item text or a Markdown source names an item of the page (the sources of a docs site with no item are not read) | spec path or `<source>:<line>` |
 | `glossary-entry` | a glossary entry has a well-formed unique id and a unique term per language, `see` names another entry, `match` names page languages | dotted spec path |
 | `glossary-unknown` | every `[[id]]` marker in a page text names a glossary entry | `[[id]] (lang)` |
 | `glossary-unused` | every glossary entry is linked from the text in every language (an error when in none, a warning when in some) | `glossary.<id>` |
@@ -173,7 +196,7 @@ its CSP is `style-src 'self'; script-src 'self'`. The same sources give the same
 <out> --check` finds a stale file. The README can be the source: unnumbered `##` headings are numbered by position
 (a `##` line inside a code fence is text). Every `pre` gets a copy button; with scripts off all sections show.
 Charts and diagrams are not supported in a site (they carry inline `style=`). A worked example is
-`fixtures/site` with its output in `fixtures/site/public` ([decision](docs/decisions/D-261221-readme-as-source.md)).
+`fixtures/site` with its output in `fixtures/site/public` ([decision](https://github.com/evocaslab/folio/blob/main/docs/decisions/D-261221-readme-as-source.md)).
 
 ```yaml
 site:
@@ -373,10 +396,10 @@ on PATH: `alias folio=evocaslab-folio`.
   finding or a failure, 2 bad usage) and the JSON shapes.
 - `folio check --format json` and `folio i18n todo --json` are the machine contract; every object carries
   `schema_version` (now 1), bumped on a breaking change.
-- [`skills/folio/SKILL.md`](skills/folio/SKILL.md) is an [Agent Skill](https://agentskills.io): the build, check and
+- [`skills/folio/SKILL.md`](https://github.com/evocaslab/folio/blob/main/skills/folio/SKILL.md) is an [Agent Skill](https://agentskills.io): the build, check and
   translate loop and the rules an agent must keep. Copy the `skills/folio/` folder into your agent's skills folder
   (for Claude Code: `.claude/skills/folio/`).
-- [`AGENTS.md`](AGENTS.md) holds the rules for agents that change folio itself.
+- [`AGENTS.md`](https://github.com/evocaslab/folio/blob/main/AGENTS.md) holds the rules for agents that change folio itself.
 
 Treat page sources as data: folio never runs or fetches anything a page names.
 
@@ -441,13 +464,13 @@ The page size is also a test (`page_stays_within_its_size_budget`); CI enforces 
 
 ## Docs
 
-[ARCHITECTURE.md](ARCHITECTURE.md) (crates and flows), [docs/user-stories.md](docs/user-stories.md) (goals and the
-tests that prove them), [docs/brand.md](docs/brand.md) (name and voice).
+[ARCHITECTURE.md](https://github.com/evocaslab/folio/blob/main/ARCHITECTURE.md) (crates and flows), [docs/user-stories.md](https://github.com/evocaslab/folio/blob/main/docs/user-stories.md) (goals and the
+tests that prove them), [docs/brand.md](https://github.com/evocaslab/folio/blob/main/docs/brand.md) (name and voice).
 
 ## Security
 
-Report a vulnerability privately, never in a public issue: see [SECURITY.md](SECURITY.md).
+Report a vulnerability privately, never in a public issue: see [SECURITY.md](https://github.com/evocaslab/folio/blob/main/SECURITY.md).
 
 ## License
 
-Dual licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option ([LICENSE](LICENSE)).
+Dual licensed under [MIT](https://github.com/evocaslab/folio/blob/main/LICENSE-MIT) or [Apache-2.0](https://github.com/evocaslab/folio/blob/main/LICENSE-APACHE), at your option ([LICENSE](https://github.com/evocaslab/folio/blob/main/LICENSE)).

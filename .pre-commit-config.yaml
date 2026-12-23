@@ -2,8 +2,9 @@
 default_install_hook_types: [pre-commit]
 default_stages: [pre-commit]
 
-# Committed fixture pages, brand files and the vendored UI kit are compared byte for byte: no fixer touches them.
-exclude: ^(fixtures|brand|crates/folio-render/assets/ui)/
+# Committed fixture pages, the generated docs site, brand files and the vendored UI kit are compared byte for byte: no
+# fixer touches them.
+exclude: ^(fixtures|brand|crates/folio-render/assets/ui|docs/site)/
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -19,6 +20,12 @@ repos:
       - id: check-toml
       - id: check-added-large-files
         args: [--maxkb=1024]
+
+  - repo: https://github.com/fsfe/reuse-tool
+    # Every file has a licence and a copyright holder (REUSE.toml).
+    rev: v6.3.0
+    hooks:
+      - id: reuse
 
   # Secret scan of the staged changes on every commit; the whole history runs nightly (nightly.yml):
   # `prek run gitleaks-history --hook-stage manual --all-files`. Never allowlist a real secret: rotate it.
