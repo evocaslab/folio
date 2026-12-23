@@ -97,5 +97,5 @@ TYPICAL LOOP
   0. A new page: folio init <dir> (see COMMANDS); every block and key: folio schema --markdown.
   1. Edit overview.yaml or a Markdown source.
   2. folio build --reproducible <dir>
-  3. folio check --format json <dir>   (fix each finding by its code; see the README table of codes)
+  3. folio check --format json <dir>   (fix each finding by its code; see the table of codes in docs/usage.md)
   4. Commit overview.html with its sources: `build --check` in CI fails on a stale page.

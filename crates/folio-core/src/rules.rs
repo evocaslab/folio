@@ -87,7 +87,7 @@ pub const REPORT_HOST: &str = "https://cloudflareinsights.com";
 /// The beacon script's address.
 pub const BEACON_SCRIPT: &str = "https://static.cloudflareinsights.com/beacon.min.js";
 
-/// Every rule code `folio check` can print, in the order of the README table.
+/// Every rule code `folio check` can print, in the order of the table in `docs/usage.md`.
 pub const CODES: [&str; 26] = [
     LOAD,
     CONTRACT,
