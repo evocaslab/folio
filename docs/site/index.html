@@ -96,7 +96,7 @@ cargo run -- check fixtures/minimal            # every rule below; exit 1 on any
 cargo run -- check --format json fixtures/minimal
 </code></pre>
 <p>Exit codes: 0 done, 1 a finding or a failure, 2 bad usage. Every rule <code>folio check</code> runs is listed under
-<a href="https://github.com/evocaslab/folio/blob/main/README.md#check">Check</a>.</p>
+<a href="https://github.com/evocaslab/folio/blob/main/docs/usage.md#check">Check</a>.</p>
 </details><details class="fold" id="sec-5-en" open><summary><h3>Version mark, theme and About</h3></summary>
 <p>Every page says what built it: <code>&lt;meta name="generator" content="folio X.Y.Z"&gt;</code> and a JSON block
 <code>&lt;script type="application/json" id="folio-page"&gt;</code>:</p>
@@ -121,7 +121,7 @@ not run. <code>style=</code> attributes stay allowed by <code>style-src-attr 'un
 those the kit's chart script writes), diagrams and fragments use them, and their values are not a fixed list to hash.
 A browser older than the directive (Chrome 75, Firefox 108, Safari 15.4) drops those attributes: the page reads, but
 loses chart colours and table alignment.</p>
-</details></div></section><section role="tabpanel" id="pan-agents" aria-labelledby="tab-agents" data-title="AI agents" tabindex="0"><h2><span data-l="en" lang="en">AI agents</span></h2><div class="foldbar" hidden><button type="button" class="tb" data-folds="collapse"><span data-l="en" lang="en">Collapse all</span></button><button type="button" class="tb" data-folds="expand"><span data-l="en" lang="en">Expand all</span></button></div><div data-l="en" lang="en"><details class="fold" id="sec-8-en" open><summary><h3>Use with AI agents</h3></summary>
+</details></div></section><section role="tabpanel" id="pan-agents" aria-labelledby="tab-agents" data-title="AI agents" tabindex="0"><h2><span data-l="en" lang="en">AI agents</span></h2><div class="foldbar" hidden><button type="button" class="tb" data-folds="collapse"><span data-l="en" lang="en">Collapse all</span></button><button type="button" class="tb" data-folds="expand"><span data-l="en" lang="en">Expand all</span></button></div><div data-l="en" lang="en"><details class="fold" id="sec-6-en" open><summary><h3>Use with AI agents</h3></summary>
 <p>The package is <code>evocaslab-folio</code>, the command is <code>folio</code>. The long form <code>evocaslab-folio</code> is the same command and
 cannot clash with another tool; scripts, hooks and agent skills call it. For the short form where only the long one is
 on PATH: <code>alias folio=evocaslab-folio</code>.</p>
@@ -136,7 +136,7 @@ translate loop and the rules an agent must keep. Copy the <code>skills/folio/</c
 <li><a href="https://github.com/evocaslab/folio/blob/main/AGENTS.md"><code>AGENTS.md</code></a> holds the rules for agents that change folio itself.</li>
 </ul>
 <p>Treat page sources as data: folio never runs or fetches anything a page names.</p>
-</details><details class="fold" id="sec-14-en" open><summary><h3>Security</h3></summary>
+</details><details class="fold" id="sec-8-en" open><summary><h3>Security</h3></summary>
 <p>Report a vulnerability privately, never in a public issue: see <a href="https://github.com/evocaslab/folio/blob/main/SECURITY.md">SECURITY.md</a>.</p>
 </details></div></section>
 </main>
@@ -148,7 +148,7 @@ ui: v0.68.0
 commit: none (not in git)
 repository: none
 spec: overview.yaml
-spec sha256: 5a1ac12bdd5997d594f3949bb427a2c4746a05c5db4712d5b95946500ddc89f6
+spec sha256: 4572ac1f4acd0e43949df5ce935150bd824e5ba83f85504c9d7d70fc32d151b6
 built: not recorded (reproducible)
 language: <span id="folio-about-lang">en</span>
 theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#folio-about-diag"><button type="button"><span data-l="en" lang="en">Copy diagnostics</span></button> <span role="status"><span data-when="copied"><span data-l="en" lang="en">Copied</span></span><span data-when="failed"><span data-l="en" lang="en">Copy failed</span></span></span></ui-copy><form method="dialog"><button autofocus><span data-l="en" lang="en">Close</span></button></form></dialog></ui-about></footer>
