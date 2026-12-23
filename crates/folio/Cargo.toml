@@ -8,6 +8,8 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 readme = "README.md"
+# The tests and their snapshots stay in git: the published crate carries only what a build needs.
+include = ["/src", "/README.md", "/LICENSE-APACHE", "/LICENSE-MIT"]
 keywords = ["cli", "html", "documentation", "offline", "markdown"]
 categories = ["command-line-utilities"]
 # Two binaries, one command: a bare `cargo run` means the short one.
