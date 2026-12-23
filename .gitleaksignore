@@ -3,3 +3,5 @@
 # (R-2612142101-85dd).
 overview.yaml:generic-api-key:17
 docs/site/index.html:generic-api-key:150
+# The same token, one line lower once the README gained the folds section.
+docs/site/index.html:generic-api-key:151

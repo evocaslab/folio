@@ -102,6 +102,7 @@ struct Page {
     print_icon: String,
     tabs_label: String,
     tablist: String,
+    tabtools: String,
     panes: String,
     footer: String,
     version: String,
@@ -226,9 +227,15 @@ fn tabs(input: &Input, report: &mut glossary::Report) -> Result<(String, String)
         if linker.applies(&body) {
             body = linker.link(&body, report);
         }
+        let folds = parts::fold_bar(input, &body)?;
+        let contents = if tab.contents {
+            parts::contents(input, &tab.blocks)?
+        } else {
+            String::new()
+        };
         let _ = write!(
             panes,
-            r#"<section role="tabpanel" id="pan-{id}" aria-labelledby="tab-{id}" data-title="{en}" tabindex="0"><h2>{label}</h2>{body}</section>"#,
+            r#"<section role="tabpanel" id="pan-{id}" aria-labelledby="tab-{id}" data-title="{en}" tabindex="0"><h2>{label}</h2>{folds}{contents}{body}</section>"#,
             en = esc(tab
                 .label
                 .get("en")
@@ -381,6 +388,7 @@ fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
         print_icon: icons::svg("print"),
         tabs_label: slash(&chrome("tabs", spec.ui.tabs.as_ref()), langs),
         tablist,
+        tabtools: tab_tools(spec.tabs.len() > 1, &ui, langs),
         panes,
         footer: spans(&footer, langs),
         version: spec.ui.version.as_ref().map_or_else(String::new, |t| spans(t, langs)),
@@ -444,6 +452,25 @@ fn lang_buttons(langs: &[Language]) -> String {
             lb = esc(&l.label),
         );
     }
+    out
+}
+
+/// The buttons under the tab bar ("show all tabs" for a page with several tabs, "print this tab"), hidden until the
+/// script shows them: without script they would do nothing.
+fn tab_tools(several: bool, ui: &ui::Interface, langs: &[Language]) -> String {
+    let mut out = String::from("<div class=\"tabtools\" hidden>");
+    if several {
+        let _ = write!(
+            out,
+            r#"<button type="button" class="tb" data-alltabs aria-pressed="false">{}</button>"#,
+            spans(&ui.text("show-all-tabs", None, langs), langs)
+        );
+    }
+    let _ = write!(
+        out,
+        r#"<button type="button" class="tb" data-printtab>{}</button></div>"#,
+        spans(&ui.text("print-tab", None, langs), langs)
+    );
     out
 }
 

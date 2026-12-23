@@ -6,7 +6,7 @@
 - **Decided:** spelling Mentalang and the tagline (the default of hq#190, applied), the audience, amber as decoration only, Inter for text, one Latin wordmark for every language.
 - **Needs your answer:** hq#190 (the spelling and tagline default stands from 2026-12-01), the logo pick (default R), the palette pick (default: the current one), the first-visit locale rule, DNS, GitHub and npm placeholders, trademark search.
 
-## 1. What Mentalang is
+## 1. What the product is
 
 A language-learning web app. Audience: Russian- and Ukrainian-speaking adults and teenagers (14+), both first, learning
 English first and other languages later; phone-first sessions of 5 to 15 minutes. Interface languages: Ukrainian and

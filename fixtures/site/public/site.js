@@ -209,7 +209,7 @@
  var root=document.documentElement, LANGS=["en"], THEMES=['light','dark','system'], KEY="folio site-overview";
  var TABS=["start","use"];
  var PALS=['current','a','b'];
- var st={lang:LANGS[0],tab:TABS[0],pal:'current',level:'plain'}, hashTheme;
+ var st={lang:LANGS[0],tab:TABS[0],pal:'current',level:'plain',all:false}, hashTheme;
  var LEVELS=['plain','scientific'];
  function rd(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
  function wr(){try{localStorage.setItem(KEY,JSON.stringify({lang:st.lang,pal:st.pal,level:st.level}))}catch(e){}}
@@ -335,7 +335,7 @@
  function show(id,focus,keep){
   st.tab=id;
   TABS.forEach(function(t){var tab=document.getElementById('tab-'+t),p=document.getElementById('pan-'+t),on=t===id;
-   tab.setAttribute('aria-selected',on?'true':'false'); tab.tabIndex=on?0:-1; p.hidden=!on; if(on&&focus)tab.focus();});
+   tab.setAttribute('aria-selected',on?'true':'false'); tab.tabIndex=on?0:-1; p.hidden=!(on||st.all); if(on&&focus)tab.focus();});
   fit(); setTimeout(fit,60);
   if(!keep){try{history.replaceState(null,'','#'+id)}catch(e){}}
  }
@@ -348,13 +348,24 @@
  window.addEventListener('hashchange',route);
  root.classList.remove('no-js');
  document.addEventListener('click',function(e){
-  var b=e.target.closest&&e.target.closest('[data-setlang],[data-setlevel],[data-setpalette],[data-tab],#printBtn'); if(!b)return;
+  var b=e.target.closest&&e.target.closest('[data-setlang],[data-setlevel],[data-setpalette],[data-tab],[data-folds],[data-alltabs],[data-printtab],#printBtn'); if(!b)return;
   if(b.hasAttribute('data-setlang')){st.lang=b.getAttribute('data-setlang');wr();apply();fit();}
   else if(b.hasAttribute('data-setlevel')){st.level=b.getAttribute('data-setlevel');wr();apply();fit();}
   else if(b.hasAttribute('data-setpalette')){st.pal=b.getAttribute('data-setpalette');wr();apply();}
   else if(b.hasAttribute('data-tab')){show(b.getAttribute('data-tab'),false);}
   else if(b.id==='printBtn'){window.print();}
+  else if(b.hasAttribute('data-folds')){var open=b.getAttribute('data-folds')==='expand';
+   [].forEach.call(b.closest('[role=tabpanel]').querySelectorAll('details.fold'),function(d){d.open=open});fit();}
+  else if(b.hasAttribute('data-alltabs')){st.all=!st.all; b.setAttribute('aria-pressed',st.all?'true':'false'); show(st.tab,false,true);}
+  else if(b.hasAttribute('data-printtab')){root.classList.add('print-one'); window.print();}
  });
+ /* folds: a click or key on a summary keeps the fold's id in the link (after the browser has toggled it) */
+ document.addEventListener('click',function(e){
+  var s=e.target.closest&&e.target.closest('details.fold>summary'); if(!s)return; var d=s.parentNode;
+  setTimeout(function(){try{history.replaceState(null,'','#'+d.id)}catch(x){} fit();},0);});
+ /* the folds that start closed (the markup is open, so a page without script shows everything) */
+ [].forEach.call(document.querySelectorAll('details.fold[data-start=closed]'),function(d){d.open=false});
+ [].forEach.call(document.querySelectorAll('.foldbar,.tabtools'),function(e){e.hidden=false});
  var tl=document.querySelector('[role=tablist]');
  tl.addEventListener('keydown',function(e){
   var i=TABS.indexOf(st.tab),n=null;
@@ -369,8 +380,12 @@
  if(window.MutationObserver)new MutationObserver(syncBook).observe(root,{attributes:true,attributeFilter:['data-theme']});
  /* paper is white: a page shown dark prints with the light tokens */
  var screenTheme;
- window.addEventListener('beforeprint',function(){screenTheme=root.getAttribute('data-theme'); if(screenTheme)root.setAttribute('data-theme','light'); fit()});
- window.addEventListener('afterprint',function(){if(screenTheme)root.setAttribute('data-theme',screenTheme)});
+ /* print shows every fold open, then puts each back as it was */
+ var folds;
+ window.addEventListener('beforeprint',function(){screenTheme=root.getAttribute('data-theme'); if(screenTheme)root.setAttribute('data-theme','light');
+  if(!folds){folds=[].map.call(document.querySelectorAll('details.fold'),function(d){var o=d.open; d.open=true; return [d,o]});} fit()});
+ window.addEventListener('afterprint',function(){if(screenTheme)root.setAttribute('data-theme',screenTheme);
+  if(folds){folds.forEach(function(f){f[0].open=f[1]}); folds=undefined;} root.classList.remove('print-one');});
  var qi=document.getElementById('q');
  if(qi){
   var sw=document.getElementById('search'),hl=document.getElementById('hits'),nh=document.getElementById('nohits'),cur=-1,hits=[];

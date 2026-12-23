@@ -2,6 +2,11 @@
 
 ## 0.1.0 (2026-12-23)
 
+- Section folds and contents: `section` and `sections` blocks render as `<details>` with the heading in the
+  `<summary>`, open in the markup; `start: closed` makes the script close one. A link or search hit opens a fold and
+  its parents, toggling keeps its id in the address, print opens every fold and restores them. Each tab gets collapse
+  all / expand all, the tab bar gets "show all tabs" and "print this tab" (all hidden without script), and
+  `contents: true` on a tab lists its section headings (B-261127-folio-folds-and-contents).
 - Site mode: `folio build <dir> --site <out>` writes a docs site (`index.html`, `site.css`, `site.js`, `404.html`,
   `favicon.svg`, `llms.txt`, `sitemap.xml`) with no inline style or script and a CSP of `'self'`; `folio check <dir>
   --site <out>` fails an inline style or script, an outside host and a stale file (rules `site-inline-style`,

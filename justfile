@@ -20,11 +20,13 @@ check:
     cargo run -q -- build --check fixtures/minimal
     cargo run -q -- build --check fixtures/charts
     cargo run -q -- build --check fixtures/diagrams
+    cargo run -q -- build --check fixtures/folds
     cargo run -q -- check fixtures/mentalang
     cargo run -q -- check fixtures/composite
     cargo run -q -- check fixtures/minimal
     cargo run -q -- check fixtures/charts
     cargo run -q -- check fixtures/diagrams
+    cargo run -q -- check fixtures/folds
     cargo run -q -- build --check fixtures/site --site fixtures/site/public
     cargo run -q -- check fixtures/site --site fixtures/site/public
     # folio's own docs site (docs/site/, published by pages.yml) stays current with README.md
