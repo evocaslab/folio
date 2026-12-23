@@ -59,6 +59,23 @@ test('composite: the level switch shows one level, is remembered, and follows a 
   expect(consoleErrors(page)).toEqual([]);
 });
 
+test('the policy applies the hashed styles and style attributes, and refuses an added style element', async ({ page }) => {
+  await open(page, url(join(FIXTURES, 'charts', 'overview.html'), 'en'));
+  // the kit's chart script writes `style="fill:…"`: a dropped attribute would leave the bars black
+  const bar = page.locator('ui-chart rect[data-series]').first();
+  await expect(bar).toBeAttached();
+  expect(await bar.evaluate((e) => getComputedStyle(e).fill)).not.toBe('rgb(0, 0, 0)');
+  expect(consoleErrors(page)).toEqual([]);
+  const outline = await page.evaluate(() => {
+    const added = document.createElement('style');
+    added.textContent = 'body { outline: 3px solid red }';
+    document.head.append(added);
+    return getComputedStyle(document.body).outlineStyle;
+  });
+  expect(outline).toBe('none');
+  await expect.poll(() => consoleErrors(page).join()).toContain('Content Security Policy');
+});
+
 test('composite without script shows both levels and no switch', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
@@ -601,9 +618,12 @@ test.describe('code blocks', () => {
   });
 });
 
-test('reflow check fails on a pill chip that overflows at 320 px', async ({ page }) => {
+test('reflow check fails on a pill chip that overflows at 320 px', async ({ browser }) => {
   const fx = pages.find((p) => p.name === 'mentalang');
   if (!fx) throw new Error('fixtures/mentalang/overview.html is missing');
+  // the test adds the bad style itself, which the page's policy refuses
+  const context = await browser.newContext({ bypassCSP: true, colorScheme: 'light' });
+  const page = await context.newPage();
   await page.setViewportSize({ width: 320, height: 640 });
   await open(page, url(fx.file));
   // Before the bad chip: the real page reflows.
@@ -623,4 +643,5 @@ test('reflow check fails on a pill chip that overflows at 320 px', async ({ page
   await page.locator(`#tab-${panel}`).click();
   const found = await overflow(page);
   expect(found.some((o) => o.includes('.chip')), found.join('\n')).toBe(true);
+  await context.close();
 });

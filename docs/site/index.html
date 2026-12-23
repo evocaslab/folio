@@ -104,7 +104,8 @@ cargo run -- check --format json fixtures/minimal
  "repo":"github.com/owner/name","commit":"…","dirty":false,"built":"2026-12-16T09:00:00Z"}
 </code></pre>
 <p><code>repo</code>, <code>commit</code> and <code>dirty</code> are present only in a git checkout; <code>commit</code> is the last commit that changed the page
-folder apart from <code>overview.html</code>, so committing the built page does not change it. <code>built</code> is the UTC build time;
+folder apart from <code>overview.html</code>, so committing the built page does not change it. A shallow clone records no
+<code>commit</code> when that commit is older than, or at, the cut of its history. <code>built</code> is the UTC build time;
 <code>folio build --reproducible</code> (or <code>SOURCE_DATE_EPOCH</code> in the environment) records none, so the same sources give the
 same bytes. Commit pages built that way. <code>build --check</code> and <code>check</code> keep the committed page's origin fields and
 compare the folio version, kit tag and spec hash; <code>check</code> prints the mark on the line after <code>ok</code>.</p>
@@ -114,8 +115,12 @@ System choice that the browser remembers. Both come from the shared UI kit's fra
 system and About shows as plain text. To move to another kit tag:</p>
 <pre><code class="language-bash">scripts/ui-vendor.sh v0.68.0
 </code></pre>
-<p>The content security policy lists one <code>sha256-…</code> per inline script (<code>script-src</code> has no <code>'unsafe-inline'</code>), so a
-script added by hand, or an <code>onclick</code> attribute, does not run.</p>
+<p>The content security policy lists one <code>sha256-…</code> per inline script and <code>&lt;style&gt;</code> element (<code>script-src</code> and
+<code>style-src</code> have no <code>'unsafe-inline'</code>), so a script or style element added by hand, or an <code>onclick</code> attribute, does
+not run. <code>style=</code> attributes stay allowed by <code>style-src-attr 'unsafe-inline'</code>: table alignment, chart colours (also
+those the kit's chart script writes), diagrams and fragments use them, and their values are not a fixed list to hash.
+A browser older than the directive (Chrome 75, Firefox 108, Safari 15.4) drops those attributes: the page reads, but
+loses chart colours and table alignment.</p>
 </details></div></section><section role="tabpanel" id="pan-agents" aria-labelledby="tab-agents" data-title="AI agents" tabindex="0"><h2><span data-l="en" lang="en">AI agents</span></h2><div class="foldbar" hidden><button type="button" class="tb" data-folds="collapse"><span data-l="en" lang="en">Collapse all</span></button><button type="button" class="tb" data-folds="expand"><span data-l="en" lang="en">Expand all</span></button></div><div data-l="en" lang="en"><details class="fold" id="sec-8-en" open><summary><h3>Use with AI agents</h3></summary>
 <p>The package is <code>evocaslab-folio</code>, the command is <code>folio</code>. The long form <code>evocaslab-folio</code> is the same command and
 cannot clash with another tool; scripts, hooks and agent skills call it. For the short form where only the long one is

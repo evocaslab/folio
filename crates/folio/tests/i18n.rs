@@ -77,7 +77,7 @@ fn english_only_spec_with_units_builds_the_committed_page() {
         assert!(input.sources.contains_key(lang), "no {lang} source");
     }
     let committed = fs::read_to_string(fixture().join("overview.html")).unwrap();
-    // as `folio check` does: the last commit depends on the checkout (a shallow CI clone answers with its HEAD)
+    // as `folio check` does: the last commit depends on the checkout (a shallow CI clone may have none)
     input
         .mark
         .carry_provenance(&folio_core::Mark::from_page(&committed).unwrap());
