@@ -27,6 +27,13 @@ a section by number.
 | A separate site source folder | no: two copies drift | a sync step | no | - |
 | A new front-matter format per page | no: new format to learn | parser and schema | yes | - |
 
+## Decision
+
+In the context of building a project's docs site, facing docs that already live in a README with unnumbered `##`
+headings, we chose to number those headings by position and use the README as the source, over a separate site folder or
+a new page format, to keep one copy that still reads well on GitHub, accepting that a spec points at a section by its
+position, so adding or moving a section means updating the spec.
+
 ## Consequences
 
 - A `##` line inside a fenced code block is never a heading (a shell comment in a command block stays text).

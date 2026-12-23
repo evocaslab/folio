@@ -138,7 +138,7 @@ check. A load error is a `load` finding, so the stream is always complete.
 | `i18n-stale` | schema 2: every English text has a current unit in each other language (a warning for a `draft` language) | `i18n/<lang>/<doc>.yaml:<unit id>` |
 | `i18n-orphan` | schema 2: every unit names an English text, once, with a 12-hex `src` | `i18n/<lang>/<doc>.yaml:<unit id>` |
 | `id-duplicate` | every `id` in the page is unique | `overview.html:<line>` |
-| `link-unresolved` | every in-page link (`href="#x"`) names an id of the page | `overview.html:<line>` |
+| `link-unresolved` | every in-page link (an `href` starting with `#`) names an id of the page | `overview.html:<line>` |
 | `network-ref` | no `http://` or `https://` outside a link's `href` (or an `xmlns` name, or the SVG namespace name in a script): the page works offline | `overview.html:<line>` |
 | `size-budget` | the page is at most `check.max_bytes` (default 400 KiB) | `overview.html` |
 | `deny-pattern` | no line of a spec text or a Markdown source matches `check.deny_patterns` | spec path or `<source>:<line>` |
@@ -282,8 +282,8 @@ terms:
 
 The text links to entries in two ways, after the page is rendered and in every language: the first whole-word,
 case-insensitive match of a term or a `match` pattern in each section (a section runs from one `h2`/`h3` to the next)
-becomes `<a class="gl" href="#g-<lang>-<id>" title="<definition>">`, and an explicit marker `[[id]]` or
-`[[id|shown words]]` in any page text (Markdown, item texts) links the same way and is how a term used without an
+becomes a link of class `gl` to the entry's id, `g-<lang>-<id>`, with the definition as its `title`, and an explicit
+marker `[[id]]` or `[[id|shown words]]` in any page text (Markdown, item texts) links the same way and is how a term used without an
 entry is caught. Nothing links inside a heading, a link, code, a button, the contents list or an included fragment (a
 marker there shows as plain words). Entry ids are `g-<lang>-<id>`: each language has its own list in its own order.
 Known limit: the A-Z order is by Unicode code point, not a language's collation.
@@ -473,9 +473,13 @@ The page size is also a test (`page_stays_within_its_size_budget`); CI enforces 
 
 ## Docs
 
-[WHY.md](https://github.com/evocaslab/folio/blob/main/WHY.md) (why this and not another),
-[ARCHITECTURE.md](https://github.com/evocaslab/folio/blob/main/ARCHITECTURE.md) (crates and flows), [docs/user-stories.md](https://github.com/evocaslab/folio/blob/main/docs/user-stories.md) (goals and the
-tests that prove them), [docs/brand.md](https://github.com/evocaslab/folio/blob/main/docs/brand.md) (name and voice).
+- [WHY.md](WHY.md): why this and not another.
+- [ARCHITECTURE.md](ARCHITECTURE.md): crates and flows; [docs/decisions/](docs/decisions/): the decision records.
+- [docs/user-stories.md](docs/user-stories.md): goals and the tests that prove them.
+- [schema/overview.schema.json](schema/overview.schema.json): the JSON Schema of `overview.yaml`.
+- [skills/folio/SKILL.md](skills/folio/SKILL.md): the skill for AI agents that use folio.
+- [docs/brand.md](docs/brand.md) and [brand/brand.yaml](brand/brand.yaml): name, voice and visual tokens.
+- [CHANGELOG.md](CHANGELOG.md) and [SECURITY.md](SECURITY.md): changes by release, and how to report a vulnerability.
 
 ## Security
 
