@@ -335,7 +335,7 @@
  function show(id,focus,keep){
   st.tab=id;
   TABS.forEach(function(t){var tab=document.getElementById('tab-'+t),p=document.getElementById('pan-'+t),on=t===id;
-   tab.setAttribute('aria-selected',on?'true':'false'); tab.tabIndex=on?0:-1; p.hidden=!(on||st.all); if(on&&focus)tab.focus();});
+   tab.setAttribute('aria-selected',on?'true':'false'); tab.tabIndex=on?0:-1; if(on||st.all)p.removeAttribute('hidden'); else p.setAttribute('hidden','until-found'); if(on&&focus)tab.focus();});
   fit(); setTimeout(fit,60);
   if(!keep){try{history.replaceState(null,'','#'+id)}catch(e){}}
  }
@@ -366,11 +366,13 @@
  /* the folds that start closed (the markup is open, so a page without script shows everything) */
  [].forEach.call(document.querySelectorAll('details.fold[data-start=closed]'),function(d){d.open=false});
  [].forEach.call(document.querySelectorAll('.foldbar,.tabtools'),function(e){e.hidden=false});
+ /* the browser's find in page opens the tab that holds the match */
+ TABS.forEach(function(t){document.getElementById('pan-'+t).addEventListener('beforematch',function(){show(t,false);});});
  var tl=document.querySelector('[role=tablist]');
  tl.addEventListener('keydown',function(e){
   var i=TABS.indexOf(st.tab),n=null;
-  if(e.key==='ArrowRight'||e.key==='ArrowDown')n=(i+1)%TABS.length;
-  else if(e.key==='ArrowLeft'||e.key==='ArrowUp')n=(i+TABS.length-1)%TABS.length;
+  if(e.key==='ArrowRight')n=(i+1)%TABS.length;
+  else if(e.key==='ArrowLeft')n=(i+TABS.length-1)%TABS.length;
   else if(e.key==='Home')n=0; else if(e.key==='End')n=TABS.length-1;
   if(n!==null){e.preventDefault();show(TABS[n],true);}
  });

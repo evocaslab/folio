@@ -3,7 +3,7 @@
 <html lang="en" class="no-js">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-IDg2oXhR25fpz2AP+grcyamuyQr5QsZWDF2AcT1QHLI='; style-src-attr 'unsafe-inline'; script-src 'sha256-joJXf19vmH6ZF8vW0F6KDt47n448ltzHKK+W4QQnMY4=' 'sha256-5LvpwUf7p/AYPY+Jnr3ICSbAu5rD7Iq91KW1vxm1koQ='; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-m+UeedcZaeq4Z4yoh27Maq1W1W9/rVaJlbnupRbM6nQ='; style-src-attr 'unsafe-inline'; script-src 'sha256-joJXf19vmH6ZF8vW0F6KDt47n448ltzHKK+W4QQnMY4=' 'sha256-9JmC4TLVsy9lCodB7Z3FNHjeBqsUdr3x0kUxRHcVC+A='; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="generator" content="folio 0.1.0">
@@ -264,6 +264,8 @@ main{max-width:60rem;margin:0 auto;padding:16px 16px 48px}
 .tablist [role="tab"][aria-selected="true"]{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:700}
 .tablist [role="tab"]:focus-visible{outline-offset:3px;position:relative;z-index:1}
 [role="tabpanel"]{padding-top:8px}
+/* a hidden panel keeps its box (find in page needs it): give the box no size */
+[role="tabpanel"][hidden="until-found"]{padding:0;margin:0}
 .note{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--primary);border-radius:8px;padding:.25rem 1rem;margin:12px 0}
 .muted{color:var(--muted)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:12px;margin:16px 0}
@@ -292,6 +294,12 @@ a.gl{text-decoration:underline dotted;text-underline-offset:.2em}
 .chip{display:inline-flex;flex-wrap:wrap;gap:0 .4em;border:1px solid var(--line);border-radius:.5rem;padding:6px 10px;font-size:.9rem;line-height:1.35;min-width:0;max-width:100%;overflow-wrap:anywhere}
 .chip.warn{border-color:var(--error);background:color-mix(in srgb,var(--error) 10%,var(--surface));color:var(--ink)}
 .chip.warn b{color:var(--ink)}
+/* a status chip says its state in words; the border only supports it */
+.chip[data-state="ok"]{border-color:var(--primary)}
+.chip[data-state="warn"],.chip[data-state="blocked"]{border-color:var(--error)}
+.chip[data-state="blocked"]{border-width:2px}
+.chip[data-state="todo"]{border-style:dashed}
+.chip[data-state="unknown"]{border-style:dotted;color:var(--muted)}
 .brandcard{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin:8px 0 8px}
 .big-mark{width:88px;height:88px;flex:none}
 .lockup{margin:0;font:600 2.2rem/1.1 Manrope,Inter,system-ui,sans-serif}
@@ -387,7 +395,7 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
  :root{color-scheme:light}
  .tools,.tablist,.tabtools,.foldbar,.skip,.search,.fbar,.cbar{display:none}
  .sortb::after{display:none}
- [role="tabpanel"]{display:block!important}
+ [role="tabpanel"]{display:block!important;content-visibility:visible!important}
  .print-one [role="tabpanel"][hidden]{display:none!important}
  .fold>summary::before{display:none}
  [role="tabpanel"]::before{content:attr(data-title);display:block;font-size:1.4rem;font-weight:700;margin-top:1.2em}
@@ -785,7 +793,7 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
  function show(id,focus,keep){
   st.tab=id;
   TABS.forEach(function(t){var tab=document.getElementById('tab-'+t),p=document.getElementById('pan-'+t),on=t===id;
-   tab.setAttribute('aria-selected',on?'true':'false'); tab.tabIndex=on?0:-1; p.hidden=!(on||st.all); if(on&&focus)tab.focus();});
+   tab.setAttribute('aria-selected',on?'true':'false'); tab.tabIndex=on?0:-1; if(on||st.all)p.removeAttribute('hidden'); else p.setAttribute('hidden','until-found'); if(on&&focus)tab.focus();});
   fit(); setTimeout(fit,60);
   if(!keep){try{history.replaceState(null,'','#'+id)}catch(e){}}
  }
@@ -816,11 +824,13 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
  /* the folds that start closed (the markup is open, so a page without script shows everything) */
  [].forEach.call(document.querySelectorAll('details.fold[data-start=closed]'),function(d){d.open=false});
  [].forEach.call(document.querySelectorAll('.foldbar,.tabtools'),function(e){e.hidden=false});
+ /* the browser's find in page opens the tab that holds the match */
+ TABS.forEach(function(t){document.getElementById('pan-'+t).addEventListener('beforematch',function(){show(t,false);});});
  var tl=document.querySelector('[role=tablist]');
  tl.addEventListener('keydown',function(e){
   var i=TABS.indexOf(st.tab),n=null;
-  if(e.key==='ArrowRight'||e.key==='ArrowDown')n=(i+1)%TABS.length;
-  else if(e.key==='ArrowLeft'||e.key==='ArrowUp')n=(i+TABS.length-1)%TABS.length;
+  if(e.key==='ArrowRight')n=(i+1)%TABS.length;
+  else if(e.key==='ArrowLeft')n=(i+TABS.length-1)%TABS.length;
   else if(e.key==='Home')n=0; else if(e.key==='End')n=TABS.length-1;
   if(n!==null){e.preventDefault();show(TABS[n],true);}
  });

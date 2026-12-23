@@ -105,7 +105,7 @@ pub const EXAMPLES: &[Example] = &[
     Example {
         kind: "cards",
         place: Place::Split,
-        yaml: "- cards:\n    - - {heading: Tagline, class: big, text: Think in the language.}\n    - - {heading: Status, chips: [Draft, Private]}\n",
+        yaml: "- cards:\n    - - {heading: Tagline, class: big, text: Think in the language.}\n    - - {heading: Status, chips: [Private, {state: todo, text: Not released}]}\n",
         files: &[],
     },
     Example {

@@ -174,6 +174,20 @@ for (const fx of pages) {
       await expect(first).toBeFocused();
       await page.keyboard.press('ArrowLeft');
       await expect(page.locator(`#tab-${ids[ids.length - 1]}`)).toBeFocused();
+      // Up and Down stay with the page: a horizontal tab list does not take them.
+      for (const key of ['ArrowUp', 'ArrowDown']) {
+        await page.keyboard.press(key);
+        await expect(page.locator(`#tab-${ids[ids.length - 1]}`)).toHaveAttribute('aria-selected', 'true');
+      }
+      // A hidden panel is one the browser's find in page can open: its match event selects the tab.
+      if (ids.length > 1) {
+        await expect(page.locator(`#pan-${ids[0]}`)).toHaveAttribute('hidden', 'until-found');
+        await page.locator(`#pan-${ids[0]}`).dispatchEvent('beforematch');
+        await expect(first).toHaveAttribute('aria-selected', 'true');
+        await expect(page.locator(`#pan-${ids[0]}`)).toBeVisible();
+        await first.focus();
+        await page.keyboard.press('ArrowLeft');
+      }
       // Only the selected tab is in the Tab order.
       const inOrder = await page.locator('[role="tab"][tabindex="0"]').count();
       expect(inOrder).toBe(1);
