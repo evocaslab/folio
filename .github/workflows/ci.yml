@@ -75,12 +75,16 @@ jobs:
         uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
       - name: fixture page is current
         run: cargo run -q -- build --check fixtures/mentalang
+      - name: composite fixture page is current
+        run: cargo run -q -- build --check fixtures/composite
       - name: minimal fixture page is current
         run: cargo run -q -- build --check fixtures/minimal
       - name: charts fixture page is current
         run: cargo run -q -- build --check fixtures/charts
       - name: diagrams fixture page is current
         run: cargo run -q -- build --check fixtures/diagrams
+      - name: folds fixture page is current
+        run: cargo run -q -- build --check fixtures/folds
       - name: folio check on the fixtures
         run: |
           cargo run -q -- check fixtures/mentalang
@@ -88,6 +92,7 @@ jobs:
           cargo run -q -- check fixtures/minimal
           cargo run -q -- check fixtures/charts
           cargo run -q -- check fixtures/diagrams
+          cargo run -q -- check fixtures/folds
       - name: the docs site is current and passes folio check
         run: |
           cargo run -q -- build --check . --site docs/site

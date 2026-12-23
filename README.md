@@ -10,7 +10,7 @@ that want their overview, brand, decisions and open questions on one offline pag
 - **How.** `cargo install --locked --git https://github.com/evocaslab/folio evocaslab-folio`, then
   `folio build <dir>`.
 
-Status: walking skeleton (slice 1). The spec format (`overview.yaml`) is provisional.
+Status: experimental. The spec format (`overview.yaml`) is provisional.
 
 ## Install
 
@@ -96,7 +96,8 @@ Every page says what built it: `<meta name="generator" content="folio X.Y.Z">` a
 ```
 
 `repo`, `commit` and `dirty` are present only in a git checkout; `commit` is the last commit that changed the page
-folder apart from `overview.html`, so committing the built page does not change it. `built` is the UTC build time;
+folder apart from `overview.html`, so committing the built page does not change it. A shallow clone records no
+`commit` when that commit is older than, or at, the cut of its history. `built` is the UTC build time;
 `folio build --reproducible` (or `SOURCE_DATE_EPOCH` in the environment) records none, so the same sources give the
 same bytes. Commit pages built that way. `build --check` and `check` keep the committed page's origin fields and
 compare the folio version, kit tag and spec hash; `check` prints the mark on the line after `ok`.
@@ -110,8 +111,12 @@ system and About shows as plain text. To move to another kit tag:
 scripts/ui-vendor.sh v0.68.0
 ```
 
-The content security policy lists one `sha256-…` per inline script (`script-src` has no `'unsafe-inline'`), so a
-script added by hand, or an `onclick` attribute, does not run.
+The content security policy lists one `sha256-…` per inline script and `<style>` element (`script-src` and
+`style-src` have no `'unsafe-inline'`), so a script or style element added by hand, or an `onclick` attribute, does
+not run. `style=` attributes stay allowed by `style-src-attr 'unsafe-inline'`: table alignment, chart colours (also
+those the kit's chart script writes), diagrams and fragments use them, and their values are not a fixed list to hash.
+A browser older than the directive (Chrome 75, Firefox 108, Safari 15.4) drops those attributes: the page reads, but
+loses chart colours and table alignment.
 
 ## Check
 
@@ -153,6 +158,10 @@ check. A load error is a `load` finding, so the stream is always complete.
 | `site-csp` | (`--site`) the page's CSP is exactly the policy for its options (`'self'`, plus the two Cloudflare hosts with the beacon) | `<file>` |
 | `site-file` | (`--site`) every file of the site exists | `<file>` |
 | `output-stale` | the committed `overview.html` (or, with `--site`, each site file) equals what the sources build | `overview.html` or `<file>` |
+| `tab-order` | (a warning; not with `--site`) the tabs `overview`, `brand`, `decisions`, `questions` that the page has come first, in this order, and no tab has the id `files` | `tabs` |
+
+A part of a card may say a state with a chip: `{state: todo, text: Not released}` beside plain texts in `chips`, with
+`state` one of `ok`, `warn`, `todo`, `blocked`, `unknown`. The words must say the state; the border only supports it.
 
 The repo's settings, all optional, in `overview.yaml`:
 
@@ -229,6 +238,27 @@ cannot be nested in each other.
     - scientific:
         - section: {n: 2, level: 3}
 ```
+
+### Folds and contents
+
+A `section` or `sections` block renders each section as a `<details class="fold">` with its heading in the
+`<summary>`. The markup is always open, so a page without script reads top to bottom; with script a fold that says
+`start: closed` is closed. A link or a search hit into a fold opens it and its parents, a click or key on a summary
+keeps the fold's id (`#sec-<n>-<lang>`) in the address, and print opens every fold and puts each back afterwards. Each
+tab with a fold gets "Collapse all" and "Expand all" buttons, and the tab bar gets "Show all tabs" and "Print this
+tab" (all four need script and are hidden without it). `contents: true` on a tab lists its section headings as links
+under the tab title (the tab needs a `section` or `sections` block).
+
+```yaml
+- id: guide
+  contents: true
+  blocks:
+    - lang_split:
+        - section: {n: 1, level: 3}
+        - sections: {numbers: [2, 3], level: 3, start: closed}
+```
+
+`fixtures/folds` shows five folds, three of them closed at the start.
 
 ### Glossary
 
@@ -428,7 +458,7 @@ The page size is also a test (`page_stays_within_its_size_budget`); CI enforces 
 - Browser tests (`tests/browser/`, Playwright with `@axe-core/playwright`; CI job `browser`, locally `just browser`):
   every committed `fixtures/*/overview.html`, opened from `file://`, in light and dark, every language and tab: nothing
   reaches past 320 CSS px (WCAG 2.2 1.4.10; a box that scrolls on its own is allowed), axe with the WCAG 2.0 to 2.2 A
-  and AA tags plus best-practice reports zero violations, the tabs follow the keyboard pattern (arrows, Home, End, one
+  and AA tags plus best-practice reports zero violations, the tabs follow the keyboard pattern (Left, Right, Home, End, one
   tab in the Tab order), print media shows every panel, and the console has no errors. A negative test makes a pill
   chip unable to wrap and expects the reflow check to name it. Filter and sort are tested with script (rows, facets,
   count, keyboard sort with `aria-sort`, language switch, print, 320 px and axe in both themes) and without it (the
@@ -443,6 +473,7 @@ The page size is also a test (`page_stays_within_its_size_budget`); CI enforces 
 
 ## Docs
 
+[WHY.md](https://github.com/evocaslab/folio/blob/main/WHY.md) (why this and not another),
 [ARCHITECTURE.md](https://github.com/evocaslab/folio/blob/main/ARCHITECTURE.md) (crates and flows), [docs/user-stories.md](https://github.com/evocaslab/folio/blob/main/docs/user-stories.md) (goals and the
 tests that prove them), [docs/brand.md](https://github.com/evocaslab/folio/blob/main/docs/brand.md) (name and voice).
 

@@ -1,7 +1,22 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## Unreleased
 
+- A card chip can say a state, `{state: ok|warn|todo|blocked|unknown, text}`; `folio check` warns (`tab-order`) when the
+  fixed tabs are not first and in order or there is a `files` tab; the browser's find in page opens a hidden tab; Up and
+  Down no longer switch tabs. Committed pages need a rebuild (B-261219-folio-overview-standard-gaps).
+
+## 0.1.0 (2026-12-23)
+
+- The page's `style-src` lists a hash per `<style>` element, without `'unsafe-inline'`; `style=` attributes stay allowed
+  by `style-src-attr` (see README). Committed pages need a rebuild. In a shallow clone, `folio build` records no commit
+  rather than the one where the history is cut, which may not have changed the sources
+  (B-261216-folio-mark-and-csp-leftovers).
+- Section folds and contents: `section` and `sections` blocks render as `<details>` with the heading in the
+  `<summary>`, open in the markup; `start: closed` makes the script close one. A link or search hit opens a fold and
+  its parents, toggling keeps its id in the address, print opens every fold and restores them. Each tab gets collapse
+  all / expand all, the tab bar gets "show all tabs" and "print this tab" (all hidden without script), and
+  `contents: true` on a tab lists its section headings (B-261127-folio-folds-and-contents).
 - Site mode: `folio build <dir> --site <out>` writes a docs site (`index.html`, `site.css`, `site.js`, `404.html`,
   `favicon.svg`, `llms.txt`, `sitemap.xml`) with no inline style or script and a CSP of `'self'`; `folio check <dir>
   --site <out>` fails an inline style or script, an outside host and a stale file (rules `site-inline-style`,

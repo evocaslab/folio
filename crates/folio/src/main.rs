@@ -185,6 +185,10 @@ fn findings(dir: &std::path::Path, site: Option<&std::path::Path>) -> Vec<Findin
             let mut found = i18n;
             found.extend(folio_core::deny_findings(&input.spec, &texts));
             found.extend(folio_core::item_findings(&input.spec, &texts));
+            // the tab order is a rule of overview pages, not of a docs site
+            if site.is_none() {
+                found.extend(folio_core::tab_findings(&input.spec));
+            }
             found
         }
         Err(e) => return load(&format!("{:#}", anyhow::Error::from(e))),
