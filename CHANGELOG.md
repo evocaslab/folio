@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A card chip can say a state, `{state: ok|warn|todo|blocked|unknown, text}`; `folio check` warns (`tab-order`) when the
+  fixed tabs are not first and in order or there is a `files` tab; the browser's find in page opens a hidden tab; Up and
+  Down no longer switch tabs. Committed pages need a rebuild (B-261219-folio-overview-standard-gaps).
+
 ## 0.1.0 (2026-12-23)
 
 - The page's `style-src` lists a hash per `<style>` element, without `'unsafe-inline'`; `style=` attributes stay allowed

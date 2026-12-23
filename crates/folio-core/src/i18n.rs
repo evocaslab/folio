@@ -233,7 +233,7 @@ fn blocks_mut(at: &str, blocks: &mut [Block], f: &mut dyn FnMut(&str, &mut Text)
                             f(&format!("{q}.text"), t);
                         }
                         for (j, chip) in part.chips.iter_mut().enumerate() {
-                            f(&format!("{q}.chips.{j}"), chip);
+                            f(&format!("{q}.chips.{j}"), chip.text_mut());
                         }
                     }
                 }

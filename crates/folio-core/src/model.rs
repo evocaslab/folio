@@ -233,7 +233,85 @@ pub struct CardPart {
     pub text: Option<Text>,
     /// Optional chip list.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub chips: Vec<Text>,
+    pub chips: Vec<Chip>,
+}
+
+/// The state a status chip names. The chip's text says it in words; the state only picks the look.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ChipState {
+    /// Done or healthy.
+    Ok,
+    /// Needs attention.
+    Warn,
+    /// Not done yet.
+    Todo,
+    /// Cannot move.
+    Blocked,
+    /// Not checked.
+    Unknown,
+}
+
+impl ChipState {
+    /// The key as written in the spec.
+    #[must_use]
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::Ok => "ok",
+            Self::Warn => "warn",
+            Self::Todo => "todo",
+            Self::Blocked => "blocked",
+            Self::Unknown => "unknown",
+        }
+    }
+}
+
+/// A chip with a state: `{state: warn, text: ...}`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct StatusChip {
+    /// The state.
+    pub state: ChipState,
+    /// The words shown.
+    pub text: Text,
+}
+
+/// A chip: a plain text, or a text with a state.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum Chip {
+    /// With a state. Tried first: a plain text's language map never has a `state` key.
+    Status(StatusChip),
+    /// Text only.
+    Plain(Text),
+}
+
+impl Chip {
+    /// The words shown.
+    #[must_use]
+    pub const fn text(&self) -> &Text {
+        match self {
+            Self::Status(c) => &c.text,
+            Self::Plain(t) => t,
+        }
+    }
+
+    /// The words shown, to fill in translations.
+    pub const fn text_mut(&mut self) -> &mut Text {
+        match self {
+            Self::Status(c) => &mut c.text,
+            Self::Plain(t) => t,
+        }
+    }
+
+    /// The state, when the chip has one.
+    #[must_use]
+    pub const fn state(&self) -> Option<ChipState> {
+        match self {
+            Self::Status(c) => Some(c.state),
+            Self::Plain(_) => None,
+        }
+    }
 }
 
 /// A card is a list of parts.

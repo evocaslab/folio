@@ -158,6 +158,10 @@ check. A load error is a `load` finding, so the stream is always complete.
 | `site-csp` | (`--site`) the page's CSP is exactly the policy for its options (`'self'`, plus the two Cloudflare hosts with the beacon) | `<file>` |
 | `site-file` | (`--site`) every file of the site exists | `<file>` |
 | `output-stale` | the committed `overview.html` (or, with `--site`, each site file) equals what the sources build | `overview.html` or `<file>` |
+| `tab-order` | (a warning; not with `--site`) the tabs `overview`, `brand`, `decisions`, `questions` that the page has come first, in this order, and no tab has the id `files` | `tabs` |
+
+A part of a card may say a state with a chip: `{state: todo, text: Not released}` beside plain texts in `chips`, with
+`state` one of `ok`, `warn`, `todo`, `blocked`, `unknown`. The words must say the state; the border only supports it.
 
 The repo's settings, all optional, in `overview.yaml`:
 
@@ -454,7 +458,7 @@ The page size is also a test (`page_stays_within_its_size_budget`); CI enforces 
 - Browser tests (`tests/browser/`, Playwright with `@axe-core/playwright`; CI job `browser`, locally `just browser`):
   every committed `fixtures/*/overview.html`, opened from `file://`, in light and dark, every language and tab: nothing
   reaches past 320 CSS px (WCAG 2.2 1.4.10; a box that scrolls on its own is allowed), axe with the WCAG 2.0 to 2.2 A
-  and AA tags plus best-practice reports zero violations, the tabs follow the keyboard pattern (arrows, Home, End, one
+  and AA tags plus best-practice reports zero violations, the tabs follow the keyboard pattern (Left, Right, Home, End, one
   tab in the Tab order), print media shows every panel, and the console has no errors. A negative test makes a pill
   chip unable to wrap and expects the reflow check to name it. Filter and sort are tested with script (rows, facets,
   count, keyboard sort with `aria-sort`, language switch, print, 320 px and axe in both themes) and without it (the
