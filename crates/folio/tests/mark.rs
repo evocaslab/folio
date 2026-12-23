@@ -76,6 +76,74 @@ fn reproducible_builds_give_the_same_bytes_without_a_time() {
     assert_eq!(read(&dir).0, first, "SOURCE_DATE_EPOCH drops the time too");
 }
 
+/// Runs git in `dir`, apart from the user's and a calling hook's settings, and returns its stdout.
+fn git(dir: &Path, args: &[&str]) -> String {
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+        .args(["-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"])
+        .args(args)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_INDEX_FILE")
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "git {args:?}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8(out.stdout).unwrap().trim().to_owned()
+}
+
+#[test]
+fn a_shallow_clone_records_the_commit_of_the_sources_or_none() {
+    let origin = page_dir("shallow-origin");
+    git(&origin, &["init", "--quiet", "--initial-branch=main"]);
+    let commit = |message: &str| {
+        git(&origin, &["add", "--all"]);
+        git(&origin, &["commit", "--quiet", "--message", message]);
+        git(&origin, &["rev-parse", "HEAD"])
+    };
+    // the sources are in a folder of their own, so that later commits leave them alone
+    let page = origin.join("page");
+    fs::create_dir(&page).unwrap();
+    for entry in fs::read_dir(&origin).unwrap() {
+        let entry = entry.unwrap();
+        if entry.file_type().unwrap().is_file() {
+            fs::rename(entry.path(), page.join(entry.file_name())).unwrap();
+        }
+    }
+    fs::write(origin.join("other"), "0").unwrap();
+    commit("start");
+    let spec = page.join("overview.yaml");
+    let text = fs::read_to_string(&spec).unwrap();
+    fs::write(&spec, format!("{text}# changed\n")).unwrap();
+    let sources = commit("sources");
+    fs::write(origin.join("other"), "1").unwrap();
+    commit("unrelated");
+
+    let recorded = |depth: &str| {
+        let clone = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("mark-shallow-{depth}"));
+        let _ = fs::remove_dir_all(&clone);
+        let url = format!("file://{}", origin.canonicalize().unwrap().display());
+        git(
+            Path::new(env!("CARGO_TARGET_TMPDIR")),
+            &["clone", "--quiet", "--depth", depth, &url, clone.to_str().unwrap()],
+        );
+        assert!(folio(&["build"], &clone.join("page"), false).0);
+        read(&clone.join("page")).1.commit
+    };
+    assert_eq!(recorded("1"), None, "HEAD did not change the sources");
+    assert_eq!(
+        recorded("2"),
+        None,
+        "the cut is at the commit of the sources, which cannot be told"
+    );
+    assert_eq!(recorded("3"), Some(sources));
+}
+
 #[test]
 fn a_page_of_another_version_is_stale_and_check_says_why() {
     let dir = page_dir("stale");
