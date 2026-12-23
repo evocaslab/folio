@@ -96,7 +96,8 @@ Every page says what built it: `<meta name="generator" content="folio X.Y.Z">` a
 ```
 
 `repo`, `commit` and `dirty` are present only in a git checkout; `commit` is the last commit that changed the page
-folder apart from `overview.html`, so committing the built page does not change it. `built` is the UTC build time;
+folder apart from `overview.html`, so committing the built page does not change it. A shallow clone records no
+`commit` when that commit is older than, or at, the cut of its history. `built` is the UTC build time;
 `folio build --reproducible` (or `SOURCE_DATE_EPOCH` in the environment) records none, so the same sources give the
 same bytes. Commit pages built that way. `build --check` and `check` keep the committed page's origin fields and
 compare the folio version, kit tag and spec hash; `check` prints the mark on the line after `ok`.
@@ -110,8 +111,12 @@ system and About shows as plain text. To move to another kit tag:
 scripts/ui-vendor.sh v0.68.0
 ```
 
-The content security policy lists one `sha256-…` per inline script (`script-src` has no `'unsafe-inline'`), so a
-script added by hand, or an `onclick` attribute, does not run.
+The content security policy lists one `sha256-…` per inline script and `<style>` element (`script-src` and
+`style-src` have no `'unsafe-inline'`), so a script or style element added by hand, or an `onclick` attribute, does
+not run. `style=` attributes stay allowed by `style-src-attr 'unsafe-inline'`: table alignment, chart colours (also
+those the kit's chart script writes), diagrams and fragments use them, and their values are not a fixed list to hash.
+A browser older than the directive (Chrome 75, Firefox 108, Safari 15.4) drops those attributes: the page reads, but
+loses chart colours and table alignment.
 
 ## Check
 

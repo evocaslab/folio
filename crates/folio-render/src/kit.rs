@@ -28,20 +28,60 @@ pub fn tag() -> &'static str {
         .unwrap_or("unknown")
 }
 
-/// The policy of the page: nothing is loaded, and only the scripts whose hashes are listed here run.
-pub fn csp(scripts: &[&str]) -> String {
-    let mut allowed = String::new();
-    for script in scripts {
+/// The policy of the page: nothing is loaded, and only the scripts and `<style>` elements whose hashes are listed
+/// here run or apply. `style=` attributes stay allowed (`style-src-attr`): table alignment, chart colours (also the
+/// ones the kit's chart script writes), diagrams and fragments use them, and their values are not a fixed list.
+/// A browser without that directive reads `style-src` for attributes too, and drops them.
+pub fn csp(scripts: &[&str], styles: &[&str]) -> String {
+    let style = hashes(styles);
+    let script = hashes(scripts);
+    format!(
+        "default-src 'none'; style-src{style}; style-src-attr 'unsafe-inline'; script-src{script}; img-src data:; \
+         font-src data:; base-uri 'none'; form-action 'none'"
+    )
+}
+
+/// A ` 'sha256-…'` source for each text, as the browser sees it: with LF line ends.
+fn hashes(texts: &[&str]) -> String {
+    let mut out = String::new();
+    for text in texts {
+        let text = text.replace("\r\n", "\n").replace('\r', "\n");
         let _ = write!(
-            allowed,
+            out,
             " 'sha256-{}'",
-            crate::fragments::base64(&Sha256::digest(script.as_bytes()))
+            crate::fragments::base64(&Sha256::digest(text.as_bytes()))
         );
     }
-    format!(
-        "default-src 'none'; style-src 'unsafe-inline'; script-src{allowed}; img-src data:; font-src data:; \
-         base-uri 'none'; form-action 'none'"
-    )
+    out
+}
+
+/// The text of every `<style>` element in `html` (an included fragment may bring its own).
+pub fn style_elements(html: &str) -> Vec<&str> {
+    // ASCII lower case keeps every byte offset
+    let lower = html.to_ascii_lowercase();
+    let mut out = Vec::new();
+    let mut from = 0;
+    while let Some(at) = lower.get(from..).and_then(|s| s.find("<style")) {
+        let name_end = from + at + "<style".len();
+        from = name_end;
+        if !lower
+            .get(name_end..)
+            .is_some_and(|s| s.starts_with(|c: char| c == '>' || c == '/' || c.is_ascii_whitespace()))
+        {
+            continue;
+        }
+        let Some(open) = lower.get(name_end..).and_then(|s| s.find('>')) else {
+            break;
+        };
+        let start = name_end + open + 1;
+        let end = lower
+            .get(start..)
+            .and_then(|s| s.find("</style"))
+            .map_or(html.len(), |e| start + e);
+        out.extend(html.get(start..end));
+        from = end;
+    }
+    out
 }
 
 /// The theme choice: three radios inside `<ui-theme-switch>`, as the kit's markup contract has them.
@@ -77,7 +117,15 @@ pub struct AboutText {
 /// language and theme lines current.
 pub fn about(mark: &Mark, lang: &str, words: &AboutText, langs: &[Language]) -> String {
     let commit = mark.commit.as_ref().map_or_else(
-        || "none (not in git)".to_owned(),
+        || {
+            // with a repository the folder is in git: not committed yet, or a shallow clone cannot tell
+            let why = if mark.repo.is_some() {
+                "not recorded"
+            } else {
+                "not in git"
+            };
+            format!("none ({why})")
+        },
         |c| {
             let modified = if mark.dirty { " (modified)" } else { "" };
             format!("{c}{modified}")
@@ -181,13 +229,20 @@ mod tests {
     }
 
     #[test]
-    fn the_policy_lists_a_hash_per_script_and_no_inline_allowance_for_scripts() {
-        let csp = super::csp(&["alert(1)"]);
+    fn the_policy_lists_hashes_and_allows_inline_only_for_style_attributes() {
+        let csp = super::csp(&["alert(1)"], &["alert(1)"]);
         // echo -n 'alert(1)' | openssl dgst -sha256 -binary | base64
-        assert!(
-            csp.contains("script-src 'sha256-bhHHL3z2vDgxUt0W3dWQOrprscmda2Y5pLsLg4GF+pI=';"),
-            "{csp}"
-        );
-        assert!(csp.contains("style-src 'unsafe-inline';"));
+        let hash = "'sha256-bhHHL3z2vDgxUt0W3dWQOrprscmda2Y5pLsLg4GF+pI='";
+        assert!(csp.contains(&format!("script-src {hash};")), "{csp}");
+        assert!(csp.contains(&format!("style-src {hash};")), "{csp}");
+        assert!(csp.contains("style-src-attr 'unsafe-inline';"), "{csp}");
+        assert_eq!(csp.matches("unsafe-inline").count(), 1, "{csp}");
+        assert_eq!(super::hashes(&["a\r\nb\rc"]), super::hashes(&["a\nb\nc"]));
+    }
+
+    #[test]
+    fn style_elements_are_found_by_their_text() {
+        let html = "<styles>no</styles><style>a{}</style><p style=\"x:y\"><STYLE media=\"print\">\nb{}</Style>";
+        assert_eq!(super::style_elements(html), ["a{}", "\nb{}"]);
     }
 }

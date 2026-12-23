@@ -14,7 +14,7 @@ fn fixture() -> PathBuf {
 
 fn build() -> String {
     let mut input = folio_load::load(&fixture()).unwrap();
-    // as `folio check` does: the last commit depends on the checkout (a shallow CI clone answers with its HEAD)
+    // as `folio check` does: the last commit depends on the checkout (a shallow CI clone may have none)
     let committed = std::fs::read_to_string(fixture().join("overview.html")).unwrap();
     input
         .mark

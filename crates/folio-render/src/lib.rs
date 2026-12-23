@@ -139,12 +139,18 @@ struct Parts {
 }
 
 impl Bundle<'_> {
+    /// The text of a page's `<style>` element, which the policy lists by hash.
+    fn sheet(&self) -> String {
+        format!("\n{}\n{}\n", self.theme_css, self.styles)
+    }
+
     /// A page: everything inline, nothing in separate files.
     fn page(&self) -> Parts {
         Parts {
             head_assets: format!(
-                "<style>\n{}\n{}\n</style>\n<script type=\"application/json\" id=\"folio-page\">{}</script>",
-                self.theme_css, self.styles, self.mark_json
+                "<style>{}</style>\n<script type=\"application/json\" id=\"folio-page\">{}</script>",
+                self.sheet(),
+                self.mark_json
             ),
             body_scripts: format!(
                 "<script>{}</script>\n<script>{}</script>{}{}",
@@ -297,6 +303,19 @@ pub fn render_site(
     Ok((files, rendered.findings))
 }
 
+/// The content security policy: a site's own files only, or the hashes of what a page holds inline.
+fn policy(site: Option<&folio_core::Site>, bundle: &Bundle<'_>, panes: &str) -> String {
+    site.map_or_else(
+        || {
+            let sheet = bundle.sheet();
+            let mut styles = vec![sheet.as_str()];
+            styles.extend(kit::style_elements(panes));
+            kit::csp(bundle.scripts, &styles)
+        },
+        |s| folio_core::rules::site_csp(s.analytics.is_some()),
+    )
+}
+
 fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
     let spec = &input.spec;
     let site = spec.site.as_ref().filter(|_| as_site);
@@ -343,10 +362,6 @@ fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
     let mut scripts = [&[kit::JS, js.as_str()], chart_js.as_slice()].concat();
     let (diagram_css, diagram_script, diagram_js) = diagram::assets(spec)?;
     scripts.extend(diagram_js);
-    let csp = match site {
-        Some(s) => folio_core::rules::site_csp(s.analytics.is_some()),
-        None => kit::csp(&scripts),
-    };
     let title = text_of(&spec.title, default_lang);
     let fragment_css = fragments::page_css(input);
     let bundle = Bundle {
@@ -358,6 +373,7 @@ fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
         diagram_script: &diagram_script,
         scripts: &scripts,
     };
+    let csp = policy(site, &bundle, &panes);
     let words = site::Words {
         menu: chrome("menu", None),
         analytics: chrome("analytics", None),

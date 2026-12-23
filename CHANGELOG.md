@@ -2,6 +2,10 @@
 
 ## 0.1.0 (2026-12-23)
 
+- The page's `style-src` lists a hash per `<style>` element, without `'unsafe-inline'`; `style=` attributes stay allowed
+  by `style-src-attr` (see README). Committed pages need a rebuild. In a shallow clone, `folio build` records no commit
+  rather than the one where the history is cut, which may not have changed the sources
+  (B-261216-folio-mark-and-csp-leftovers).
 - Section folds and contents: `section` and `sections` blocks render as `<details>` with the heading in the
   `<summary>`, open in the markup; `start: closed` makes the script close one. A link or search hit opens a fold and
   its parents, toggling keeps its id in the address, print opens every fold and restores them. Each tab gets collapse
