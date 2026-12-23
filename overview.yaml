@@ -49,5 +49,5 @@ tabs:
     label: {en: AI agents}
     blocks:
       - lang_split:
+          - section: {n: 6, level: 3}
           - section: {n: 8, level: 3}
-          - section: {n: 14, level: 3}
