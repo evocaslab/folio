@@ -386,6 +386,7 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 .al-l{text-align:left}
 .al-c{text-align:center}
 .al-r{text-align:right}
+h2>svg.i,h3>svg.i{vertical-align:-.15em;margin-right:.4em}
 .site-nav{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1rem}
 .site-nav a,.site-links a{display:inline-flex;align-items:center;gap:.4em;color:var(--primary);text-decoration:none;padding:.25rem .5rem;border-radius:.375rem}
 .site-nav a:hover,.site-links a:hover{background:var(--surface);text-decoration:underline}

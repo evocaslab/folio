@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-23)
 
 - Section folds and contents: `section` and `sections` blocks render as `<details>` with the heading in the
   `<summary>`, open in the markup; `start: closed` makes the script close one. A link or search hit opens a fold and
@@ -14,6 +14,8 @@
   and an optional Cloudflare Web Analytics token; menu entries, headings and tabs take a named `icon`; a README with
   unnumbered `##` headings is a valid source. The default `overview.html` is unchanged
   (B-261210-folio-site-mode).
+- A docs site with no decision or question no longer reports a `D-1` or `Q-1` in its README as
+  `text-ref-unresolved`. folio's own docs page is now built by site mode (B-261210-docs-page-folio).
 - `folio init <dir> [--lang en,uk,ru] [--name N]` writes a passing page folder (the four standard tabs, `OVERVIEW.md`
   sections 1 to 3, one example decision and question), builds it and prints the `build --check` and `check` lines;
   it refuses a folder that is not empty. `folio schema --markdown` prints the spec reference, committed as
