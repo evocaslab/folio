@@ -99,13 +99,13 @@ pub const EXAMPLES: &[Example] = &[
     Example {
         kind: "sections",
         place: Place::Split,
-        yaml: "- sections: {numbers: [2, 3], level: 3}\n",
+        yaml: "- sections: {numbers: [2, 3], level: 3, start: closed}\n",
         files: &[],
     },
     Example {
         kind: "cards",
         place: Place::Split,
-        yaml: "- cards:\n    - - {heading: Tagline, class: big, text: Think in the language.}\n    - - {heading: Status, chips: [Draft, Private]}\n",
+        yaml: "- cards:\n    - - {heading: Tagline, class: big, text: Think in the language.}\n    - - {heading: Status, chips: [Private, {state: todo, text: Not released}]}\n",
         files: &[],
     },
     Example {

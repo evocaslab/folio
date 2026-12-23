@@ -102,6 +102,7 @@ struct Page {
     print_icon: String,
     tabs_label: String,
     tablist: String,
+    tabtools: String,
     panes: String,
     footer: String,
     version: String,
@@ -138,12 +139,18 @@ struct Parts {
 }
 
 impl Bundle<'_> {
+    /// The text of a page's `<style>` element, which the policy lists by hash.
+    fn sheet(&self) -> String {
+        format!("\n{}\n{}\n", self.theme_css, self.styles)
+    }
+
     /// A page: everything inline, nothing in separate files.
     fn page(&self) -> Parts {
         Parts {
             head_assets: format!(
-                "<style>\n{}\n{}\n</style>\n<script type=\"application/json\" id=\"folio-page\">{}</script>",
-                self.theme_css, self.styles, self.mark_json
+                "<style>{}</style>\n<script type=\"application/json\" id=\"folio-page\">{}</script>",
+                self.sheet(),
+                self.mark_json
             ),
             body_scripts: format!(
                 "<script>{}</script>\n<script>{}</script>{}{}",
@@ -226,9 +233,15 @@ fn tabs(input: &Input, report: &mut glossary::Report) -> Result<(String, String)
         if linker.applies(&body) {
             body = linker.link(&body, report);
         }
+        let folds = parts::fold_bar(input, &body)?;
+        let contents = if tab.contents {
+            parts::contents(input, &tab.blocks)?
+        } else {
+            String::new()
+        };
         let _ = write!(
             panes,
-            r#"<section role="tabpanel" id="pan-{id}" aria-labelledby="tab-{id}" data-title="{en}" tabindex="0"><h2>{label}</h2>{body}</section>"#,
+            r#"<section role="tabpanel" id="pan-{id}" aria-labelledby="tab-{id}" data-title="{en}" tabindex="0"><h2>{label}</h2>{folds}{contents}{body}</section>"#,
             en = esc(tab
                 .label
                 .get("en")
@@ -290,6 +303,19 @@ pub fn render_site(
     Ok((files, rendered.findings))
 }
 
+/// The content security policy: a site's own files only, or the hashes of what a page holds inline.
+fn policy(site: Option<&folio_core::Site>, bundle: &Bundle<'_>, panes: &str) -> String {
+    site.map_or_else(
+        || {
+            let sheet = bundle.sheet();
+            let mut styles = vec![sheet.as_str()];
+            styles.extend(kit::style_elements(panes));
+            kit::csp(bundle.scripts, &styles)
+        },
+        |s| folio_core::rules::site_csp(s.analytics.is_some()),
+    )
+}
+
 fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
     let spec = &input.spec;
     let site = spec.site.as_ref().filter(|_| as_site);
@@ -336,10 +362,6 @@ fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
     let mut scripts = [&[kit::JS, js.as_str()], chart_js.as_slice()].concat();
     let (diagram_css, diagram_script, diagram_js) = diagram::assets(spec)?;
     scripts.extend(diagram_js);
-    let csp = match site {
-        Some(s) => folio_core::rules::site_csp(s.analytics.is_some()),
-        None => kit::csp(&scripts),
-    };
     let title = text_of(&spec.title, default_lang);
     let fragment_css = fragments::page_css(input);
     let bundle = Bundle {
@@ -351,6 +373,7 @@ fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
         diagram_script: &diagram_script,
         scripts: &scripts,
     };
+    let csp = policy(site, &bundle, &panes);
     let words = site::Words {
         menu: chrome("menu", None),
         analytics: chrome("analytics", None),
@@ -381,6 +404,7 @@ fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
         print_icon: icons::svg("print"),
         tabs_label: slash(&chrome("tabs", spec.ui.tabs.as_ref()), langs),
         tablist,
+        tabtools: tab_tools(spec.tabs.len() > 1, &ui, langs),
         panes,
         footer: spans(&footer, langs),
         version: spec.ui.version.as_ref().map_or_else(String::new, |t| spans(t, langs)),
@@ -444,6 +468,25 @@ fn lang_buttons(langs: &[Language]) -> String {
             lb = esc(&l.label),
         );
     }
+    out
+}
+
+/// The buttons under the tab bar ("show all tabs" for a page with several tabs, "print this tab"), hidden until the
+/// script shows them: without script they would do nothing.
+fn tab_tools(several: bool, ui: &ui::Interface, langs: &[Language]) -> String {
+    let mut out = String::from("<div class=\"tabtools\" hidden>");
+    if several {
+        let _ = write!(
+            out,
+            r#"<button type="button" class="tb" data-alltabs aria-pressed="false">{}</button>"#,
+            spans(&ui.text("show-all-tabs", None, langs), langs)
+        );
+    }
+    let _ = write!(
+        out,
+        r#"<button type="button" class="tb" data-printtab>{}</button></div>"#,
+        spans(&ui.text("print-tab", None, langs), langs)
+    );
     out
 }
 

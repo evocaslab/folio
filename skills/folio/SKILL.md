@@ -52,11 +52,13 @@ tabs:
 ## The loop
 
 1. Edit `overview.yaml` or a Markdown source (keep `## N. Title` section headings; a section is referenced by number).
+   Each referenced section is a fold (`<details>`, open in the markup); `start: closed` on `section`/`sections` closes
+   it once the script runs, and `contents: true` on a tab lists its sections.
 2. `folio build --reproducible <dir>`: writes `<dir>/overview.html` without the build time, so it rebuilds byte for
    byte. Exit 1 with findings on stderr when the spec contract fails.
 3. `folio check --format json <dir>`: JSON Lines, one `{code, message, path, schema_version}` object per finding
-   (`"warning": true` on a warning). Empty output and exit 0 means clean. Fix each finding by its `code`; the README
-   table names the rule behind every code.
+   (`"warning": true` on a warning). Empty output and exit 0 means clean. Fix each finding by its `code`; the table in
+   folio's `docs/usage.md` names the rule behind every code.
 4. Commit `overview.html` together with its sources: `folio build --check <dir>` (exit 1 on a stale page) runs in CI.
 
 ## Translations (schema 2)

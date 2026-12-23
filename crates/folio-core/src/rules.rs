@@ -27,6 +27,34 @@ pub const SIZE_BUDGET: &str = "size-budget";
 pub const DENY_PATTERN: &str = "deny-pattern";
 /// The committed page differs from what its sources build.
 pub const OUTPUT_STALE: &str = "output-stale";
+/// The fixed overview tabs are out of order or behind another tab, or there is a Files tab (a warning).
+pub const TAB_ORDER: &str = "tab-order";
+
+/// The tabs every overview shares, in their order. A page may leave one out.
+const FIXED_TABS: [&str; 4] = ["overview", "brand", "decisions", "questions"];
+
+/// Warnings about the tabs: the fixed ones that are present come first and in order, and no tab lists files.
+#[must_use]
+pub fn tab_findings(spec: &Spec) -> Vec<Finding> {
+    let ids: Vec<&str> = spec.tabs.iter().map(|t| t.id.as_str()).collect();
+    let fixed: Vec<&str> = FIXED_TABS.into_iter().filter(|f| ids.contains(f)).collect();
+    let mut out = Vec::new();
+    if !ids.starts_with(&fixed) {
+        out.push(Finding::warning(
+            TAB_ORDER,
+            "tabs",
+            format!("put these tabs first, in this order: {}", fixed.join(", ")),
+        ));
+    }
+    if ids.contains(&"files") {
+        out.push(Finding::warning(
+            TAB_ORDER,
+            "tabs (id files)",
+            "an overview has no Files tab: the repository already lists its files",
+        ));
+    }
+    out
+}
 
 /// The page folder could not be loaded or rendered (a missing or malformed file, a stale fragment).
 pub const LOAD: &str = "load";
@@ -59,8 +87,8 @@ pub const REPORT_HOST: &str = "https://cloudflareinsights.com";
 /// The beacon script's address.
 pub const BEACON_SCRIPT: &str = "https://static.cloudflareinsights.com/beacon.min.js";
 
-/// Every rule code `folio check` can print, in the order of the README table.
-pub const CODES: [&str; 25] = [
+/// Every rule code `folio check` can print, in the order of the table in `docs/usage.md`.
+pub const CODES: [&str; 26] = [
     LOAD,
     CONTRACT,
     crate::i18n::I18N_STALE,
@@ -86,6 +114,7 @@ pub const CODES: [&str; 25] = [
     SITE_CSP,
     SITE_FILE,
     OUTPUT_STALE,
+    TAB_ORDER,
 ];
 
 /// The content security policy of a site page: files of its own origin only, plus the two analytics hosts when the
@@ -496,6 +525,30 @@ mod tests {
 
     fn codes(f: &[Finding]) -> Vec<&str> {
         f.iter().map(|f| f.code).collect()
+    }
+
+    #[test]
+    fn the_fixed_tabs_come_first_and_there_is_no_files_tab() {
+        let tabs = |ids: &[&str]| {
+            let mut s = spec(CheckConfig::default());
+            s.tabs = ids
+                .iter()
+                .map(|id| {
+                    let tab = serde_json::json!({"id": id, "icon": "info", "label": {"en": id}, "blocks": []});
+                    serde_json::from_value(tab).unwrap()
+                })
+                .collect();
+            tab_findings(&s)
+        };
+        assert_eq!(
+            codes(&tabs(&["overview", "decisions", "questions", "vocabulary"])),
+            [""; 0]
+        );
+        assert_eq!(codes(&tabs(&["bench", "kinds"])), [""; 0]);
+        assert_eq!(codes(&tabs(&["decisions", "overview"])), [TAB_ORDER]);
+        assert_eq!(codes(&tabs(&["overview", "notes", "questions"])), [TAB_ORDER]);
+        assert_eq!(codes(&tabs(&["overview", "files"])), [TAB_ORDER]);
+        assert!(tabs(&["files"]).iter().all(|f| f.warning));
     }
 
     const GOOD: &str = "<!doctype html>\n<main id=\"main\"><a href=\"#main\">top</a>\n\

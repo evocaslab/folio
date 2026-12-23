@@ -631,9 +631,22 @@ fn provenance(dir: &Path) -> Result<Mark, LoadError> {
     mark.repo = git(dir, &["config", "--get", "remote.origin.url"]).and_then(|url| repo_name(&url));
     let not_output = format!(":(exclude){OUTPUT_FILE}");
     let paths = ["--", ".", not_output.as_str()];
-    mark.commit = git(dir, &[&["log", "-1", "--format=%H"][..], &paths].concat()).filter(|c| !c.is_empty());
+    mark.commit = last_commit(dir, &paths);
     mark.dirty = git(dir, &[&["status", "--porcelain"][..], &paths].concat()).is_some_and(|s| !s.is_empty());
     Ok(mark)
+}
+
+/// The last commit that changed `paths`, or `None` when there is none or the history cannot tell. A shallow clone
+/// hides the parents of the commits where its history is cut, so such a commit seems to add every file: it is not
+/// recorded, as it may not have changed the sources at all.
+fn last_commit(dir: &Path, paths: &[&str]) -> Option<String> {
+    let found = git(dir, &[&["log", "-1", "--format=%H %P"][..], paths].concat())?;
+    let mut hashes = found.split_whitespace();
+    let commit = hashes.next()?;
+    // without a parent it is the first commit of the repository, unless the clone is shallow
+    let known =
+        hashes.next().is_some() || git(dir, &["rev-parse", "--is-shallow-repository"]).as_deref() == Some("false");
+    known.then(|| commit.to_owned())
 }
 
 /// The trimmed stdout of `git <args>` in `dir`, or `None` when git is missing or fails.

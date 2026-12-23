@@ -261,6 +261,10 @@
                   "type": "integer",
                   "format": "uint32",
                   "minimum": 0
+                },
+                "start": {
+                  "description": "`closed`: the fold starts closed once the script runs. The markup is always open.",
+                  "$ref": "#/$defs/Start"
                 }
               },
               "additionalProperties": false,
@@ -297,6 +301,10 @@
                     "format": "uint32",
                     "minimum": 0
                   }
+                },
+                "start": {
+                  "description": "`closed`: every fold of the list starts closed once the script runs.",
+                  "$ref": "#/$defs/Start"
                 }
               },
               "additionalProperties": false,
@@ -437,7 +445,7 @@
           "description": "Optional chip list.",
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Text"
+            "$ref": "#/$defs/Chip"
           }
         },
         "class": {
@@ -665,6 +673,49 @@
         }
       },
       "additionalProperties": false
+    },
+    "Chip": {
+      "description": "A chip: a plain text, or a text with a state.",
+      "anyOf": [
+        {
+          "description": "With a state. Tried first: a plain text's language map never has a `state` key.",
+          "$ref": "#/$defs/StatusChip"
+        },
+        {
+          "description": "Text only.",
+          "$ref": "#/$defs/Text"
+        }
+      ]
+    },
+    "ChipState": {
+      "description": "The state a status chip names. The chip's text says it in words; the state only picks the look.",
+      "oneOf": [
+        {
+          "description": "Done or healthy.",
+          "type": "string",
+          "const": "ok"
+        },
+        {
+          "description": "Needs attention.",
+          "type": "string",
+          "const": "warn"
+        },
+        {
+          "description": "Not done yet.",
+          "type": "string",
+          "const": "todo"
+        },
+        {
+          "description": "Cannot move.",
+          "type": "string",
+          "const": "blocked"
+        },
+        {
+          "description": "Not checked.",
+          "type": "string",
+          "const": "unknown"
+        }
+      ]
     },
     "Decision": {
       "description": "One entry of the decision log.",
@@ -1043,6 +1094,40 @@
         "href"
       ]
     },
+    "Start": {
+      "description": "How a section fold starts.",
+      "oneOf": [
+        {
+          "description": "Open (the default, and always the markup).",
+          "type": "string",
+          "const": "open"
+        },
+        {
+          "description": "Closed by the script; a link to it, a search hit and print open it.",
+          "type": "string",
+          "const": "closed"
+        }
+      ]
+    },
+    "StatusChip": {
+      "description": "A chip with a state: `{state: warn, text: ...}`.",
+      "type": "object",
+      "properties": {
+        "state": {
+          "description": "The state.",
+          "$ref": "#/$defs/ChipState"
+        },
+        "text": {
+          "description": "The words shown.",
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "text"
+      ]
+    },
     "Tab": {
       "description": "One tab and its panel.",
       "type": "object",
@@ -1053,6 +1138,10 @@
           "items": {
             "$ref": "#/$defs/Block"
           }
+        },
+        "contents": {
+          "description": "List the headings of the tab's `section` blocks under its title, as links (default off).",
+          "type": "boolean"
         },
         "icon": {
           "description": "Icon name from the built-in sprite.",

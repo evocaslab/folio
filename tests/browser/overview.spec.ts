@@ -59,6 +59,23 @@ test('composite: the level switch shows one level, is remembered, and follows a 
   expect(consoleErrors(page)).toEqual([]);
 });
 
+test('the policy applies the hashed styles and style attributes, and refuses an added style element', async ({ page }) => {
+  await open(page, url(join(FIXTURES, 'charts', 'overview.html'), 'en'));
+  // the kit's chart script writes `style="fill:…"`: a dropped attribute would leave the bars black
+  const bar = page.locator('ui-chart rect[data-series]').first();
+  await expect(bar).toBeAttached();
+  expect(await bar.evaluate((e) => getComputedStyle(e).fill)).not.toBe('rgb(0, 0, 0)');
+  expect(consoleErrors(page)).toEqual([]);
+  const outline = await page.evaluate(() => {
+    const added = document.createElement('style');
+    added.textContent = 'body { outline: 3px solid red }';
+    document.head.append(added);
+    return getComputedStyle(document.body).outlineStyle;
+  });
+  expect(outline).toBe('none');
+  await expect.poll(() => consoleErrors(page).join()).toContain('Content Security Policy');
+});
+
 test('composite without script shows both levels and no switch', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
@@ -157,6 +174,20 @@ for (const fx of pages) {
       await expect(first).toBeFocused();
       await page.keyboard.press('ArrowLeft');
       await expect(page.locator(`#tab-${ids[ids.length - 1]}`)).toBeFocused();
+      // Up and Down stay with the page: a horizontal tab list does not take them.
+      for (const key of ['ArrowUp', 'ArrowDown']) {
+        await page.keyboard.press(key);
+        await expect(page.locator(`#tab-${ids[ids.length - 1]}`)).toHaveAttribute('aria-selected', 'true');
+      }
+      // A hidden panel is one the browser's find in page can open: its match event selects the tab.
+      if (ids.length > 1) {
+        await expect(page.locator(`#pan-${ids[0]}`)).toHaveAttribute('hidden', 'until-found');
+        await page.locator(`#pan-${ids[0]}`).dispatchEvent('beforematch');
+        await expect(first).toHaveAttribute('aria-selected', 'true');
+        await expect(page.locator(`#pan-${ids[0]}`)).toBeVisible();
+        await first.focus();
+        await page.keyboard.press('ArrowLeft');
+      }
       // Only the selected tab is in the Tab order.
       const inOrder = await page.locator('[role="tab"][tabindex="0"]').count();
       expect(inOrder).toBe(1);
@@ -601,9 +632,12 @@ test.describe('code blocks', () => {
   });
 });
 
-test('reflow check fails on a pill chip that overflows at 320 px', async ({ page }) => {
+test('reflow check fails on a pill chip that overflows at 320 px', async ({ browser }) => {
   const fx = pages.find((p) => p.name === 'mentalang');
   if (!fx) throw new Error('fixtures/mentalang/overview.html is missing');
+  // the test adds the bad style itself, which the page's policy refuses
+  const context = await browser.newContext({ bypassCSP: true, colorScheme: 'light' });
+  const page = await context.newPage();
   await page.setViewportSize({ width: 320, height: 640 });
   await open(page, url(fx.file));
   // Before the bad chip: the real page reflows.
@@ -623,4 +657,5 @@ test('reflow check fails on a pill chip that overflows at 320 px', async ({ page
   await page.locator(`#tab-${panel}`).click();
   const found = await overflow(page);
   expect(found.some((o) => o.includes('.chip')), found.join('\n')).toBe(true);
+  await context.close();
 });
