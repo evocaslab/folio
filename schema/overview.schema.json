@@ -1050,6 +1050,17 @@
             "$ref": "#/$defs/SiteLink"
           }
         },
+        "home": {
+          "description": "The way back to the site above this one, drawn as a breadcrumb before the title. Optional.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SiteHome"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "menu": {
           "description": "Header menu: in-page links, the source repository, the docs root. Optional.",
           "type": "array",
@@ -1066,6 +1077,32 @@
       "required": [
         "url",
         "description"
+      ]
+    },
+    "SiteHome": {
+      "description": "The `site.home` key: the parent site of the breadcrumb.",
+      "type": "object",
+      "properties": {
+        "href": {
+          "description": "An `https://` address.",
+          "type": "string"
+        },
+        "label": {
+          "description": "Link text.",
+          "$ref": "#/$defs/Text"
+        },
+        "mark": {
+          "description": "Optional mark drawn before the label: a path on the page's own host that starts with one `/`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "href"
       ]
     },
     "SiteLink": {

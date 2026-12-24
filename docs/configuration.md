@@ -49,6 +49,8 @@ its CSP is `style-src 'self'; script-src 'self'`. The same sources give the same
 `folio check <dir> --site <out>` runs the spec checks and the `site-*` rules on the files in `<out>`; `build --site
 <out> --check` finds a stale file. The README can be the source: unnumbered `##` headings are numbered by position
 (a `##` line inside a code fence is text). Every `pre` gets a copy button; with scripts off all sections show.
+Every `h2` and `h3` has a link to itself, and the header has a share button (the system's share sheet, else it copies
+the address). `home` draws `label › name` above the title; its `mark` is a path on the page's own host.
 Charts and diagrams are not supported in a site (they carry inline `style=`). A worked example is
 `fixtures/site` with its output in `fixtures/site/public` ([decision](decisions/D-261221-readme-as-source.md)).
 
@@ -56,6 +58,7 @@ Charts and diagrams are not supported in a site (they carry inline `style=`). A 
 site:
   url: https://example.github.io/folio-site/   # https, ends with /
   description: {en: "One sentence for search and link previews."}
+  home: {label: {en: Example docs}, href: "https://example.org/", mark: /favicon.svg}   # optional breadcrumb
   menu: [{label: {en: Install}, href: "#pan-start", icon: terminal}]   # href: #id or https://
   footer: [{label: {en: Repository}, href: "https://github.com/evocaslab/folio", icon: link}]
   analytics: {cloudflare_token: "00000000000000000000000000000000"}   # optional

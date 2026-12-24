@@ -12,14 +12,14 @@
 </head>
 <body>
 <a class="skip" href="#main">{{ skip|safe }}</a>
-<header class="top">
+<header class="top">{{ site_crumb|safe }}
  <div class="id"><div><h1 class="wm" aria-label="{{ name|safe }}"><span>{{ wordmark_lead|safe }}</span><span class="lg">{{ wordmark_tail|safe }}</span></h1>
  {% if !tagline.is_empty() %}<p class="sub">{{ tagline|safe }}</p>{% endif %}</div></div>{{ site_nav|safe }}
  <div class="tools">
 {{ search_box|safe }}
   <div class="seg" role="group" aria-label="{{ lang_label|safe }}">{{ lang_buttons|safe }}</div>{{ level_switch|safe }}
   {{ theme_switch|safe }}
-  <button type="button" class="tb solo" id="printBtn" aria-label="{{ print_label|safe }}" title="{{ print_label|safe }}">{{ print_icon|safe }}</button>
+  <button type="button" class="tb solo" id="printBtn" aria-label="{{ print_label|safe }}" title="{{ print_label|safe }}">{{ print_icon|safe }}</button>{{ site_share|safe }}
  </div>
 </header>
 <main id="main">
