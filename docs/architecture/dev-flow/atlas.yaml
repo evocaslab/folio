@@ -1,4 +1,5 @@
 format: atlas/0
+# Checked against the workflows on 2026-12-24 (release.yml gained a comment on its runner; no tier or step changed).
 workspace: folio-dev-flow
 title: "folio dev flow: commit to release"
 sources:
