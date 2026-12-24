@@ -68,4 +68,4 @@ included, becomes a finding, so the JSON stream is complete.
 - `crates/folio/src/main.rs`: the commands and how a check collects findings.
 - `crates/folio-core/src/model.rs`: what `overview.yaml` may contain.
 - `crates/folio-render/src/lib.rs`: how a page is put together.
-- `fixtures/mentalang` (schema 2) and `fixtures/composite` (schema 1 with fragments): the two reference pages.
+- `fixtures/zorblat` (schema 2) and `fixtures/composite` (schema 1 with fragments): the two reference pages.

@@ -1,0 +1,458 @@
+---
+source: crates/folio/tests/page.rs
+expression: "lines(&between(&html, \"<body>\", \"<script>\"))"
+---
+<body>
+<a class="skip" href="#main"><span data-l="uk" lang="uk">Перейти до змісту</span><span data-l="en" lang="en">Skip to content</span><span data-l="ru" lang="ru">Перейти к содержимому</span></a>
+<header class="top">
+<div class="id">
+<div>
+<h1 class="wm" aria-label="Zorblat"><span>Zorb</span><span class="lg">lat</span></h1>
+<p class="sub"><span data-l="uk" lang="uk">Поливайте з умом.</span><span data-l="en" lang="en">Water with intent.</span><span data-l="ru" lang="ru">Поливайте с умом.</span></p></div></div>
+<div class="tools">
+<div class="search" id="search" hidden><input type="search" id="q" aria-label="Пошук / Search / Поиск" placeholder="Пошук / Search / Поиск" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
+<ul id="hits" role="listbox" aria-label="Пошук / Search / Поиск" hidden></ul>
+<p id="nohits" role="status" hidden><span data-l="uk" lang="uk">Нічого не знайдено</span><span data-l="en" lang="en">No matches</span><span data-l="ru" lang="ru">Ничего не найдено</span></p></div>
+<div class="seg" role="group" aria-label="Мова / Language / Язык">
+<button type="button" class="tb" data-setlang="uk" aria-pressed="false" lang="uk" title="Українська">Укр</button>
+<button type="button" class="tb" data-setlang="en" aria-pressed="false" lang="en" title="English">Eng</button>
+<button type="button" class="tb" data-setlang="ru" aria-pressed="false" lang="ru" title="Русский">Рус</button></div>
+  <ui-theme-switch><fieldset><legend><span data-l="uk" lang="uk">Тема</span><span data-l="en" lang="en">Theme</span><span data-l="ru" lang="ru">Тема</span></legend><label><input type="radio" name="ui-theme" value="light"><span data-l="uk" lang="uk">Світла</span><span data-l="en" lang="en">Light</span><span data-l="ru" lang="ru">Светлая</span></label><label><input type="radio" name="ui-theme" value="dark"><span data-l="uk" lang="uk">Темна</span><span data-l="en" lang="en">Dark</span><span data-l="ru" lang="ru">Тёмная</span></label><label><input type="radio" name="ui-theme" value="system" checked><span data-l="uk" lang="uk">Системна</span><span data-l="en" lang="en">System</span><span data-l="ru" lang="ru">Системная</span></label></fieldset></ui-theme-switch>
+<button type="button" class="tb solo" id="printBtn" aria-label="Друк / Print / Печать" title="Друк / Print / Печать"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg></button>
+ </div>
+</header>
+<main id="main">
+<div class="tablist" role="tablist" aria-label="Розділи огляду / Overview sections / Разделы обзора">
+<button role="tab" type="button" id="tab-overview" aria-controls="pan-overview" aria-selected="true" tabindex="0" data-tab="overview"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span><span data-l="uk" lang="uk">Огляд</span><span data-l="en" lang="en">Overview</span><span data-l="ru" lang="ru">Обзор</span></span></button>
+<button role="tab" type="button" id="tab-brand" aria-controls="pan-brand" aria-selected="false" tabindex="-1" data-tab="brand"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg><span><span data-l="uk" lang="uk">Бренд</span><span data-l="en" lang="en">Brand</span><span data-l="ru" lang="ru">Бренд</span></span></button>
+<button role="tab" type="button" id="tab-decisions" aria-controls="pan-decisions" aria-selected="false" tabindex="-1" data-tab="decisions"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/></svg><span><span data-l="uk" lang="uk">Рішення</span><span data-l="en" lang="en">Decisions</span><span data-l="ru" lang="ru">Решения</span></span></button>
+<button role="tab" type="button" id="tab-questions" aria-controls="pan-questions" aria-selected="false" tabindex="-1" data-tab="questions"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg><span><span data-l="uk" lang="uk">Відкриті питання</span><span data-l="en" lang="en">Open questions</span><span data-l="ru" lang="ru">Открытые вопросы</span></span></button></div>
+<section role="tabpanel" id="pan-overview" aria-labelledby="tab-overview" data-title="Overview" tabindex="0">
+<h2><span data-l="uk" lang="uk">Огляд</span><span data-l="en" lang="en">Overview</span><span data-l="ru" lang="ru">Обзор</span></h2>
+<div data-l="uk" lang="uk">
+<div class="card lead">
+<h3>Коротко, у п&#x27;яти рядках</h3>
+<ul>
+<li><strong>Що це:</strong> вебзастосунок для телефона, що допомагає зберегти кімнатні рослини через короткі перевірки по 2–5 хвилин.</li>
+<li><strong>Для кого:</strong> люди, які тримають рослини вдома, насамперед новачки; інтерфейс українською, російською та англійською.</li>
+<li><strong>Стан:</strong> чернетка бренду, огляд v2. Доступність назви невідома. Живий логотип і жива палітра ще не обрані.</li>
+<li><strong>Вирішено:</strong> написання Zorblat і гасло (типовий варіант, застосований), аудиторія, помаранчевий лише як оздоба, Inter для тексту, один латинський напис для всіх мов.</li>
+<li><strong>Потрібна ваша відповідь:</strong> типовий варіант написання й гасла (діє з 2026-12-01), вибір логотипа (типово Leaf), вибір палітри (типово поточна), правило мови першого візиту, DNS, заглушки пакетів, пошук торговельної марки.</li>
+</ul>
+</div>
+<h3>Що таке продукт</h3>
+<p>Вебзастосунок для догляду за рослинами. Аудиторія: люди з кімнатними рослинами, насамперед новачки; спершу
+нагадування про полив і світло, пізніше нотатки про шкідників; перевірки по 2–5 хвилин. Мови інтерфейсу:
+українська й російська, рівноправні, та англійська. Жодна з них не «головна». Яку мову побачить відвідувач
+уперше — відкрите питання: типово мова браузера, далі українська, російська, англійська. Робоче кодове ім'я
+<code>sprout-log</code>, репозиторій <code>example-org/sprout-log</code>; кодове ім'я не потрапляє в текст для користувача. Zorblat —
+вигаданий продукт для тестів; його демо-домен <code>zorblat.example.com</code>.</p>
+<p>Місія: допомогти зрозуміти, що потрібно кожній рослині, через короткі регулярні нотатки, а не серії заради
+серій. Цінності: спостереження замість розкладів; спокійний фокус; чесний прогрес; повага до часу власника.</p>
+<div class="cards">
+<div class="card">
+<h4>Гасло</h4>
+<p class="big">Поливайте з умом.</p></div>
+<div class="card">
+<h4>Бачення</h4>
+<p>Через сезон власник помічає, що більше не вгадує, а застосунок — тихе місце, яке його туди привело.</p></div>
+<div class="card">
+<h4>Аудиторія</h4>
+<p>Люди, які тримають кімнатні рослини вдома, насамперед новачки</p>
+<h4>Мови інтерфейсу</h4>
+<ul class="chips">
+<li class="chip">Українська</li>
+<li class="chip">English</li>
+<li class="chip">Русский</li></ul></div>
+<div class="card">
+<h4>Стан</h4>
+<ul class="chips">
+<li class="chip">Доступність назви: невідома</li>
+<li class="chip">Набір бренду: чернетка</li></ul></div></div>
+<div data-filter>
+<ul class="cards features">
+<li class="card">
+<p class="feature"><b>Нагадування про полив</b> <span class="chip st-built">Готово</span></p>
+<p>Короткі перевірки по 2–5 хвилин на телефоні, що вчать відчувати потреби кожної рослини.</p></li>
+<li class="card">
+<p class="feature"><b>Інтерфейс трьома мовами</b> <span class="chip st-partial">Частково готово</span></p>
+<p>Українська й російська на рівних, а також англійська.</p></li>
+<li class="card">
+<p class="feature"><b>Щоденник рослин</b> <span class="chip st-planned">Заплановано</span></p>
+<p>Що робила кожна рослина після кожного поливу, а не серії днів заради серій.</p></li></ul></div></div>
+<div data-l="en" lang="en">
+<div class="card lead">
+<h3>In five lines</h3>
+<ul>
+<li><strong>What:</strong> a phone-first web app that helps people keep houseplants alive through short check-ins of 2 to 5 minutes.</li>
+<li><strong>For whom:</strong> people who keep plants at home, beginners first; the interface ships in Ukrainian, Russian and English.</li>
+<li><strong>Status:</strong> brand draft, overview v2. Name availability is unknown. The live logo and the live palette are not picked yet.</li>
+<li><strong>Decided:</strong> spelling Zorblat and the tagline (the default, applied), the audience, orange as decoration only, Inter for text, one Latin wordmark for every language.</li>
+<li><strong>Needs your answer:</strong> the spelling and tagline default (it stands from 2026-12-01), the logo pick (default Leaf), the palette pick (default: the current one), the first-visit locale rule, DNS, package placeholders, trademark search.</li>
+</ul>
+</div>
+<h3>What the product is</h3>
+<p>A plant-care journal. Audience: people who keep houseplants at home, beginners first; watering and light reminders
+first and pest notes later; phone-first check-ins of 2 to 5 minutes. Interface languages: Ukrainian and Russian, equal,
+plus English. No one language is "the" language of the product. Which language a first-time visitor sees is an open
+question: the proposed default is the browser language, falling back to Ukrainian, then Russian, then English. Working
+codename <code>sprout-log</code>, repo <code>example-org/sprout-log</code>; the codename stays out of user-facing text. Zorblat is an invented
+product used as a test fixture; its demo domain is <code>zorblat.example.com</code>.</p>
+<p>Mission: help people learn what each plant needs through short regular notes that build observation, not streaks for
+their own sake. Values: noticing over schedules, calm focus, honest progress, respect for the owner's time, small and
+steady.</p>
+<div class="cards">
+<div class="card">
+<h4>Tagline</h4>
+<p class="big">Water with intent.</p></div>
+<div class="card">
+<h4>Vision</h4>
+<p>After a season, the owner notices they no longer guess, and the app is the quiet place that got them there.</p></div>
+<div class="card">
+<h4>Audience</h4>
+<p>People who keep houseplants at home, beginners first</p>
+<h4>Interface languages</h4>
+<ul class="chips">
+<li class="chip">Українська</li>
+<li class="chip">English</li>
+<li class="chip">Русский</li></ul></div>
+<div class="card">
+<h4>Status</h4>
+<ul class="chips">
+<li class="chip">Name availability: unknown</li>
+<li class="chip">Brand kit: draft</li></ul></div></div>
+<div data-filter>
+<ul class="cards features">
+<li class="card">
+<p class="feature"><b>Watering reminders</b> <span class="chip st-built">Built</span></p>
+<p>Short check-ins of 2 to 5 minutes on a phone that build a sense of what each plant needs.</p></li>
+<li class="card">
+<p class="feature"><b>Interface in three languages</b> <span class="chip st-partial">Partly built</span></p>
+<p>Ukrainian and Russian as equals, plus English.</p></li>
+<li class="card">
+<p class="feature"><b>Plant journal</b> <span class="chip st-planned">Planned</span></p>
+<p>What each plant did after each watering, not streaks for their own sake.</p></li></ul></div></div>
+<div data-l="ru" lang="ru">
+<div class="card lead">
+<h3>Коротко, в пяти строках</h3>
+<ul>
+<li><strong>Что это:</strong> веб-приложение для телефона, которое помогает сохранить комнатные растения через короткие проверки по 2–5 минут.</li>
+<li><strong>Для кого:</strong> люди, которые держат растения дома, прежде всего новички; интерфейс на украинском, русском и английском.</li>
+<li><strong>Статус:</strong> черновик бренда, обзор v2. Доступность названия неизвестна. Живой логотип и живая палитра ещё не выбраны.</li>
+<li><strong>Решено:</strong> написание Zorblat и слоган (вариант по умолчанию, применён), аудитория, оранжевый только как украшение, Inter для текста, одна латинская надпись для всех языков.</li>
+<li><strong>Нужен ваш ответ:</strong> вариант написания и слогана по умолчанию (действует с 2026-12-01), выбор логотипа (по умолчанию Leaf), выбор палитры (по умолчанию текущая), правило языка первого визита, DNS, заглушки пакетов, поиск товарного знака.</li>
+</ul>
+</div>
+<h3>Что такое продукт</h3>
+<p>Веб-приложение для ухода за растениями. Аудитория: люди с комнатными растениями, прежде всего новички; сначала
+напоминания о поливе и свете, позже заметки о вредителях; проверки по 2–5 минут. Языки интерфейса: украинский и
+русский, равноправные, и английский. Ни один из них не «главный». Какой язык увидит посетитель впервые —
+открытый вопрос: по умолчанию язык браузера, далее украинский, русский, английский. Рабочее кодовое имя
+<code>sprout-log</code>, репозиторий <code>example-org/sprout-log</code>; кодовое имя не попадает в текст для пользователя. Zorblat —
+вымышленный продукт для тестов; его демо-домен <code>zorblat.example.com</code>.</p>
+<p>Миссия: помочь понять, что нужно каждому растению, через короткие регулярные заметки, а не серии ради
+серий. Ценности: наблюдение вместо расписаний; спокойный фокус; честный прогресс; уважение ко времени владельца.</p>
+<div class="cards">
+<div class="card">
+<h4>Слоган</h4>
+<p class="big">Поливайте с умом.</p></div>
+<div class="card">
+<h4>Видение</h4>
+<p>Через сезон владелец замечает, что больше не угадывает, а приложение — тихое место, которое его туда привело.</p></div>
+<div class="card">
+<h4>Аудитория</h4>
+<p>Люди, которые держат комнатные растения дома, прежде всего новички</p>
+<h4>Языки интерфейса</h4>
+<ul class="chips">
+<li class="chip">Українська</li>
+<li class="chip">English</li>
+<li class="chip">Русский</li></ul></div>
+<div class="card">
+<h4>Статус</h4>
+<ul class="chips">
+<li class="chip">Доступность названия: неизвестна</li>
+<li class="chip">Набор бренда: черновик</li></ul></div></div>
+<div data-filter>
+<ul class="cards features">
+<li class="card">
+<p class="feature"><b>Напоминания о поливе</b> <span class="chip st-built">Готово</span></p>
+<p>Короткие проверки по 2–5 минут на телефоне, которые учат чувствовать потребности каждого растения.</p></li>
+<li class="card">
+<p class="feature"><b>Интерфейс на трёх языках</b> <span class="chip st-partial">Частично готово</span></p>
+<p>Украинский и русский на равных, а также английский.</p></li>
+<li class="card">
+<p class="feature"><b>Дневник растений</b> <span class="chip st-planned">Запланировано</span></p>
+<p>Что делало каждое растение после каждого полива, а не серии дней ради серий.</p></li></ul></div></div></section>
+<section role="tabpanel" id="pan-brand" aria-labelledby="tab-brand" data-title="Brand" tabindex="0">
+<h2><span data-l="uk" lang="uk">Бренд</span><span data-l="en" lang="en">Brand</span><span data-l="ru" lang="ru">Бренд</span></h2>
+<h3><span data-l="uk" lang="uk">Логотип</span><span data-l="en" lang="en">Logo</span><span data-l="ru" lang="ru">Логотип</span></h3>
+<h4><span data-l="uk" lang="uk">Складений лого Leaf і круглий бейдж</span><span data-l="en" lang="en">Leaf stacked lockup and round badge</span><span data-l="ru" lang="ru">Составной лого Leaf и круглый бейдж</span></h4>
+<h3><span data-l="uk" lang="uk">Палітра</span><span data-l="en" lang="en">Palette</span><span data-l="ru" lang="ru">Палитра</span></h3>
+<h4><span data-l="uk" lang="uk">Поточна: зелень папороті #1F6F43 на блідому папері</span><span data-l="en" lang="en">Current: fern green #1F6F43 on pale paper</span><span data-l="ru" lang="ru">Текущая: зелень папоротника #1F6F43 на бледной бумаге</span></h4>
+<h4><span data-l="uk" lang="uk">A: глибша хвоя</span><span data-l="en" lang="en">A: deeper pine</span><span data-l="ru" lang="ru">A: более глубокая хвоя</span></h4>
+<h4><span data-l="uk" lang="uk">B: слива</span><span data-l="en" lang="en">B: plum</span><span data-l="ru" lang="ru">B: слива</span></h4>
+<div data-l="uk" lang="uk">
+<h3>Назва</h3>
+<ul>
+<li><strong>Написання: Zorblat</strong>, одним словом, точно як демо-хост. Відхилено: «Zorb Lat» (дві форми), «ZorbLat» (схоже на
+мову програмування). Це типовий варіант, застосований; питання досі відкрите.</li>
+<li><strong>Гасло: «Поливайте з умом.»</strong> (en: Water with intent.) Коротке, відбиває місію, працює в усіх трьох мовах.</li>
+<li><strong>Напис:</strong> назва латинська й однакова в усіх мовах.</li>
+<li><strong>Значення:</strong> вигадане слово без власного значення.</li>
+<li><strong>Доступність: невідома.</strong> <code>zorblat.example.com</code> — зарезервований приклад. Інші домени, реєстри пакетів,
+магазини, соцмережі й торговельна марка не перевірені. Ніде в цьому огляді не сказано, що назва вільна.</li>
+</ul>
+<h3>Знак</h3>
+<p>Знаків два. Ця сторінка показує новий.</p>
+<ul>
+<li><strong>Нова основа, показано типово Leaf.</strong> Крапля, що стоїть на листку. Складений лого читається як Zorb над lat.
+Три кандидати: Stem, Bud, Leaf (Bud плюс помаранчева іскра). Живий вибір відкритий (<code>DEMO-logo-pick</code>).</li>
+<li><strong>Файли набору сьогодні</strong> — усе ще попередній знак: заокруглений горщик з однією помаранчевою крапкою.</li>
+<li>Пласкі двоколірні заливки; одноколірний знак у <code>currentColor</code>. Не писати «ZorbLat».</li>
+</ul>
+<h3>Колір</h3>
+<table><thead>
+<tr><th>Роль</th><th>Світла</th><th>Темна</th><th>Правило</th></tr></thead><tbody>
+<tr><td data-label="Роль">Папір</td><td data-label="Світла"><code>#F7FAF7</code></td><td data-label="Темна"><code>#0F1A14</code></td><td data-label="Правило">тло сторінки</td></tr>
+<tr><td data-label="Роль">Чорнило</td><td data-label="Світла"><code>#14281D</code></td><td data-label="Темна"><code>#EAF3EC</code></td><td data-label="Правило">основний текст</td></tr>
+<tr><td data-label="Роль">Основний (зелень)</td><td data-label="Світла"><code>#1F6F43</code></td><td data-label="Темна"><code>#7FD6A2</code></td><td data-label="Правило">кнопки, посилання, знак</td></tr>
+<tr><td data-label="Роль">Помаранчевий (іскра)</td><td data-label="Світла"><code>#D9641E</code></td><td data-label="Темна"><code>#F59E5B</code></td><td data-label="Правило">лише оздоба, без тексту</td></tr>
+<tr><td data-label="Роль">Помилка</td><td data-label="Світла"><code>#A8261E</code></td><td data-label="Темна"><code>#FF8A7A</code></td><td data-label="Правило">завжди зі значком чи словом</td></tr>
+</tbody></table>
+<p>Зелень — спокійний ріст, помаранчевий — мить дії. Колір ніколи не єдиний сигнал. Пари оголошені в <code>brand.yaml</code>.
+Дві альтернативні палітри, A (глибша хвоя) і B (слива), є на вкладці «Бренд». Поточна лишається типовою до вибору
+(<code>DEMO-palette-pick</code>).</p>
+<h3>Шрифт</h3>
+<p><strong>Inter</strong> для тексту: OFL-1.1, латиниця й кирилиця (<code>ї є і ґ ё ы э</code>), свій хостинг. <strong>Manrope</strong> заявлено для
+напису, але файлів ще немає; текст лого тимчасово набрано Inter.</p>
+<h3>Голос</h3>
+<p>Терплячий, зрозумілий сусід: тепло, конкретно, короткі речення. Українська й російська звертаються на «ви»;
+кожна дотримується власних правил множини й дат.</p>
+<table><thead>
+<tr><th>Так</th><th>Ні</th></tr></thead><tbody>
+<tr><td data-label="Так">«Ще волого. Зачекайте два дні й перевірте знову.»</td><td data-label="Ні">сором, провина, тиск серій</td></tr>
+<tr><td data-label="Так">«Ваші нотатки збережено.» при помилці</td><td data-label="Ні">ланцюжки знаків оклику, галас, сленг</td></tr>
+<tr><td data-label="Так">пояснити термін одним рядком</td><td data-label="Ні">латинські назви без простої</td></tr>
+<tr><td data-label="Так">українські й російські правила множини й дат</td><td data-label="Ні">скопійовані англійські формати</td></tr>
+</tbody></table>
+</div>
+<div data-l="en" lang="en">
+<h3>The name</h3>
+<ul>
+<li><strong>Spelling: Zorblat</strong>, one word, written exactly like the demo host. Reason: the host fixes what users type; org,
+package and store names must be one string. "Zorb lat" is not used. Alternatives rejected: "Zorb Lat" (two forms to
+maintain), "ZorbLat" (looks like a programming language). This is the default, applied; the question is still open.</li>
+<li><strong>Tagline: "Water with intent."</strong> (uk: Поливайте з умом., ru: Поливайте с умом.) Short, states the mission, works in
+all three languages. The Ukrainian and Russian lines are equal; neither is the translation of the other. Rejected:
+"Never guess again", "A calm way to green".</li>
+<li><strong>Wordmark:</strong> the name is Latin and the same in every language, so there is no Ukrainian-first or Russian-first
+wordmark variant (closed).</li>
+<li><strong>Meaning:</strong> an invented word with no meaning of its own. A plant lives by its own rhythm, not a fixed calendar.</li>
+<li><strong>The sound risk:</strong> the word can read as playful or alien. Copy therefore stays plain and concrete, the store category
+is home and garden, and the one-word spelling keeps it apart. This is not a legal finding.</li>
+<li><strong>Availability: unknown.</strong> <code>zorblat.example.com</code> is a reserved example host. Other domains, package registries, app
+stores, social handles and trademark were never verified (search with no hit is only weak evidence). Trademark is
+never claimed clear. Nothing in this overview says the name is clear.</li>
+</ul>
+<h3>The mark</h3>
+<p>Two marks exist. This page shows the new one.</p>
+<ul>
+<li><strong>New base, default shown here: Leaf.</strong> A drop standing on a leaf, so the foot of the drop is the stem. The stacked
+lockup reads Zorb over lat. Three redrawn candidates: Stem (faithful clean-up), Bud (heavier, for small sizes), Leaf
+(Bud plus one orange spark above the drop; the spark is decoration and never sits on text). Leaf is only the default
+shown. The live pick is still open (<code>DEMO-logo-pick</code>).</li>
+<li><strong>Kit files today</strong> are still the earlier mark: a rounded pot with an inward rim and one orange dot. They change when
+the pick is applied.</li>
+<li>Flat two-colour fills on a square grid; the mono mark uses <code>currentColor</code>. At 16 px the orange dot is one pixel, so the
+kit favicon would use Bud's drawing; this page's tab icon uses Leaf.</li>
+<li>Clear space and minimum sizes are not re-measured for the new mark yet. Do not stretch, outline, shadow, or write
+"ZorbLat".</li>
+</ul>
+<h3>Colour</h3>
+<table><thead>
+<tr><th>Role</th><th>Light</th><th>Dark</th><th>Rule</th></tr></thead><tbody>
+<tr><td data-label="Role">Paper</td><td data-label="Light"><code>#F7FAF7</code></td><td data-label="Dark"><code>#0F1A14</code></td><td data-label="Rule">page background</td></tr>
+<tr><td data-label="Role">Ink</td><td data-label="Light"><code>#14281D</code></td><td data-label="Dark"><code>#EAF3EC</code></td><td data-label="Rule">body text</td></tr>
+<tr><td data-label="Role">Primary (fern green)</td><td data-label="Light"><code>#1F6F43</code></td><td data-label="Dark"><code>#7FD6A2</code></td><td data-label="Rule">buttons, links, the mark</td></tr>
+<tr><td data-label="Role">Orange (spark)</td><td data-label="Light"><code>#D9641E</code></td><td data-label="Dark"><code>#F59E5B</code></td><td data-label="Rule">decoration only, never text</td></tr>
+<tr><td data-label="Role">Error</td><td data-label="Light"><code>#A8261E</code></td><td data-label="Dark"><code>#FF8A7A</code></td><td data-label="Rule">always paired with an icon or a word</td></tr>
+</tbody></table>
+<p>Green reads as calm growth, orange as the moment to act. Colour is never the only signal. The pairs are declared in
+<code>brand.yaml</code>. Two alternative palettes, A (deeper pine) and B (plum), are on the Brand tab. The current palette stays
+the default until the pick (<code>DEMO-palette-pick</code>).</p>
+<h3>Type</h3>
+<p><strong>Inter</strong> for text: OFL-1.1, Latin and Cyrillic (<code>ї є і ґ ё ы э</code>), self-hosted, no third-party font request on a
+user's page. <strong>Manrope</strong> is named for the wordmark and headings (semibold) but its files are not bundled yet; the lockup
+text falls back to Inter. Outline the wordmark or add Manrope files before print or store use.</p>
+<h3>Voice</h3>
+<p>A patient, clear neighbour: warm, concrete, short sentences. Ukrainian and Russian address the owner formally ("ви",
+"вы"); both follow their own plural and date rules.</p>
+<table><thead>
+<tr><th>Do</th><th>Don't</th></tr></thead><tbody>
+<tr><td data-label="Do">"Still damp. Wait two days, then check again."</td><td data-label="Don&#x27;t">shame, guilt, streak pressure</td></tr>
+<tr><td data-label="Do">"Your notes are safe." on an error</td><td data-label="Don&#x27;t">exclamation chains, hype, slang in system messages</td></tr>
+<tr><td data-label="Do">explain a term in one line</td><td data-label="Don&#x27;t">botanical Latin without a plain name</td></tr>
+<tr><td data-label="Do">Ukrainian and Russian plural and date rules</td><td data-label="Don&#x27;t">copied English formats, machine-translation smell</td></tr>
+</tbody></table>
+</div>
+<div data-l="ru" lang="ru">
+<h3>Название</h3>
+<ul>
+<li><strong>Написание: Zorblat</strong>, одним словом, точно как демо-хост. Отклонено: «Zorb Lat» (две формы), «ZorbLat» (похоже
+на язык программирования). Это вариант по умолчанию, применён; вопрос всё ещё открыт.</li>
+<li><strong>Слоган: «Поливайте с умом.»</strong> (en: Water with intent.) Короткий, отражает миссию, работает на всех трёх языках.</li>
+<li><strong>Надпись:</strong> название латинское и одинаковое на всех языках.</li>
+<li><strong>Значение:</strong> выдуманное слово без собственного значения.</li>
+<li><strong>Доступность: неизвестна.</strong> <code>zorblat.example.com</code> — зарезервированный пример. Другие домены, реестры пакетов,
+магазины, соцсети и товарный знак не проверены. Нигде в этом обзоре не сказано, что название свободно.</li>
+</ul>
+<h3>Знак</h3>
+<p>Знаков два. Эта страница показывает новый.</p>
+<ul>
+<li><strong>Новая основа, по умолчанию показан Leaf.</strong> Капля, стоящая на листе. Составной лого читается как Zorb над lat.
+Три кандидата: Stem, Bud, Leaf (Bud плюс оранжевая искра). Живой выбор открыт (<code>DEMO-logo-pick</code>).</li>
+<li><strong>Файлы набора сегодня</strong> — всё ещё прежний знак: округлый горшок с одной оранжевой точкой.</li>
+<li>Плоские двухцветные заливки; одноцветный знак в <code>currentColor</code>. Не писать «ZorbLat».</li>
+</ul>
+<h3>Цвет</h3>
+<table><thead>
+<tr><th>Роль</th><th>Светлая</th><th>Тёмная</th><th>Правило</th></tr></thead><tbody>
+<tr><td data-label="Роль">Бумага</td><td data-label="Светлая"><code>#F7FAF7</code></td><td data-label="Тёмная"><code>#0F1A14</code></td><td data-label="Правило">фон страницы</td></tr>
+<tr><td data-label="Роль">Чернила</td><td data-label="Светлая"><code>#14281D</code></td><td data-label="Тёмная"><code>#EAF3EC</code></td><td data-label="Правило">основной текст</td></tr>
+<tr><td data-label="Роль">Основной (зелень)</td><td data-label="Светлая"><code>#1F6F43</code></td><td data-label="Тёмная"><code>#7FD6A2</code></td><td data-label="Правило">кнопки, ссылки, знак</td></tr>
+<tr><td data-label="Роль">Оранжевый (искра)</td><td data-label="Светлая"><code>#D9641E</code></td><td data-label="Тёмная"><code>#F59E5B</code></td><td data-label="Правило">только украшение, без текста</td></tr>
+<tr><td data-label="Роль">Ошибка</td><td data-label="Светлая"><code>#A8261E</code></td><td data-label="Тёмная"><code>#FF8A7A</code></td><td data-label="Правило">всегда со значком или словом</td></tr>
+</tbody></table>
+<p>Зелень — спокойный рост, оранжевый — момент действия. Цвет никогда не единственный сигнал. Пары объявлены в
+<code>brand.yaml</code>. Две альтернативные палитры, A (более глубокая хвоя) и B (слива), есть на вкладке «Бренд». Текущая
+остаётся по умолчанию до выбора (<code>DEMO-palette-pick</code>).</p>
+<h3>Шрифт</h3>
+<p><strong>Inter</strong> для текста: OFL-1.1, латиница и кириллица (<code>ї є і ґ ё ы э</code>), свой хостинг. <strong>Manrope</strong> заявлен для
+надписи, но файлов ещё нет; текст лого временно набран Inter.</p>
+<h3>Голос</h3>
+<p>Терпеливый, понятный сосед: тепло, конкретно, короткие предложения. Украинский и русский обращаются на «вы»;
+каждый соблюдает свои правила множественного числа и дат.</p>
+<table><thead>
+<tr><th>Да</th><th>Нет</th></tr></thead><tbody>
+<tr><td data-label="Да">«Ещё влажно. Подождите два дня и проверьте снова.»</td><td data-label="Нет">стыд, вина, давление серий</td></tr>
+<tr><td data-label="Да">«Ваши заметки сохранены.» при ошибке</td><td data-label="Нет">цепочки восклицаний, шум, сленг</td></tr>
+<tr><td data-label="Да">объяснить термин одной строкой</td><td data-label="Нет">латинские названия без простых</td></tr>
+<tr><td data-label="Да">украинские и русские правила числа и дат</td><td data-label="Нет">скопированные английские форматы</td></tr>
+</tbody></table>
+</div>
+<h3><span data-l="uk" lang="uk">Книга бренду</span><span data-l="en" lang="en">Brand book</span><span data-l="ru" lang="ru">Бренд-бук</span></h3></section>
+<section role="tabpanel" id="pan-decisions" aria-labelledby="tab-decisions" data-title="Decisions" tabindex="0">
+<h2><span data-l="uk" lang="uk">Рішення</span><span data-l="en" lang="en">Decisions</span><span data-l="ru" lang="ru">Решения</span></h2>
+<div data-l="uk" lang="uk">
+<h3>Журнал рішень</h3>
+<table><thead>
+<tr><th>Дата</th><th>Рішення</th><th>Відхилено</th><th>Причина</th><th>Джерело</th></tr></thead><tbody>
+<tr><td data-label="Дата">2026-11-24</td><td data-label="Рішення">Назва Zorblat, кодове ім'я <code>sprout-log</code> не для користувача</td><td data-label="Відхилено">лишити кодове ім'я</td><td data-label="Причина">це не назва продукту</td><td data-label="Джерело">демо-бриф</td></tr>
+<tr><td data-label="Дата">2026-11-24</td><td data-label="Рішення">Демо-хост <code>zorblat.example.com</code></td><td data-label="Відхилено">справжній домен</td><td data-label="Причина">приклад має бути вигаданим</td><td data-label="Джерело">демо-бриф</td></tr>
+<tr><td data-label="Дата">2026-11-24</td><td data-label="Рішення">Мови інтерфейсу: en, uk, ru</td><td data-label="Відхилено">лише uk і en</td><td data-label="Причина">три мови перевіряють сторінку</td><td data-label="Джерело">демо-бриф</td></tr>
+<tr><td data-label="Дата">2026-11-24</td><td data-label="Рішення">Гасло «Поливайте з умом.»</td><td data-label="Відхилено">два інші варіанти</td><td data-label="Причина">коротке, відбиває місію</td><td data-label="Джерело">розділ 2</td></tr>
+<tr><td data-label="Дата">2026-11-24</td><td data-label="Рішення">Помаранчевий лише як оздоба</td><td data-label="Відхилено">помаранчевий текст</td><td data-label="Причина">низький контраст</td><td data-label="Джерело">розділ 4</td></tr>
+<tr><td data-label="Дата">2026-11-24</td><td data-label="Рішення">Доступність лишається <code>unknown</code></td><td data-label="Відхилено">назвати «вільною»</td><td data-label="Причина">лише слабкі докази</td><td data-label="Джерело">розділ 2</td></tr>
+</tbody></table>
+</div>
+<div data-l="en" lang="en">
+<h3>Decisions log</h3>
+<table><thead>
+<tr><th>Date</th><th>Decision</th><th>Rejected</th><th>Reason</th><th>Source</th></tr></thead><tbody>
+<tr><td data-label="Date">2026-11-24</td><td data-label="Decision">Name is Zorblat, codename <code>sprout-log</code> retired from user text</td><td data-label="Rejected">keep the codename</td><td data-label="Reason">not the product name</td><td data-label="Source">demo brief</td></tr>
+<tr><td data-label="Date">2026-11-24</td><td data-label="Decision">Demo host <code>zorblat.example.com</code></td><td data-label="Rejected">a real domain</td><td data-label="Reason">the fixture must stay fictional</td><td data-label="Source">demo brief</td></tr>
+<tr><td data-label="Date">2026-11-24</td><td data-label="Decision">Interface and book languages: en, uk, ru</td><td data-label="Rejected">uk and en only</td><td data-label="Reason">three languages exercise the page</td><td data-label="Source">demo brief</td></tr>
+<tr><td data-label="Date">2026-11-24</td><td data-label="Decision">Spelling Zorblat</td><td data-label="Rejected">Zorb Lat, ZorbLat</td><td data-label="Reason">matches host and handles</td><td data-label="Source">section 2</td></tr>
+<tr><td data-label="Date">2026-11-24</td><td data-label="Decision">Tagline "Water with intent."</td><td data-label="Rejected">two other options</td><td data-label="Reason">short, states the mission</td><td data-label="Source">section 2</td></tr>
+<tr><td data-label="Date">2026-11-24</td><td data-label="Decision">Audience is beginners first</td><td data-label="Rejected">collectors only</td><td data-label="Reason">widest need</td><td data-label="Source">section 1</td></tr>
+<tr><td data-label="Date">2026-11-24</td><td data-label="Decision">One Latin wordmark for every language</td><td data-label="Rejected">a Ukrainian-first variant</td><td data-label="Reason">the name is Latin</td><td data-label="Source">section 2</td></tr>
+<tr><td data-label="Date">2026-11-24</td><td data-label="Decision">The drop-on-leaf drawing is the base of the new mark; Leaf is the default shown</td><td data-label="Rejected">pot candidates A, B, C as the base</td><td data-label="Reason">reads at small sizes</td><td data-label="Source"><code>DEMO-logo-pick</code></td></tr>
+<tr><td data-label="Date">2026-11-24</td><td data-label="Decision">Orange is decoration only</td><td data-label="Rejected">orange text</td><td data-label="Reason">low contrast on paper</td><td data-label="Source">section 4</td></tr>
+<tr><td data-label="Date">2026-11-24</td><td data-label="Decision">Dark error <code>#FF8A7A</code></td><td data-label="Rejected">a paler red</td><td data-label="Reason">colour-vision check</td><td data-label="Source">section 4</td></tr>
+<tr><td data-label="Date">2026-11-24</td><td data-label="Decision">Dark variants are generated by the kit</td><td data-label="Rejected"><code>prefers-color-scheme</code> in the SVG</td><td data-label="Reason">optimisers strip it</td><td data-label="Source">section 3</td></tr>
+<tr><td data-label="Date">2026-11-24</td><td data-label="Decision">Inter text, Manrope wordmark</td><td data-label="Rejected">Onest</td><td data-label="Reason">default; render test pending</td><td data-label="Source">section 5</td></tr>
+<tr><td data-label="Date">2026-11-24</td><td data-label="Decision">Availability stays <code>unknown</code></td><td data-label="Rejected">claim "clear"</td><td data-label="Reason">only weak evidence</td><td data-label="Source">section 2</td></tr>
+</tbody></table>
+</div>
+<div data-l="ru" lang="ru">
+<h3>Журнал решений</h3>
+<table><thead>
+<tr><th>Дата</th><th>Решение</th><th>Отклонено</th><th>Причина</th><th>Источник</th></tr></thead><tbody>
+<tr><td data-label="Дата">2026-11-24</td><td data-label="Решение">Название Zorblat, кодовое имя <code>sprout-log</code> не для пользователя</td><td data-label="Отклонено">оставить кодовое имя</td><td data-label="Причина">это не название продукта</td><td data-label="Источник">демо-бриф</td></tr>
+<tr><td data-label="Дата">2026-11-24</td><td data-label="Решение">Демо-хост <code>zorblat.example.com</code></td><td data-label="Отклонено">настоящий домен</td><td data-label="Причина">пример должен быть вымышленным</td><td data-label="Источник">демо-бриф</td></tr>
+<tr><td data-label="Дата">2026-11-24</td><td data-label="Решение">Языки интерфейса: en, uk, ru</td><td data-label="Отклонено">только uk и en</td><td data-label="Причина">три языка проверяют страницу</td><td data-label="Источник">демо-бриф</td></tr>
+<tr><td data-label="Дата">2026-11-24</td><td data-label="Решение">Слоган «Поливайте с умом.»</td><td data-label="Отклонено">два других варианта</td><td data-label="Причина">короткий, отражает миссию</td><td data-label="Источник">раздел 2</td></tr>
+<tr><td data-label="Дата">2026-11-24</td><td data-label="Решение">Оранжевый только как украшение</td><td data-label="Отклонено">оранжевый текст</td><td data-label="Причина">низкий контраст</td><td data-label="Источник">раздел 4</td></tr>
+<tr><td data-label="Дата">2026-11-24</td><td data-label="Решение">Доступность остаётся <code>unknown</code></td><td data-label="Отклонено">назвать «свободным»</td><td data-label="Причина">только слабые доказательства</td><td data-label="Источник">раздел 2</td></tr>
+</tbody></table>
+</div></section>
+<section role="tabpanel" id="pan-questions" aria-labelledby="tab-questions" data-title="Open questions" tabindex="0">
+<h2><span data-l="uk" lang="uk">Відкриті питання</span><span data-l="en" lang="en">Open questions</span><span data-l="ru" lang="ru">Открытые вопросы</span></h2>
+<div data-l="uk" lang="uk">
+<h3>Відкриті питання</h3>
+<p>У кожного рядка є типовий варіант, що діє, якщо ніхто не відповість, і дата, з якої він діє.</p>
+<table><thead>
+<tr><th>Питання</th><th>Стан</th><th>Типово, якщо відповіді немає</th><th>Діє з</th></tr></thead><tbody>
+<tr><td data-label="Питання">Підтвердити написання Zorblat і гасло «Поливайте з умом.»</td><td data-label="Стан">відкрите</td><td data-label="Типово, якщо відповіді немає">застосовані написання й гасло</td><td data-label="Діє з"><strong>2026-12-01</strong></td></tr>
+<tr><td data-label="Питання">Вибір логотипа: Stem, Bud чи Leaf</td><td data-label="Стан">відкрите, <code>DEMO-logo-pick</code></td><td data-label="Типово, якщо відповіді немає">Leaf</td><td data-label="Діє з">дати немає</td></tr>
+<tr><td data-label="Питання">Вибір палітри: поточна, A чи B</td><td data-label="Стан">відкрите, <code>DEMO-palette-pick</code></td><td data-label="Типово, якщо відповіді немає">поточна палітра</td><td data-label="Діє з">дати немає</td></tr>
+<tr><td data-label="Питання">Яку мову бачить відвідувач уперше</td><td data-label="Стан">відкрите</td><td data-label="Типово, якщо відповіді немає">мова браузера, далі uk, ru, en</td><td data-label="Діє з">дати немає</td></tr>
+</tbody></table>
+<ul>
+<li>Ще не зроблено: PNG і ICO, темний перегляд, соціальні картинки, схема піддоменів під <code>zorblat.example.com</code>,
+а також книга бренду з новим логотипом.</li>
+</ul>
+</div>
+<div data-l="en" lang="en">
+<h3>Open questions</h3>
+<p>Every row has a default that applies if nobody answers, and the date it takes effect. A row without a date has none
+set: it stays open and its default keeps being used.</p>
+<table><thead>
+<tr><th>Question</th><th>Status</th><th>Default if no answer</th><th>Takes effect</th></tr></thead><tbody>
+<tr><td data-label="Question">Confirm spelling Zorblat and tagline "Water with intent."</td><td data-label="Status">open, no answer recorded</td><td data-label="Default if no answer">the applied spelling and tagline</td><td data-label="Takes effect"><strong>2026-12-01</strong>; asked 2026-11-24</td></tr>
+<tr><td data-label="Question">Logo pick among Stem, Bud and Leaf, and whether the orange spark stays</td><td data-label="Status">open, <code>DEMO-logo-pick</code></td><td data-label="Default if no answer">Leaf, with the stacked lockup shown</td><td data-label="Takes effect">no date set</td></tr>
+<tr><td data-label="Question">Palette pick: current, A (deeper pine) or B (plum)</td><td data-label="Status">open, <code>DEMO-palette-pick</code></td><td data-label="Default if no answer">the current palette</td><td data-label="Takes effect">no date set</td></tr>
+<tr><td data-label="Question">Which language a first-time visitor sees</td><td data-label="Status">open, new</td><td data-label="Default if no answer">the browser language, falling back to uk, then ru, then en</td><td data-label="Takes effect">no date set</td></tr>
+<tr><td data-label="Question">Native review of the Russian and Ukrainian product copy, tagline included</td><td data-label="Status">open</td><td data-label="Default if no answer">none recorded</td><td data-label="Takes effect">no date set</td></tr>
+<tr><td data-label="Question">Who holds <code>zorblat.example.com</code> DNS and which subdomains may be created</td><td data-label="Status">open, no answer recorded</td><td data-label="Default if no answer">none recorded</td><td data-label="Takes effect">no date set; asked 2026-11-24</td></tr>
+<tr><td data-label="Question">Claim the package scope as a placeholder</td><td data-label="Status">open, no answer recorded</td><td data-label="Default if no answer">none recorded</td><td data-label="Takes effect">no date set; asked 2026-11-24</td></tr>
+<tr><td data-label="Question">Who runs the trademark search</td><td data-label="Status">open, no answer recorded</td><td data-label="Default if no answer">none recorded</td><td data-label="Takes effect">no date set; asked 2026-11-24</td></tr>
+<tr><td data-label="Question">Manrope files or an outlined wordmark, before print or store use</td><td data-label="Status">open</td><td data-label="Default if no answer">the lockup text falls back to Inter</td><td data-label="Takes effect">before print or store use</td></tr>
+</tbody></table>
+<ul>
+<li>Not yet built: PNG and ICO sizes, dark preview, hero and social images, the subdomain scheme file (app, api, docs,
+status under <code>zorblat.example.com</code>), and a brand book that shows the new logo and real Russian text.</li>
+</ul>
+</div>
+<div data-l="ru" lang="ru">
+<h3>Открытые вопросы</h3>
+<p>У каждой строки есть вариант по умолчанию на случай молчания и дата, с которой он действует.</p>
+<table><thead>
+<tr><th>Вопрос</th><th>Статус</th><th>По умолчанию без ответа</th><th>Действует с</th></tr></thead><tbody>
+<tr><td data-label="Вопрос">Подтвердить написание Zorblat и слоган «Поливайте с умом.»</td><td data-label="Статус">открыт</td><td data-label="По умолчанию без ответа">применённые написание и слоган</td><td data-label="Действует с"><strong>2026-12-01</strong></td></tr>
+<tr><td data-label="Вопрос">Выбор логотипа: Stem, Bud или Leaf</td><td data-label="Статус">открыт, <code>DEMO-logo-pick</code></td><td data-label="По умолчанию без ответа">Leaf</td><td data-label="Действует с">даты нет</td></tr>
+<tr><td data-label="Вопрос">Выбор палитры: текущая, A или B</td><td data-label="Статус">открыт, <code>DEMO-palette-pick</code></td><td data-label="По умолчанию без ответа">текущая палитра</td><td data-label="Действует с">даты нет</td></tr>
+<tr><td data-label="Вопрос">Какой язык видит посетитель впервые</td><td data-label="Статус">открыт</td><td data-label="По умолчанию без ответа">язык браузера, далее uk, ru, en</td><td data-label="Действует с">даты нет</td></tr>
+</tbody></table>
+<ul>
+<li>Ещё не сделано: PNG и ICO, тёмный просмотр, социальные картинки, схема поддоменов под <code>zorblat.example.com</code>,
+а также бренд-бук с новым логотипом.</li>
+</ul>
+</div></section>
+</main>
+<footer>
+<p><span data-l="uk" lang="uk">Згенеровано folio з OVERVIEW.md та його одиниць перекладу в i18n/. Не редагуйте вручну; команда:</span><span data-l="en" lang="en">Generated by folio from OVERVIEW.md and its translation units in i18n/. Do not edit by hand; command:</span><span data-l="ru" lang="ru">Сгенерировано folio из OVERVIEW.md и его единиц перевода в i18n/. Не редактируйте вручную; команда:</span> <code>folio build</code>.</p>
+<p><span data-l="uk" lang="uk">Огляд v2, 2026-11-24.</span><span data-l="en" lang="en">Overview v2, 2026-11-24.</span><span data-l="ru" lang="ru">Обзор v2, 2026-11-24.</span></p>
+<ui-about>
+<button type="button" class="tb solo" data-open><span data-l="uk" lang="uk">Про сторінку</span><span data-l="en" lang="en">About</span><span data-l="ru" lang="ru">О странице</span></button><dialog aria-labelledby="folio-about-h">
+<p class="about-h" id="folio-about-h"><span data-l="uk" lang="uk">Про сторінку</span><span data-l="en" lang="en">About</span><span data-l="ru" lang="ru">О странице</span></p><pre id="folio-about-diag" data-wrap>folio: 0.1.0
+ui: v0.68.0
+commit: none (not in git)
+repository: github.com/evocaslab/folio
+spec: overview.yaml
+spec sha256: 13188a0c2b2e215548b26df7b3e938784a6f27b1c359aecb6a95ccf62db81833
+built: not recorded (reproducible)
+language: <span id="folio-about-lang">uk</span>
+theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#folio-about-diag">
+<button type="button"><span data-l="uk" lang="uk">Скопіювати діагностику</span><span data-l="en" lang="en">Copy diagnostics</span><span data-l="ru" lang="ru">Скопировать диагностику</span></button> <span role="status"><span data-when="copied"><span data-l="uk" lang="uk">Скопійовано</span><span data-l="en" lang="en">Copied</span><span data-l="ru" lang="ru">Скопировано</span></span><span data-when="failed"><span data-l="uk" lang="uk">Не вдалося скопіювати</span><span data-l="en" lang="en">Copy failed</span><span data-l="ru" lang="ru">Не удалось скопировать</span></span></span></ui-copy><form method="dialog">
+<button autofocus><span data-l="uk" lang="uk">Закрити</span><span data-l="en" lang="en">Close</span><span data-l="ru" lang="ru">Закрыть</span></button></form></dialog></ui-about></footer>

@@ -134,12 +134,12 @@
 
 - `folio i18n update` follows whole sections: each section's units move to the section that now holds most of their
   English, so inserting or renumbering a `## N.` section leaves only the new section to translate (a heading whose
-  number alone changed is renumbered in its translation). The Mentalang footer now names `OVERVIEW.md` and its units.
+  number alone changed is renumbered in its translation). The Zorblat footer now names `OVERVIEW.md` and its units.
 
 - Features block: `features: {from: docs/features.json}` inside a split renders one card per feature (name, status
   chip, summary) from the JSON of HQ's `docs-features list --json` (schema 1); a missing file or another schema fails
   the load. Schema 2 translates names and summaries through units `features.<id>.name|summary`. New interface keys
-  `feature-built|partial|planned` in en, uk and ru. The Mentalang fixture shows three features.
+  `feature-built|partial|planned` in en, uk and ru. The Zorblat fixture shows three features.
 
 - A Markdown block or section heading that falls back to English (a stale or missing unit) is marked on the page:
   `lang="en"`, a dashed rule and a "not translated yet" note in the page language (new interface key
@@ -149,7 +149,7 @@
   languages come from `i18n/<lang>/*.yaml` units keyed by spec path or Markdown block and pinned to a hash of the
   English. New `folio i18n import|update|todo|set`, check codes `i18n-stale` (a warning for a `draft` language) and
   `i18n-orphan`; findings may be warnings (`"warning": true` in JSON), which do not fail the check. Languages gain
-  `status: required|draft`. Schema 1 is still read. The Mentalang fixture is now schema 2 and builds the same page.
+  `status: required|draft`. Schema 1 is still read. The Zorblat fixture is now schema 2 and builds the same page.
 
 - Decisions and questions: new `decisions` and `questions` blocks (schema stays 1) render one card per item, with its
   `D-<n>` / `Q-<n>` id as the HTML id, status, date or issue, why, options considered, and links for `supersedes`,
@@ -160,7 +160,7 @@
 
 - Removed the dead `td.when` CSS rule: the Python generator gave a "Takes effect" column cell the class `when` by
   matching hard-coded head words; folio never wrote that class. Emphasis in such a column now comes from the Markdown
-  (`**2026-12-01**`), as the Mentalang fixture already does.
+  (`**2026-12-01**`), as the Zorblat fixture already does.
 
 - Browser tests (slice 6): a CI job opens every fixture page in Chromium (Playwright) and checks reflow at 320 px per
   language, theme and tab, axe with zero violations, the tabs keyboard pattern, print shows every panel, and no console
@@ -188,6 +188,6 @@
   and key, a text missing a brand language fails with its path and the language, tab findings carry the tab id.
 
 - Walking skeleton (slice 1): the workspace (`folio-core`, `folio-render`, `folio-load`, `folio`), the CLI
-  `folio build <dir> [--check]`, the Mentalang fixture with four tabs, the outline test against the Python
+  `folio build <dir> [--check]`, the Zorblat fixture with four tabs, the outline test against the Python
   generator's page, the determinism test, CI (fmt, clippy, docs, tests, cargo-deny, budgets). Spec "schema 0" is
   provisional.

@@ -1,4 +1,4 @@
-//! Slice 3 goldens: insta snapshots of the Mentalang fixture page, so any change to the text, the Markdown rendering
+//! Slice 3 goldens: insta snapshots of the Zorblat fixture page, so any change to the text, the Markdown rendering
 //! or the interface strings shows as a reviewable snapshot diff (`cargo insta review`, or `INSTA_UPDATE=always`).
 //!
 //! The snapshot is the page body without the embedded script, one block element per line; the CSS and JS are assets
@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 
 fn fixture() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/mentalang")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/zorblat")
 }
 
 fn page() -> String {
@@ -56,7 +56,7 @@ fn lines(html: &str) -> String {
 #[test]
 fn page_body_matches_snapshot() {
     let html = page();
-    insta::assert_snapshot!("mentalang_body", lines(&between(&html, "<body>", "<script>")));
+    insta::assert_snapshot!("zorblat_body", lines(&between(&html, "<body>", "<script>")));
 }
 
 #[test]
@@ -75,7 +75,7 @@ fn page_head_matches_snapshot() {
         })
         .collect::<Vec<_>>()
         .join("'");
-    insta::assert_snapshot!("mentalang_head", head);
+    insta::assert_snapshot!("zorblat_head", head);
 }
 
 #[test]

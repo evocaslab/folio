@@ -1316,7 +1316,7 @@
       "additionalProperties": false
     },
     "Wordmark": {
-      "description": "The two halves of the page wordmark (`Mental` + `ang`).",
+      "description": "The two halves of the page wordmark (`Zorb` + `lat`).",
       "type": "object",
       "properties": {
         "lead": {

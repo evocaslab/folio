@@ -6,7 +6,7 @@
 #   binary   stripped release binary size, budget 8 MB
 #   build    clean release build, budget 90 s
 #   check    `cargo check` after touching one file, budget 10 s
-#   page     size of the Mentalang fixture page, budget 400 KB
+#   page     size of the Zorblat fixture page, budget 400 KB
 #   charts   size of the chart fixture page (six charts, two languages, the kit's chart script), budget 200 KB;
 #            measured 130 KB (133496 bytes) when the chart block landed
 #   diagrams size of the diagram fixture page (two pictures, two languages, one copy of Atlas's script),
@@ -43,8 +43,8 @@ cargo check --quiet --workspace
 check_s=$(($(date +%s) - start))
 
 export SOURCE_DATE_EPOCH=0
-"$CARGO_TARGET_DIR/release/folio" build fixtures/mentalang >/dev/null
-page_kb=$(($(wc -c <fixtures/mentalang/overview.html) / 1024))
+"$CARGO_TARGET_DIR/release/folio" build fixtures/zorblat >/dev/null
+page_kb=$(($(wc -c <fixtures/zorblat/overview.html) / 1024))
 # The committed page: `folio build --check` keeps it current, so it is not rebuilt here.
 charts_kb=$(($(wc -c <fixtures/charts/overview.html) / 1024))
 diagrams_kb=$(($(wc -c <fixtures/diagrams/overview.html) / 1024))

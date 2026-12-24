@@ -34,7 +34,7 @@ accept:
   - gwt: Given the committed fixture, when folio build --check runs, then the committed page equals what the sources build.
     test: committed_fixture_output_is_current
 proof:
-  cmd: folio build fixtures/mentalang
+  cmd: folio build fixtures/zorblat
 ```
 
 ## US-2: know the page and its sources follow the rules
@@ -72,7 +72,7 @@ accept:
   - gwt: Given an agent, when folio agent-help runs, then it prints the commands, exit codes and JSON shapes on one page.
     test: agent_help_names_every_command_and_the_json_contract
 proof:
-  cmd: folio check --format json fixtures/mentalang
+  cmd: folio check --format json fixtures/zorblat
 ```
 
 ## US-4: keep translations in step with the English
@@ -92,7 +92,7 @@ accept:
   - gwt: Given a new section inserted in the English, when folio i18n update runs, then every other section keeps its units.
     test: update_keeps_the_units_of_every_section_when_a_section_is_inserted
 proof:
-  cmd: folio i18n todo fixtures/mentalang --lang uk --json
+  cmd: folio i18n todo fixtures/zorblat --lang uk --json
 ```
 
 ## US-5: include a brand kit made elsewhere

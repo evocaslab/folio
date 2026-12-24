@@ -86,7 +86,7 @@ fn codes(dir: &Path) -> Vec<String> {
 
 #[test]
 fn committed_fixtures_pass_every_check() {
-    for name in ["mentalang", "composite"] {
+    for name in ["zorblat", "composite"] {
         assert_passes(name);
     }
     assert_passes("minimal");
