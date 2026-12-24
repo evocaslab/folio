@@ -7,6 +7,7 @@ languages:
   - {code: en, label: EN, name: English}
   - {code: uk, label: UK, name: Українська}
 title: {en: Diagram examples, uk: Приклади схем}
+search: true
 sources: {en: OVERVIEW.md, uk: OVERVIEW.uk.md}
 tabs:
   - id: parts

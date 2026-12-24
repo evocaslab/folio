@@ -5,6 +5,7 @@
 //! the same picture, and `foreignObject`. The only script a picture may carry is Atlas's own, byte for byte as
 //! vendored here; any other one fails the build. The page gets one copy of it from folio, never from the SVG.
 
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::sync::LazyLock;
 
@@ -54,6 +55,8 @@ pub struct Diagram {
 /// A picture ready for the page.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CleanDiagram {
+    /// The view's name (`data-atlas`).
+    pub view: String,
     /// The `svg` element, without script and style.
     pub svg: String,
     /// The class of the element around it, which the rules of `css` are limited to.
@@ -182,6 +185,33 @@ const STYLE_PROPERTIES: [&str; 10] = [
 /// A sentence saying why the file cannot go into a page: not an XML document, a document type, not an Atlas
 /// interactive SVG, nested too deeply, or a script that is not Atlas's.
 pub fn clean_svg(text: &str) -> Result<CleanDiagram, String> {
+    clean_svg_linked(text, &BTreeSet::new())
+}
+
+/// The id of the figure that holds the picture of `view`.
+#[must_use]
+pub fn diagram_anchor(view: &str) -> String {
+    format!("diagram-{view}")
+}
+
+/// The view name of an Atlas SVG, when the text is one.
+#[must_use]
+pub fn view_of(text: &str) -> Option<String> {
+    let options = ParsingOptions {
+        nodes_limit: MAX_NODES,
+        ..ParsingOptions::default()
+    };
+    let doc = Document::parse_with_options(text, options).ok()?;
+    doc.root_element().attribute("data-atlas").map(str::to_owned)
+}
+
+/// [`clean_svg`], and each box whose inside view (`data-atlas-view`) is one of `views` written as a link to that
+/// view's figure, so it works without script.
+///
+/// # Errors
+///
+/// As [`clean_svg`].
+pub fn clean_svg_linked(text: &str, views: &BTreeSet<String>) -> Result<CleanDiagram, String> {
     let options = ParsingOptions {
         nodes_limit: MAX_NODES,
         ..ParsingOptions::default()
@@ -191,12 +221,12 @@ pub fn clean_svg(text: &str) -> Result<CleanDiagram, String> {
     if root.tag_name().name() != "svg" || root.tag_name().namespace() != Some(SVG_NS) {
         return Err("the root element is not an SVG `svg`".to_owned());
     }
-    if root.attribute("data-atlas").is_none() {
+    let Some(view) = root.attribute("data-atlas").map(str::to_owned) else {
         return Err(
             "not an Atlas interactive SVG: render it with `atlas render <view> --format svg --interactive --id-prefix <name>`"
                 .to_owned(),
         );
-    }
+    };
     let mut sheets = Vec::new();
     for node in root.descendants().filter(Node::is_element) {
         if node.ancestors().count() > MAX_DEPTH {
@@ -222,8 +252,9 @@ pub fn clean_svg(text: &str) -> Result<CleanDiagram, String> {
     let class = class_of(&sheets);
     let css = stylesheet(&sheets, &class);
     let mut svg = String::with_capacity(text.len());
-    write_element(root, true, &mut svg);
-    Ok(CleanDiagram { svg, class, css })
+    let links: BTreeSet<&str> = views.iter().map(String::as_str).filter(|v| *v != view).collect();
+    write_element(root, true, &links, &mut svg);
+    Ok(CleanDiagram { view, svg, class, css })
 }
 
 fn text_of(node: Node<'_, '_>) -> String {
@@ -243,18 +274,35 @@ fn escape(s: &str, out: &mut String) {
 }
 
 /// Depth is already bounded by [`MAX_DEPTH`].
-fn write_element(node: Node<'_, '_>, root: bool, out: &mut String) {
-    let name = node.tag_name().name();
+fn write_element(node: Node<'_, '_>, root: bool, links: &BTreeSet<&str>, out: &mut String) {
+    let mut name = node.tag_name().name();
     if node.tag_name().namespace() != Some(SVG_NS) || !ELEMENTS.contains(&name) || (name == "svg") != root {
         return;
     }
+    // a box with its inside view on the page is a link, not a button: the `g` becomes an `a`
+    let target = node
+        .attribute("data-atlas-view")
+        .filter(|v| name == "g" && links.contains(v));
+    if target.is_some() {
+        name = "a";
+    }
     let _ = write!(out, "<{name}");
+    if let Some(view) = target {
+        out.push_str(" href=\"#");
+        escape(&diagram_anchor(view), out);
+        out.push('"');
+    }
     for a in node.attributes() {
         let attr = a.name();
         if a.namespace().is_some() || !(ATTRIBUTES.contains(&attr) || DATA.contains(&attr)) {
             continue;
         }
+        if target.is_some() && matches!(attr, "role" | "tabindex") {
+            continue;
+        }
         let value = match attr {
+            // Atlas finds its boxes by `g.node` or this class
+            "class" if target.is_some() => format!("{} atlas-node", a.value()),
             // a picture with focusable parts is a group: `img` would hide them from a screen reader
             "role" if root && a.value() == "img" => "group".to_owned(),
             "style" if root => continue,
@@ -273,7 +321,7 @@ fn write_element(node: Node<'_, '_>, root: bool, out: &mut String) {
         if child.is_element() {
             // `title` and `desc` hold text only: in HTML their children would be read as HTML
             if !matches!(name, "title" | "desc") {
-                write_element(child, false, out);
+                write_element(child, false, links, out);
             }
         } else if texts && let Some(t) = child.text().filter(|_| child.is_text()) {
             escape(t, out);

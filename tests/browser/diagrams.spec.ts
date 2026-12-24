@@ -20,12 +20,12 @@ test.afterEach(() => {
 });
 
 const picture = (page: Page, name: string): Locator => page.locator(`svg[data-atlas="${name}"]`);
-const node = (page: Page, id: string): Locator => page.locator(`g[id="${id}"]`);
+const node = (page: Page, id: string): Locator => page.locator(`[id="${id}"]`);
 
 /** The opacity of every box and line of a picture: all 1 when nothing is dimmed. */
 const opacities = (svg: Locator): Promise<string[]> =>
   svg
-    .locator('g.node, g.atlas-node, g.edge, g.atlas-edge')
+    .locator('g.node, .atlas-node, g.edge, g.atlas-edge')
     .evaluateAll((els) => [...new Set(els.map((e) => getComputedStyle(e).opacity))]);
 
 test('hover lights a path, a click pins it, and the pictures do not light each other', async ({ page }) => {
@@ -36,10 +36,10 @@ test('hover lights a path, a click pins it, and the pictures do not light each o
   await expect(node(page, 'containers/api')).toHaveClass(/atlas-on/);
   await expect(node(page, 'containers/db')).toHaveClass(/atlas-down/);
   await expect(picture(page, 'pickup')).not.toHaveClass(/atlas-dim/);
-  await node(page, 'containers/api').click();
+  await node(page, 'containers/app').click();
   await page.mouse.move(0, 0);
   await expect(parts).toHaveClass(/atlas-pinned/);
-  await node(page, 'containers/api').click();
+  await node(page, 'containers/app').click();
   await page.mouse.move(0, 0);
   await expect(parts).not.toHaveClass(/atlas-dim/);
 });
@@ -65,6 +65,54 @@ test('a flow plays step by step', async ({ page }) => {
   await expect(node(page, 'pickup/api.end')).toHaveClass(/atlas-(on|seen)/, { timeout: 15_000 });
 });
 
+const link = (page: Page): Locator => page.locator('p a[href="#containers/api"]:visible');
+
+test('a text link pins its box and lights the path, also when followed twice', async ({ page }) => {
+  await page.goto(FILE);
+  for (let i = 0; i < 2; i++) {
+    await link(page).click();
+    await page.mouse.move(0, 0);
+    await expect(picture(page, 'containers')).toHaveClass(/atlas-pinned/);
+    await expect(node(page, 'containers/api')).toHaveClass(/atlas-sel/);
+  }
+});
+
+test('a link to a box in the address pins it on load', async ({ page }) => {
+  await page.goto(`${FILE}#containers/api`);
+  await expect(node(page, 'containers/api')).toHaveClass(/atlas-sel/);
+});
+
+test("a box's tooltip lists the sections that link to it", async ({ page }) => {
+  await page.goto(FILE);
+  await expect(node(page, 'containers/api').locator('> title')).toHaveText(
+    'Locker service · Mentioned in: Who talks to what',
+  );
+  await expect(node(page, 'containers/db').locator('> title')).toHaveText('Parcel store');
+});
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a box with an inside view is a link to that picture, script ${javaScriptEnabled ? 'on' : 'off'}`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ javaScriptEnabled });
+    const page = await context.newPage();
+    await page.goto(FILE);
+    await expect(node(page, 'containers/api')).toHaveAttribute('href', '#diagram-pickup');
+    await node(page, 'containers/api').click();
+    await expect(page).toHaveURL(/#diagram-pickup$/);
+    await expect(picture(page, 'pickup')).toBeInViewport();
+    await context.close();
+  });
+}
+
+test('the page search finds a box by its label and pins it', async ({ page }) => {
+  await page.goto(FILE);
+  await page.locator('#q').fill('parcel store');
+  await page.locator('#hits li').first().click();
+  await page.mouse.move(0, 0);
+  await expect(node(page, 'containers/db')).toHaveClass(/atlas-sel/);
+});
+
 test('without script the whole picture shows and there is no control bar', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
@@ -80,7 +128,7 @@ test('without script the whole picture shows and there is no control bar', async
 test('print shows both pictures whole, in light colours, without the control bar', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto(FILE);
-  await node(page, 'containers/api').click();
+  await node(page, 'containers/app').click();
   await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
   await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
   for (const name of ['containers', 'pickup']) {

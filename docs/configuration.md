@@ -178,6 +178,15 @@ evocaslab-atlas render containers docs/atlas --format svg --interactive --id-pre
     summary: {en: The app and the customer talk to one service.}
 ```
 
+Text and boxes are linked:
+
+- A Markdown link `[the API](#containers/api)` (`#<id-prefix>/<element>`) goes to that box, pins it and lights its
+  path. `folio check` fails on a link to a box no picture has (`link-unresolved`).
+- A box's tooltip lists the sections that link to it.
+- A box whose inside view (Atlas `data-atlas-view`) is also on the page is a link to that picture, with script on or
+  off.
+- The page search (`search: true`) finds box names.
+
 Give each picture its own `--id-prefix`, or `folio check` finds duplicate ids. The SVG is treated as untrusted input:
 only known drawing elements and attributes stay, event attributes, `foreignObject` and references that leave the file
 are dropped, and styles are scoped to their own picture and follow the page's theme. The page carries one copy of
