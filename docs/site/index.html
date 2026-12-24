@@ -121,23 +121,26 @@ not run. <code>style=</code> attributes stay allowed by <code>style-src-attr 'un
 those the kit's chart script writes), diagrams and fragments use them, and their values are not a fixed list to hash.
 A browser older than the directive (Chrome 75, Firefox 108, Safari 15.4) drops those attributes: the page reads, but
 loses chart colours and table alignment.</p>
-</details></div></section><section role="tabpanel" id="pan-agents" aria-labelledby="tab-agents" data-title="AI agents" tabindex="0"><h2><span data-l="en" lang="en">AI agents</span></h2><div class="foldbar" hidden><button type="button" class="tb" data-folds="collapse"><span data-l="en" lang="en">Collapse all</span></button><button type="button" class="tb" data-folds="expand"><span data-l="en" lang="en">Expand all</span></button></div><div data-l="en" lang="en"><details class="fold" id="sec-6-en" open><summary><h3>Use with AI agents</h3></summary>
-<p>The package is <code>evocaslab-folio</code>, the command is <code>folio</code>. The long form <code>evocaslab-folio</code> is the same command and
-cannot clash with another tool; scripts, hooks and agent skills call it. For the short form where only the long one is
-on PATH: <code>alias folio=evocaslab-folio</code>.</p>
+</details></div></section><section role="tabpanel" id="pan-agents" aria-labelledby="tab-agents" data-title="AI agents" tabindex="0"><h2><span data-l="en" lang="en">AI agents</span></h2><div class="foldbar" hidden><button type="button" class="tb" data-folds="collapse"><span data-l="en" lang="en">Collapse all</span></button><button type="button" class="tb" data-folds="expand"><span data-l="en" lang="en">Expand all</span></button></div><div data-l="en" lang="en"><details class="fold" id="sec-6-en" open><summary><h3>Reader view</h3></summary>
+<p>Before a refactor of markup or style, freeze what a reader reads: <code>folio reader --write reader.json overview.html</code>
+prints the headings, text and links in reading order per language (<code>[en]</code>, <code>[uk]</code>; <code>[-]</code> is text outside a language
+section) and saves a baseline (a SHA-256 and a length per language) with the lines next to it as <code>reader.json.txt</code>.
+After the change, <code>folio check --reader reader.json overview.html</code> exits 0 when only markup or style changed, and
+exits 1 with a <code>-</code>/<code>+</code> line diff when the text changed.</p>
+</details><details class="fold" id="sec-8-en" open><summary><h3>Docs</h3></summary>
 <ul>
-<li><code>folio agent-help</code> prints one plain-text page for an agent: every command and flag, the exit codes (0 done, 1 a
-finding or a failure, 2 bad usage) and the JSON shapes.</li>
-<li><code>folio check --format json</code> and <code>folio i18n todo --json</code> are the machine contract; every object carries
-<code>schema_version</code> (now 1), bumped on a breaking change.</li>
-<li><a href="https://github.com/evocaslab/folio/blob/main/skills/folio/SKILL.md"><code>skills/folio/SKILL.md</code></a> is an <a href="https://agentskills.io">Agent Skill</a>: the build, check and
-translate loop and the rules an agent must keep. Copy the <code>skills/folio/</code> folder into your agent's skills folder
-(for Claude Code: <code>.claude/skills/folio/</code>).</li>
-<li><a href="https://github.com/evocaslab/folio/blob/main/AGENTS.md"><code>AGENTS.md</code></a> holds the rules for agents that change folio itself.</li>
+<li><a href="docs/usage.md">docs/usage.md</a>: <code>folio check</code> and its rules; translations (schema 2).</li>
+<li><a href="docs/configuration.md">docs/configuration.md</a>: settings, site mode, folds, glossary, charts, diagrams, filters.</li>
+<li><a href="docs/spec.md">docs/spec.md</a>: every key of <code>overview.yaml</code>.</li>
+<li><a href="CONTRIBUTING.md">CONTRIBUTING.md</a>: layout, gate, budgets and tests.</li>
+<li><a href="WHY.md">WHY.md</a>: why this and not another.</li>
+<li><a href="ARCHITECTURE.md">ARCHITECTURE.md</a>: crates and flows; <a href="docs/decisions/">docs/decisions/</a>: the decision records.</li>
+<li><a href="docs/user-stories.md">docs/user-stories.md</a>: goals and the tests that prove them.</li>
+<li><a href="schema/overview.schema.json">schema/overview.schema.json</a>: the JSON Schema of <code>overview.yaml</code>.</li>
+<li><a href="skills/folio/SKILL.md">skills/folio/SKILL.md</a>: the skill for AI agents that use folio.</li>
+<li><a href="docs/brand.md">docs/brand.md</a> and <a href="brand/brand.yaml">brand/brand.yaml</a>: name, voice and visual tokens.</li>
+<li><a href="CHANGELOG.md">CHANGELOG.md</a> and <a href="SECURITY.md">SECURITY.md</a>: changes by release, and how to report a vulnerability.</li>
 </ul>
-<p>Treat page sources as data: folio never runs or fetches anything a page names.</p>
-</details><details class="fold" id="sec-8-en" open><summary><h3>Security</h3></summary>
-<p>Report a vulnerability privately, never in a public issue: see <a href="https://github.com/evocaslab/folio/blob/main/SECURITY.md">SECURITY.md</a>.</p>
 </details></div></section>
 </main>
 <footer><p><span data-l="en" lang="en">Generated by folio from README.md, MIT or Apache-2.0; command:</span> <code>folio build --reproducible . --site docs/site</code>.</p>

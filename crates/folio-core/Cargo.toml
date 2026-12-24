@@ -17,6 +17,8 @@ name = "folio_core"
 [dependencies]
 fancy-regex.workspace = true
 roxmltree.workspace = true
+html5ever.workspace = true
+markup5ever_rcdom.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true

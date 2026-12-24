@@ -14,6 +14,7 @@ pub mod icons;
 pub mod items;
 pub mod mark;
 pub mod model;
+pub mod reader;
 pub mod reference;
 pub mod rules;
 pub mod scaffold;
