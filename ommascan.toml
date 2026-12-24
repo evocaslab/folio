@@ -1,0 +1,6 @@
+# Scanner settings (ommascan). A committed fixture page carries the kit's chart script with its inline
+# suppressions; inside HTML they hide nothing, and the page is generated, so they cannot be edited there.
+[[ignore]]
+paths = ["fixtures/*/overview.html"]
+rules = ["ommascan-unused-suppression"]
+reason = "generated page: the suppressions belong to the vendored chart.js, where they are used"
