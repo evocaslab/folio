@@ -16,6 +16,7 @@ site:
   # the token of docs.evocaslab.com, public: it is in every page
   analytics: {cloudflare_token: "6fab30e4fcc347219387cbeffeac610c"}
   home: {label: {en: EvoCASLab docs}, href: "https://docs.evocaslab.com/", mark: /favicon.svg}
+  source: "https://github.com/evocaslab/folio/blob/main/"
   menu:
     - {label: {en: Install}, href: "#pan-start", icon: terminal}
     - {label: {en: Reference}, href: "#pan-use", icon: list}

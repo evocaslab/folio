@@ -51,6 +51,7 @@ its CSP is `style-src 'self'; script-src 'self'`. The same sources give the same
 (a `##` line inside a code fence is text). Every `pre` gets a copy button; with scripts off all sections show.
 Every `h2` and `h3` has a link to itself, and the header has a share button (the system's share sheet, else it copies
 the address). `home` draws `label › name` above the title; its `mark` is a path on the page's own host.
+`source` is where the sources are read online: a relative link in the Markdown points there on the site.
 Charts and diagrams are not supported in a site (they carry inline `style=`). A worked example is
 `fixtures/site` with its output in `fixtures/site/public` ([decision](decisions/D-261221-readme-as-source.md)).
 

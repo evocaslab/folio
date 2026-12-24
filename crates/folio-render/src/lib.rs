@@ -386,8 +386,8 @@ fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
     };
     let csp = policy(site, &bundle, &panes);
     let words = site::Words::new(&ui, langs);
-    if site.is_some() {
-        panes = site::anchors(&panes, &words, langs);
+    if let Some(s) = site {
+        panes = site::anchors(&site::source_links(&panes, s.source.as_deref()), &words, langs);
     }
     let parts = site.map_or_else(|| bundle.page(), |s| bundle.site(spec, s, &words, &title, default_lang));
 

@@ -364,6 +364,14 @@ fn check_site(spec: &Spec, langs: &[&str], out: &mut Vec<Finding>) {
             ));
         }
     }
+    if let Some(source) = &site.source
+        && !(source.starts_with("https://") && source.ends_with('/'))
+    {
+        out.push(finding(
+            "site.source",
+            format!("{source:?} must start with https:// and end with /"),
+        ));
+    }
     for (key, links) in [("menu", &site.menu), ("footer", &site.footer)] {
         for (i, link) in links.iter().enumerate() {
             let at = format!("site.{key}[{i}]");
