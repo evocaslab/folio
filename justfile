@@ -15,13 +15,13 @@ check:
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
     cargo test --workspace
     cargo deny check
-    cargo run -q -- build --check fixtures/mentalang
+    cargo run -q -- build --check fixtures/zorblat
     cargo run -q -- build --check fixtures/composite
     cargo run -q -- build --check fixtures/minimal
     cargo run -q -- build --check fixtures/charts
     cargo run -q -- build --check fixtures/diagrams
     cargo run -q -- build --check fixtures/folds
-    cargo run -q -- check fixtures/mentalang
+    cargo run -q -- check fixtures/zorblat
     cargo run -q -- check fixtures/composite
     cargo run -q -- check fixtures/minimal
     cargo run -q -- check fixtures/charts
@@ -59,7 +59,7 @@ build-fixture:
     #!/usr/bin/env bash
     set -euo pipefail
     export SOURCE_DATE_EPOCH=0
-    cargo run -q -- build fixtures/mentalang
+    cargo run -q -- build fixtures/zorblat
 
 # Measure the budgets: release binary size, clean release build time, check time after an edit.
 budgets:

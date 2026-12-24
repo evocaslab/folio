@@ -633,8 +633,8 @@ test.describe('code blocks', () => {
 });
 
 test('reflow check fails on a pill chip that overflows at 320 px', async ({ browser }) => {
-  const fx = pages.find((p) => p.name === 'mentalang');
-  if (!fx) throw new Error('fixtures/mentalang/overview.html is missing');
+  const fx = pages.find((p) => p.name === 'zorblat');
+  if (!fx) throw new Error('fixtures/zorblat/overview.html is missing');
   // the test adds the bad style itself, which the page's policy refuses
   const context = await browser.newContext({ bypassCSP: true, colorScheme: 'light' });
   const page = await context.newPage();

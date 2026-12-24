@@ -49,7 +49,7 @@ file. It took four `check` runs, because the YAML loader stops at the first miss
 
 Friction found:
 
-1. **No scaffold.** There is no `init`; a new repo copies a fixture (`fixtures/mentalang/overview.yaml`, 106 lines)
+1. **No scaffold.** There is no `init`; a new repo copies a fixture (`fixtures/zorblat/overview.yaml`, 106 lines)
    and deletes what it does not need.
 2. **Required plumbing.** `theme` and `ui` are required although a neutral theme and the footer text could default.
 3. **Undocumented theme contract.** The page CSS reads ten variables (`--paper`, `--surface`, `--ink`, `--muted`,

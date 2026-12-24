@@ -1,10 +1,10 @@
-# Mentalang overview fixture. Schema 2: every text and OVERVIEW.md in English; Ukrainian and Russian come from the
-# units in i18n/<lang>/ (written by `folio i18n import` from the schema-1 files; see folio_core::i18n).
+# Zorblat overview fixture: an invented product, for tests only. Schema 2: every text and OVERVIEW.md in English;
+# Ukrainian and Russian come from the units in i18n/<lang>/ (written by `folio i18n set`; see folio_core::i18n).
 schema: 2
-name: Mentalang
+name: Zorblat
 wordmark:
-  lead: Mental
-  tail: ang
+  lead: Zorb
+  tail: lat
 languages:
 - code: uk
   label: Укр
@@ -15,8 +15,8 @@ languages:
 - code: ru
   label: Рус
   name: Русский
-title: "Mentalang: project overview"
-tagline: Think in the language.
+title: "Zorblat: project overview"
+tagline: Water with intent.
 sources: OVERVIEW.md
 theme: tokens.css
 ui:
@@ -37,13 +37,13 @@ tabs:
     - cards:
       - - heading: Tagline
           class: big
-          text: Think in the language.
+          text: Water with intent.
       - - heading: Vision
           text: >-
-            After months, the learner notices they no longer translate, and the app is the
-            calm place that got them there.
+            After a season, the owner notices they no longer guess, and the app is the
+            quiet place that got them there.
       - - heading: Audience
-          text: Russian- and Ukrainian-speaking people; both languages first
+          text: People who keep houseplants at home, beginners first
         - heading: Interface languages
           chips:
           - Українська
@@ -65,19 +65,19 @@ tabs:
       text: Logo
   - heading:
       level: 4
-      text: R stacked lockup and round badge
+      text: Leaf stacked lockup and round badge
   - heading:
       level: 3
       text: Palette
   - heading:
       level: 4
-      text: "Current: indigo #3846B8 on warm paper"
+      text: "Current: fern green #1F6F43 on pale paper"
   - heading:
       level: 4
-      text: "A: deeper ink indigo"
+      text: "A: deeper pine"
   - heading:
       level: 4
-      text: "B: teal"
+      text: "B: plum"
   - lang_split:
     - sections:
         numbers:

@@ -86,7 +86,7 @@ fn codes(dir: &Path) -> Vec<String> {
 
 #[test]
 fn committed_fixtures_pass_every_check() {
-    for name in ["mentalang", "composite"] {
+    for name in ["zorblat", "composite"] {
         assert_passes(name);
     }
     assert_passes("minimal");
@@ -220,7 +220,7 @@ fn network_ref_fails_on_a_bare_address_and_passes_in_a_link_href() {
 
 #[test]
 fn theme_rules_read_the_theme_file_and_name_it() {
-    let bad = variant("theme-bad", "tokens.css", "--muted:#505873", "--muted:#AAAAAA");
+    let bad = variant("theme-bad", "tokens.css", "--muted:#45584C", "--muted:#AAAAAA");
     let found = findings(&bad);
     let theme: Vec<&Value> = found.iter().filter(|f| f["code"] == "theme-contrast").collect();
     assert_eq!(theme.len(), 1, "{found:?}");

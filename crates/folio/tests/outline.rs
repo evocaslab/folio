@@ -1,4 +1,4 @@
-//! Slice 1 acceptance tests on the Mentalang fixture:
+//! Slice 1 acceptance tests on the Zorblat fixture:
 //! the page outline equals the one of the Python generator's `overview.html` (kept as the oracle), two builds give the
 //! same bytes, the committed fixture output is current, and the page respects its first budgets.
 
@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use scraper::{ElementRef, Html, Selector};
 
 fn fixture() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/mentalang")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/zorblat")
 }
 
 fn build() -> String {
@@ -100,7 +100,7 @@ fn with_accessibility_fixes(oracle: Vec<String>) -> Vec<String> {
         let lead = line.strip_prefix("h4 ").filter(|rest| LEAD_HEADINGS.contains(rest));
         out.push(lead.map_or_else(|| line.clone(), |rest| format!("h3 {rest}")));
         if line == "landmark header" {
-            out.push("h1 -: Mentalang".to_owned());
+            out.push("h1 -: Zorblat".to_owned());
         }
     }
     out
@@ -129,7 +129,7 @@ fn committed_fixture_output_is_current() {
     let committed = std::fs::read_to_string(fixture().join("overview.html")).unwrap();
     assert!(
         committed == build(),
-        "fixtures/mentalang/overview.html is stale: run `cargo run -- build fixtures/mentalang`"
+        "fixtures/zorblat/overview.html is stale: run `cargo run -- build fixtures/zorblat`"
     );
 }
 

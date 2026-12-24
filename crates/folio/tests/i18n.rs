@@ -1,4 +1,4 @@
-//! Translation units (schema 2): the Mentalang fixture is English-only plus units and builds the same page; an edit
+//! Translation units (schema 2): the Zorblat fixture is English-only plus units and builds the same page; an edit
 //! of one English paragraph makes exactly its units stale; `todo` and `set` round-trip; `update` follows moved blocks;
 //! a `draft` language only warns; the features block translates through units and fails on a bad file.
 
@@ -11,7 +11,7 @@ use std::process::{Command, Output};
 use serde_json::Value;
 
 fn fixture() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/mentalang")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/zorblat")
 }
 
 fn copy_dir(src: &Path, dst: &Path) {
@@ -27,7 +27,7 @@ fn copy_dir(src: &Path, dst: &Path) {
     }
 }
 
-/// A fresh copy of the Mentalang fixture with `from` replaced by `to` in `file`.
+/// A fresh copy of the Zorblat fixture with `from` replaced by `to` in `file`.
 fn variant(name: &str, file: &str, from: &str, to: &str) -> PathBuf {
     let dst = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("i18n-{name}"));
     let _ = fs::remove_dir_all(&dst);
@@ -61,7 +61,7 @@ fn i18n_findings(dir: &Path) -> Vec<(String, String, bool)> {
         .collect()
 }
 
-const PARA: &str = "A language-learning web app.";
+const PARA: &str = "A plant-care journal.";
 
 #[test]
 fn english_only_spec_with_units_builds_the_committed_page() {
@@ -87,14 +87,14 @@ fn english_only_spec_with_units_builds_the_committed_page() {
         "the schema-2 fixture no longer builds the committed page"
     );
     assert!(
-        html.contains("Вебзастосунок для вивчення мов."),
+        html.contains("Вебзастосунок для догляду за рослинами."),
         "the uk paragraph is missing"
     );
 }
 
 #[test]
 fn an_edited_english_paragraph_makes_exactly_its_units_stale() {
-    let dir = variant("edit", "OVERVIEW.md", PARA, "A language-learning app for phones.");
+    let dir = variant("edit", "OVERVIEW.md", PARA, "A plant-care journal for phones.");
     let found = i18n_findings(&dir);
     assert_eq!(
         found,
@@ -112,7 +112,7 @@ fn an_edited_english_paragraph_makes_exactly_its_units_stale() {
 
 #[test]
 fn todo_and_set_round_trip() {
-    let dir = variant("todo-set", "OVERVIEW.md", PARA, "A language-learning app for phones.");
+    let dir = variant("todo-set", "OVERVIEW.md", PARA, "A plant-care journal for phones.");
     let d = dir.to_str().unwrap();
     let out = folio(&["i18n", "todo", d, "--lang", "uk", "--json"]);
     assert!(out.status.success());
@@ -121,7 +121,7 @@ fn todo_and_set_round_trip() {
     assert_eq!(todo[0]["doc"], "OVERVIEW");
     assert_eq!(todo[0]["id"], "s1.b1");
     assert!(todo[0]["old"].as_str().unwrap().starts_with("Вебзастосунок"));
-    todo[0]["text"] = Value::from("Застосунок для вивчення мов на телефоні.");
+    todo[0]["text"] = Value::from("Щоденник догляду за рослинами на телефоні.");
     let answers = dir.join("answers.json");
     fs::write(&answers, serde_json::to_string(&todo).unwrap()).unwrap();
     let out = folio(&["i18n", "set", d, "--lang", "uk", "--from", answers.to_str().unwrap()]);
@@ -136,7 +136,7 @@ fn todo_and_set_round_trip() {
         [("i18n-stale".to_owned(), "i18n/ru/OVERVIEW.yaml:s1.b1".to_owned(), false)]
     );
     let html = folio_render::render(&folio_load::load(&dir).unwrap()).unwrap();
-    assert!(html.contains("Застосунок для вивчення мов на телефоні."));
+    assert!(html.contains("Щоденник догляду за рослинами на телефоні."));
 }
 
 #[test]
@@ -167,7 +167,7 @@ fn update_keeps_units_with_their_paragraph_when_one_is_inserted() {
         "update",
         "OVERVIEW.md",
         PARA,
-        "A new first paragraph.\n\nA language-learning web app.",
+        "A new first paragraph.\n\nA plant-care journal.",
     );
     let d = dir.to_str().unwrap();
     assert!(folio(&["i18n", "update", d]).status.success());
@@ -218,7 +218,7 @@ fn a_draft_language_only_warns_and_shows_english() {
     );
     let md = dir.join("OVERVIEW.md");
     let text = fs::read_to_string(&md).unwrap();
-    fs::write(&md, text.replacen(PARA, "A language-learning app for phones.", 1)).unwrap();
+    fs::write(&md, text.replacen(PARA, "A plant-care journal for phones.", 1)).unwrap();
     let found = i18n_findings(&dir);
     assert!(found.contains(&("i18n-stale".to_owned(), "i18n/ru/OVERVIEW.yaml:s1.b1".to_owned(), true)));
     assert!(found.contains(&("i18n-stale".to_owned(), "i18n/uk/OVERVIEW.yaml:s1.b1".to_owned(), false)));
@@ -229,7 +229,7 @@ fn a_draft_language_only_warns_and_shows_english() {
         ("uk", "Ще не перекладено; показано англійською"),
     ] {
         let marked = format!(
-            "<div class=\"fallback\" lang=\"en\"><p class=\"fallback-note\" lang=\"{lang}\">{note}</p>\n<p>A language-learning app for phones."
+            "<div class=\"fallback\" lang=\"en\"><p class=\"fallback-note\" lang=\"{lang}\">{note}</p>\n<p>A plant-care journal for phones."
         );
         assert!(html.contains(&marked), "no marked {lang} fallback");
     }

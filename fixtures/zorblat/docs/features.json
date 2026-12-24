@@ -2,12 +2,12 @@
   "schema": 1,
   "features": [
     {
-      "id": "f.daily-practice",
-      "name": "Daily practice",
-      "summary": "Short sessions of 5 to 15 minutes on a phone that build recall and understanding.",
+      "id": "f.watering-reminders",
+      "name": "Watering reminders",
+      "summary": "Short check-ins of 2 to 5 minutes on a phone that build a sense of what each plant needs.",
       "status": "built",
       "checked": "2026-11-25",
-      "realised_by": ["ctx.practice"]
+      "realised_by": ["ctx.care"]
     },
     {
       "id": "f.interface-languages",
@@ -18,12 +18,12 @@
       "realised_by": ["ctx.web"]
     },
     {
-      "id": "f.progress",
-      "name": "Honest progress",
-      "summary": "What the learner can recall and understand now, not streaks for their own sake.",
+      "id": "f.plant-journal",
+      "name": "Plant journal",
+      "summary": "What each plant did after each watering, not streaks for their own sake.",
       "status": "planned",
       "checked": "2026-11-25",
-      "realised_by": ["ctx.practice"]
+      "realised_by": ["ctx.care"]
     }
   ]
 }
