@@ -316,6 +316,8 @@ impl<'a> Linker<'a> {
             // a chart's texts also label its drawing and its data: no links inside
             || tag.attr("data-fragment").is_some()
             || tag.attr("data-chart").is_some()
+            // a checker's rule texts are its own words
+            || tag.attr("data-rules").is_some()
         {
             Mode::Skip
         } else if tag.attr("data-glossary").is_some() {

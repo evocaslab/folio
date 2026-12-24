@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A `rules: {from: rules.json}` block builds a checker's rules reference from its `rule-catalogue/1` export: an index,
+  one anchor per rule id (`#rule-<id>`), a fix badge, the examples, and rules that are off with their reason. A changed
+  export makes the page stale; an export folio does not understand fails the build
+  (B-261224-checker-rules-and-fixes-one-shape).
 - Site mode: the new `site.source` key (an `https://` base ending in `/`) makes the Markdown's relative links, such
   as `docs/usage.md`, point at the sources online; before, they answered 404 on the published site.
 - Site mode: every `h2` and `h3` has a link to itself, the header has a share button, and the new `site.home` key

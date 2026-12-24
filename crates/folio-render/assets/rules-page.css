@@ -1,0 +1,10 @@
+/* the rules block: an index and one card per rule; a badge says its state in words, the border only supports it */
+.rule-index ul{padding-left:1.2em}
+.rule-index li{margin:.3em 0}
+.rule{margin:12px 0;min-width:0;scroll-margin-top:4rem}
+.rule-name{margin:.1em 0 .3em;font-size:1.05rem}
+.chip.fix-safe{border-color:var(--primary)}
+.chip.fix-unsafe{border-color:var(--error)}
+.chip.fix-none{border-style:dashed}
+.chip.rule-off{border-style:dotted;color:var(--muted);font-weight:700}
+.rules .chip{padding:2px 8px;font-size:.8rem}

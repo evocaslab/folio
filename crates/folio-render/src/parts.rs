@@ -69,6 +69,13 @@ pub(crate) fn block(input: &Input, b: &Block, lang: Option<&str>) -> Result<Stri
         Block::Glossary(g) => crate::glossary::block(input, &g.items),
         Block::Chart(c) => crate::chart::block(input, c),
         Block::Diagram(d) => crate::diagram::block(input, d),
+        Block::Rules(r) => {
+            let catalogue = r
+                .catalogue
+                .as_deref()
+                .ok_or_else(|| RenderError::MissingCatalogue(r.from.clone()))?;
+            crate::catalogue::block(input, catalogue)
+        }
         Block::Features(feat) => {
             let out = features(input, &feat.items, in_split(lang, "features")?)?;
             Ok(if feat.filter {
