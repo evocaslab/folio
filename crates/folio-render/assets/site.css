@@ -10,4 +10,21 @@ h2>svg.i,h3>svg.i{vertical-align:-.15em;margin-right:.4em}
 .analytics{color:var(--ink)}
 .notfound main{max-width:40rem;margin:4rem auto;padding:0 1rem}
 .notfound a{color:var(--primary)}
-@media print{.site-nav,.site-links{display:none}}
+.crumb{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:.4em;font-size:.9rem;color:var(--muted)}
+.crumb a{display:inline-flex;align-items:center;gap:.4em;min-height:2rem;color:var(--primary)}
+.crumb img{display:block}
+.anchor{display:inline-flex;align-items:center;justify-content:center;min-width:2.75rem;min-height:2.75rem;color:var(--muted);border-radius:.375rem}
+.anchor:hover{color:var(--primary);background:var(--surface)}
+.anchor:has(+details.fold){float:right;margin-top:.3em}
+h2>.anchor,h3>.anchor{margin-left:.25rem;vertical-align:middle;min-height:2rem}
+.anchor svg.i{width:1rem;height:1rem}
+#shareStatus{font-size:.9rem;color:var(--muted)}
+/* a phone's first screen belongs to the content: one row of tools and of tabs, no bulk buttons */
+@media (max-width:640px){
+ .tools ui-theme-switch label{padding:0 .4rem}
+ .tools .tb{padding:6px 10px}
+ .tablist [role="tab"]{flex:1 1 0;padding:8px 6px;font-size:.85rem}
+ .tabtools,.foldbar{display:none}
+ [role="tabpanel"]>h2{font-size:1.2rem;margin:0}
+}
+@media print{.site-nav,.site-links,.crumb,.anchor,#shareBtn,#shareStatus{display:none}}

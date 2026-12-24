@@ -12,6 +12,7 @@ ui:
 site:
   url: https://example.github.io/folio-site/
   description: {en: "A docs site built from one README, with no inline style or script."}
+  home: {label: {en: Example docs}, href: "https://example.github.io/"}
   menu:
     - {label: {en: Install}, href: "#pan-start", icon: terminal}
     - {label: {en: Options}, href: "#pan-use", icon: wrench}

@@ -14,21 +14,17 @@ Status: experimental. The spec format (`overview.yaml`) is provisional.
 
 ## Install
 
-Needs Rust 1.100 or newer (`cargo`).
-
 ```bash
 cargo install --locked \
-  --git https://github.com/evocaslab/folio \
+  --git \
+  https://github.com/evocaslab/folio \
   evocaslab-folio
 folio --version
 ```
 
-This installs `folio` and `evocaslab-folio`. In a clone, `cargo run -- <command>` works without installing, with the
-toolchain pinned by `rust-toolchain.toml`.
+Needs Rust 1.100 or newer (`cargo`).
 
 ## See it run
-
-`folio init` writes a starter folder, builds its page and checks it:
 
 ```text
 $ folio init my-overview
@@ -39,6 +35,10 @@ ok: my-overview/overview.html is current
 ok: my-overview passes every check
 built by folio 0.1.0, ui v0.68.0, no commit, time not recorded
 ```
+
+`folio init` writes a starter folder, builds its page and checks it. The install above gives `folio` and
+`evocaslab-folio`; in a clone, `cargo run -- <command>` works without installing, with the toolchain pinned by
+`rust-toolchain.toml`.
 
 ## Start a page
 

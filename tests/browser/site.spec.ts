@@ -108,3 +108,23 @@ test('with scripts off every section shows and commands are selectable', async (
   }
   await context.close();
 });
+
+test('headings link to themselves, the header has a breadcrumb and a share button', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  // without the system share sheet the button copies the address
+  await page.addInitScript(() => Object.defineProperty(navigator, 'share', { value: undefined }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(base);
+  await expect(page.locator('.crumb a')).toContainText('Example docs');
+  await page.locator('#shareBtn').click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+  const panel = page.locator('[role=tabpanel]').first();
+  await expect(panel.locator('h2 > a.anchor')).toHaveCount(1);
+  const fold = panel.locator('details.fold').first();
+  const id = await fold.getAttribute('id');
+  // the link sits beside the fold, not inside its summary, and following it keeps the fold open
+  await panel.locator(`a.anchor[href="#${id}"]`).first().click();
+  await expect(fold).toHaveAttribute('open', '');
+  expect(page.url()).toContain(`#${id}`);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
