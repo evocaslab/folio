@@ -5,6 +5,9 @@
 # for it, deleted afterwards. Then each crate gets a trusted-publisher entry (repository evocaslab/folio, workflow
 # release.yml, environment crates-io).
 # Re-running is safe: a version already on crates.io is skipped, an existing GitHub release is kept.
+# Runner: GitHub-hosted only, never self-hosted. The repo is public (a pull request could run code on a self-hosted
+# runner), and the publish job holds the `crates-io` environment secret and the OIDC token (`id-token`) for crates.io
+# trusted publishing, which must not sit on a shared machine. No build cache, so no cache can reach a release.
 name: release
 
 on:
