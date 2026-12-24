@@ -62,7 +62,7 @@ fn committed_composite_page_is_current() {
 
 #[test]
 fn stale_source_hash_fails_naming_the_fragment() {
-    let dir = variant("stale", "brand.yaml", "#3846b8", "#3846b9");
+    let dir = variant("stale", "brand.yaml", "#1f6f43", "#1f6f44");
     let out = build(&dir);
     assert!(!out.status.success());
     let err = stderr(&out);
@@ -160,7 +160,7 @@ fn each_font_file_is_inlined_once() {
         let data = face.split("base64,").nth(1).and_then(|s| s.split(')').next()).unwrap();
         assert_eq!(html.matches(data).count(), 1, "font data appears more than once");
     }
-    assert_eq!(html.matches("--bk-accent:#3846b8").count(), 1, "shared tokens CSS once");
+    assert_eq!(html.matches("--bk-accent:#1f6f43").count(), 1, "shared tokens CSS once");
 }
 
 #[test]

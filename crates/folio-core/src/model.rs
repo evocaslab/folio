@@ -170,7 +170,7 @@ pub struct Language {
     pub status: LangStatus,
 }
 
-/// The two halves of the page wordmark (`redacted`).
+/// The two halves of the page wordmark (`Zorb` + `lat`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Wordmark {

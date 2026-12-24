@@ -1,0 +1,144 @@
+- id: title
+  src: c3641337cb3a
+  text: "Zorblat: обзор проекта"
+  state: translated
+- id: tagline
+  src: c4525b2e745c
+  text: Поливайте с умом.
+  state: translated
+- id: ui.footer
+  src: "835026e88071"
+  text: "Сгенерировано folio из OVERVIEW.md и его единиц перевода в i18n/. Не редактируйте вручную; команда:"
+  state: translated
+- id: ui.version
+  src: 9b707ecb1055
+  text: Обзор v2, 2026-11-24.
+  state: translated
+- id: tabs.overview.label
+  src: d4b1ea5708dd
+  text: Обзор
+  state: translated
+- id: tabs.overview.0.0.intro
+  src: 0f14e2579c0c
+  text: Коротко, в пяти строках
+  state: translated
+- id: tabs.overview.0.2.cards.0.0.heading
+  src: fdab2c2f2be2
+  text: Слоган
+  state: translated
+- id: tabs.overview.0.2.cards.0.0.text
+  src: c4525b2e745c
+  text: Поливайте с умом.
+  state: translated
+- id: tabs.overview.0.2.cards.1.0.heading
+  src: c587c2601ccf
+  text: Видение
+  state: translated
+- id: tabs.overview.0.2.cards.1.0.text
+  src: 61ccec6f29dc
+  text: >-
+    Через сезон владелец замечает, что больше не угадывает, а приложение — тихое
+    место, которое его туда привело.
+  state: translated
+- id: tabs.overview.0.2.cards.2.0.heading
+  src: 545c02357695
+  text: Аудитория
+  state: translated
+- id: tabs.overview.0.2.cards.2.0.text
+  src: 7a691f569cc2
+  text: Люди, которые держат комнатные растения дома, прежде всего новички
+  state: translated
+- id: tabs.overview.0.2.cards.2.1.heading
+  src: 413d81840750
+  text: Языки интерфейса
+  state: translated
+- id: tabs.overview.0.2.cards.2.1.chips.0
+  src: 5d7a83db1991
+  text: Українська
+  state: translated
+- id: tabs.overview.0.2.cards.2.1.chips.1
+  src: ba118bf7fc9c
+  text: English
+  state: translated
+- id: tabs.overview.0.2.cards.2.1.chips.2
+  src: 6da140fdd4be
+  text: Русский
+  state: translated
+- id: tabs.overview.0.2.cards.3.0.heading
+  src: 920e413c7d41
+  text: Статус
+  state: translated
+- id: tabs.overview.0.2.cards.3.0.chips.0
+  src: dc336d2dc837
+  text: "Доступность названия: неизвестна"
+  state: translated
+- id: tabs.overview.0.2.cards.3.0.chips.1
+  src: 808024cba4af
+  text: "Набор бренда: черновик"
+  state: translated
+- id: features.f.watering-reminders.name
+  src: 5bf6e8e3cf47
+  text: Напоминания о поливе
+  state: translated
+- id: features.f.watering-reminders.summary
+  src: d65df22d82c1
+  text: >-
+    Короткие проверки по 2–5 минут на телефоне, которые учат чувствовать
+    потребности каждого растения.
+  state: translated
+- id: features.f.interface-languages.name
+  src: 501b7e06dfdf
+  text: Интерфейс на трёх языках
+  state: translated
+- id: features.f.interface-languages.summary
+  src: e7d4a6b1c273
+  text: Украинский и русский на равных, а также английский.
+  state: translated
+- id: features.f.plant-journal.name
+  src: daa6b9b82356
+  text: Дневник растений
+  state: translated
+- id: features.f.plant-journal.summary
+  src: e5094e98b76c
+  text: Что делало каждое растение после каждого полива, а не серии дней ради серий.
+  state: translated
+- id: tabs.brand.label
+  src: 090ed4316f1d
+  text: Бренд
+  state: translated
+- id: tabs.brand.0.heading
+  src: d707dc2f1936
+  text: Логотип
+  state: translated
+- id: tabs.brand.1.heading
+  src: ffdf93306d8c
+  text: Составной лого Leaf и круглый бейдж
+  state: translated
+- id: tabs.brand.2.heading
+  src: 85794effd6e8
+  text: Палитра
+  state: translated
+- id: tabs.brand.3.heading
+  src: 78d6f1208378
+  text: "Текущая: зелень папоротника #1F6F43 на бледной бумаге"
+  state: translated
+- id: tabs.brand.4.heading
+  src: 4bc9c99074b5
+  text: "A: более глубокая хвоя"
+  state: translated
+- id: tabs.brand.5.heading
+  src: 9a31385e8bfb
+  text: "B: слива"
+  state: translated
+- id: tabs.brand.7.heading
+  src: 11141eb142f4
+  text: Бренд-бук
+  state: translated
+- id: tabs.decisions.label
+  src: cfa6a08af3ed
+  text: Решения
+  state: translated
+- id: tabs.questions.label
+  src: 5e0a96ef86c2
+  text: Открытые вопросы
+  state: translated

@@ -15,6 +15,6 @@
     {"family": "Inter", "weight": 400, "file": "fonts/inter-400.woff2", "sha256": "4ca5c4bf8537ffb270b302f9feed6911bf8dc4d8afe87c8fda3eedecc6209200"}
   ],
   "sources": [
-    {"path": "brand.yaml", "sha256": "cf3ec568d4c13d8304a6ade63e00e54932e31c5a0e0764bc65f3354afb711da5"}
+    {"path": "brand.yaml", "sha256": "6b1b1787367ebfa7c1d18894166763f2d88a7c23b7a25bf5187a739b52121070"}
   ]
 }

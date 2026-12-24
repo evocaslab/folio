@@ -1,0 +1,144 @@
+- id: title
+  src: c3641337cb3a
+  text: "Zorblat: огляд проєкту"
+  state: translated
+- id: tagline
+  src: c4525b2e745c
+  text: Поливайте з умом.
+  state: translated
+- id: ui.footer
+  src: "835026e88071"
+  text: "Згенеровано folio з OVERVIEW.md та його одиниць перекладу в i18n/. Не редагуйте вручну; команда:"
+  state: translated
+- id: ui.version
+  src: 9b707ecb1055
+  text: Огляд v2, 2026-11-24.
+  state: translated
+- id: tabs.overview.label
+  src: d4b1ea5708dd
+  text: Огляд
+  state: translated
+- id: tabs.overview.0.0.intro
+  src: 0f14e2579c0c
+  text: Коротко, у п'яти рядках
+  state: translated
+- id: tabs.overview.0.2.cards.0.0.heading
+  src: fdab2c2f2be2
+  text: Гасло
+  state: translated
+- id: tabs.overview.0.2.cards.0.0.text
+  src: c4525b2e745c
+  text: Поливайте з умом.
+  state: translated
+- id: tabs.overview.0.2.cards.1.0.heading
+  src: c587c2601ccf
+  text: Бачення
+  state: translated
+- id: tabs.overview.0.2.cards.1.0.text
+  src: 61ccec6f29dc
+  text: >-
+    Через сезон власник помічає, що більше не вгадує, а застосунок — тихе місце,
+    яке його туди привело.
+  state: translated
+- id: tabs.overview.0.2.cards.2.0.heading
+  src: 545c02357695
+  text: Аудиторія
+  state: translated
+- id: tabs.overview.0.2.cards.2.0.text
+  src: 7a691f569cc2
+  text: Люди, які тримають кімнатні рослини вдома, насамперед новачки
+  state: translated
+- id: tabs.overview.0.2.cards.2.1.heading
+  src: 413d81840750
+  text: Мови інтерфейсу
+  state: translated
+- id: tabs.overview.0.2.cards.2.1.chips.0
+  src: 5d7a83db1991
+  text: Українська
+  state: translated
+- id: tabs.overview.0.2.cards.2.1.chips.1
+  src: ba118bf7fc9c
+  text: English
+  state: translated
+- id: tabs.overview.0.2.cards.2.1.chips.2
+  src: 6da140fdd4be
+  text: Русский
+  state: translated
+- id: tabs.overview.0.2.cards.3.0.heading
+  src: 920e413c7d41
+  text: Стан
+  state: translated
+- id: tabs.overview.0.2.cards.3.0.chips.0
+  src: dc336d2dc837
+  text: "Доступність назви: невідома"
+  state: translated
+- id: tabs.overview.0.2.cards.3.0.chips.1
+  src: 808024cba4af
+  text: "Набір бренду: чернетка"
+  state: translated
+- id: features.f.watering-reminders.name
+  src: 5bf6e8e3cf47
+  text: Нагадування про полив
+  state: translated
+- id: features.f.watering-reminders.summary
+  src: d65df22d82c1
+  text: >-
+    Короткі перевірки по 2–5 хвилин на телефоні, що вчать відчувати потреби кожної
+    рослини.
+  state: translated
+- id: features.f.interface-languages.name
+  src: 501b7e06dfdf
+  text: Інтерфейс трьома мовами
+  state: translated
+- id: features.f.interface-languages.summary
+  src: e7d4a6b1c273
+  text: Українська й російська на рівних, а також англійська.
+  state: translated
+- id: features.f.plant-journal.name
+  src: daa6b9b82356
+  text: Щоденник рослин
+  state: translated
+- id: features.f.plant-journal.summary
+  src: e5094e98b76c
+  text: Що робила кожна рослина після кожного поливу, а не серії днів заради серій.
+  state: translated
+- id: tabs.brand.label
+  src: 090ed4316f1d
+  text: Бренд
+  state: translated
+- id: tabs.brand.0.heading
+  src: d707dc2f1936
+  text: Логотип
+  state: translated
+- id: tabs.brand.1.heading
+  src: ffdf93306d8c
+  text: Складений лого Leaf і круглий бейдж
+  state: translated
+- id: tabs.brand.2.heading
+  src: 85794effd6e8
+  text: Палітра
+  state: translated
+- id: tabs.brand.3.heading
+  src: 78d6f1208378
+  text: "Поточна: зелень папороті #1F6F43 на блідому папері"
+  state: translated
+- id: tabs.brand.4.heading
+  src: 4bc9c99074b5
+  text: "A: глибша хвоя"
+  state: translated
+- id: tabs.brand.5.heading
+  src: 9a31385e8bfb
+  text: "B: слива"
+  state: translated
+- id: tabs.brand.7.heading
+  src: 11141eb142f4
+  text: Книга бренду
+  state: translated
+- id: tabs.decisions.label
+  src: cfa6a08af3ed
+  text: Рішення
+  state: translated
+- id: tabs.questions.label
+  src: 5e0a96ef86c2
+  text: Відкриті питання
+  state: translated
