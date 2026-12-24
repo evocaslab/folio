@@ -54,7 +54,8 @@ fn built(dir: &Path) -> String {
 /// The HTML of one rule's entry.
 fn entry<'a>(html: &'a str, id: &str) -> &'a str {
     let start = format!(r#"<article class="card rule" id="rule-{id}""#);
-    let (_, after) = html.split_once(&start).unwrap_or_else(|| panic!("no entry for {id}"));
+    assert!(html.contains(&start), "no entry for {id}");
+    let (_, after) = html.split_once(&start).unwrap();
     after.split_once("</article>").unwrap().0
 }
 
