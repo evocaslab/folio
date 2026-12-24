@@ -3,7 +3,7 @@
 <html lang="uk" class="no-js">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-joJXf19vmH6ZF8vW0F6KDt47n448ltzHKK+W4QQnMY4=' 'sha256-RaOT/MXw3XwCjtYfiLUS9x1fT4EL5hvtS7f8gLaopCs='; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-0uPSM+le/sNNxNOYkmLWK4i7jOWRy77IwG28+qFdGNA='; style-src-attr 'unsafe-inline'; script-src 'sha256-joJXf19vmH6ZF8vW0F6KDt47n448ltzHKK+W4QQnMY4=' 'sha256-d+xncr4wayOHc7tO7WG6tPnFD08GsBDK3e697iXVNXk='; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="generator" content="folio 0.1.0">
@@ -271,6 +271,8 @@ main{max-width:60rem;margin:0 auto;padding:16px 16px 48px}
 .tablist [role="tab"][aria-selected="true"]{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:700}
 .tablist [role="tab"]:focus-visible{outline-offset:3px;position:relative;z-index:1}
 [role="tabpanel"]{padding-top:8px}
+/* a hidden panel keeps its box (find in page needs it): give the box no size */
+[role="tabpanel"][hidden="until-found"]{padding:0;margin:0}
 .note{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--primary);border-radius:8px;padding:.25rem 1rem;margin:12px 0}
 .muted{color:var(--muted)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:12px;margin:16px 0}
@@ -299,6 +301,12 @@ a.gl{text-decoration:underline dotted;text-underline-offset:.2em}
 .chip{display:inline-flex;flex-wrap:wrap;gap:0 .4em;border:1px solid var(--line);border-radius:.5rem;padding:6px 10px;font-size:.9rem;line-height:1.35;min-width:0;max-width:100%;overflow-wrap:anywhere}
 .chip.warn{border-color:var(--error);background:color-mix(in srgb,var(--error) 10%,var(--surface));color:var(--ink)}
 .chip.warn b{color:var(--ink)}
+/* a status chip says its state in words; the border only supports it */
+.chip[data-state="ok"]{border-color:var(--primary)}
+.chip[data-state="warn"],.chip[data-state="blocked"]{border-color:var(--error)}
+.chip[data-state="blocked"]{border-width:2px}
+.chip[data-state="todo"]{border-style:dashed}
+.chip[data-state="unknown"]{border-style:dotted;color:var(--muted)}
 .brandcard{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin:8px 0 8px}
 .big-mark{width:88px;height:88px;flex:none}
 .lockup{margin:0;font:600 2.2rem/1.1 Manrope,Inter,system-ui,sans-serif}
@@ -310,6 +318,18 @@ a.gl{text-decoration:underline dotted;text-underline-offset:.2em}
 .fallback{border-left:3px dashed var(--line);padding-left:12px;margin:8px 0}
 .fallback-note{margin:.2em 0;color:var(--muted);font-size:.85rem;font-style:italic}
 .small{font-size:.85rem}
+.fold{margin:12px 0;scroll-margin-top:1rem}
+.fold>summary{display:flex;align-items:center;gap:.5em;min-height:44px;cursor:pointer;list-style:none}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::before{content:"\25B8";content:"\25B8" / "";flex:none;color:var(--primary)}
+.fold[open]>summary::before{content:"\25BE";content:"\25BE" / ""}
+.fold>summary>:is(h2,h3,h4,h5,h6){margin:.3em 0}
+.foldbar,.tabtools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.foldbar[hidden],.tabtools[hidden]{display:none}
+.foldbar .tb,.tabtools .tb{border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.tabtools .tb[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:700}
+.contents ol{margin:.4em 0 1em;padding-left:1.4em}
+.contents li{margin:.2em 0}
 .cands{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:10px;list-style:none;margin:12px 0;padding:0}
 .cand{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}
 .cand.pick{border:3px solid var(--primary)}
@@ -380,16 +400,18 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 @media (prefers-reduced-motion:no-preference){.tb,.tablist [role="tab"]{transition:background-color .12s}}
 @media print{
  :root{color-scheme:light}
- .tools,.tablist,.skip,.search,.fbar,.cbar{display:none}
+ .tools,.tablist,.tabtools,.foldbar,.skip,.search,.fbar,.cbar{display:none}
  .sortb::after{display:none}
- [role="tabpanel"]{display:block!important}
+ [role="tabpanel"]{display:block!important;content-visibility:visible!important}
+ .print-one [role="tabpanel"][hidden]{display:none!important}
+ .fold>summary::before{display:none}
  [role="tabpanel"]::before{content:attr(data-title);display:block;font-size:1.4rem;font-weight:700;margin-top:1.2em}
  .book{height:auto;min-height:60rem}
  .scroll{overflow:visible}
 }
 
 </style>
-<script type="application/json" id="folio-page">{"schema":"folio.page/1","folio":"0.1.0","ui":"v0.68.0","spec":"overview.yaml","spec_sha256":"13188a0c2b2e215548b26df7b3e938784a6f27b1c359aecb6a95ccf62db81833","repo":"github.com/evocaslab/folio","commit":null,"dirty":true,"built":null}</script>
+<script type="application/json" id="folio-page">{"schema":"folio.page/1","folio":"0.1.0","ui":"v0.68.0","spec":"overview.yaml","spec_sha256":"13188a0c2b2e215548b26df7b3e938784a6f27b1c359aecb6a95ccf62db81833","repo":"github.com/evocaslab/folio","commit":"2cef284afa95e5e61a8159b7fd5264d0981d8081","dirty":false,"built":null}</script>
 </head>
 <body>
 <a class="skip" href="#main"><span data-l="uk" lang="uk">Перейти до змісту</span><span data-l="en" lang="en">Skip to content</span><span data-l="ru" lang="ru">Перейти к содержимому</span></a>
@@ -405,14 +427,15 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 </header>
 <main id="main">
 <div class="tablist" role="tablist" aria-label="Розділи огляду / Overview sections / Разделы обзора"><button role="tab" type="button" id="tab-overview" aria-controls="pan-overview" aria-selected="true" tabindex="0" data-tab="overview"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span><span data-l="uk" lang="uk">Огляд</span><span data-l="en" lang="en">Overview</span><span data-l="ru" lang="ru">Обзор</span></span></button><button role="tab" type="button" id="tab-brand" aria-controls="pan-brand" aria-selected="false" tabindex="-1" data-tab="brand"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg><span><span data-l="uk" lang="uk">Бренд</span><span data-l="en" lang="en">Brand</span><span data-l="ru" lang="ru">Бренд</span></span></button><button role="tab" type="button" id="tab-decisions" aria-controls="pan-decisions" aria-selected="false" tabindex="-1" data-tab="decisions"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/></svg><span><span data-l="uk" lang="uk">Рішення</span><span data-l="en" lang="en">Decisions</span><span data-l="ru" lang="ru">Решения</span></span></button><button role="tab" type="button" id="tab-questions" aria-controls="pan-questions" aria-selected="false" tabindex="-1" data-tab="questions"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg><span><span data-l="uk" lang="uk">Відкриті питання</span><span data-l="en" lang="en">Open questions</span><span data-l="ru" lang="ru">Открытые вопросы</span></span></button></div>
-<section role="tabpanel" id="pan-overview" aria-labelledby="tab-overview" data-title="Overview" tabindex="0"><h2><span data-l="uk" lang="uk">Огляд</span><span data-l="en" lang="en">Overview</span><span data-l="ru" lang="ru">Обзор</span></h2><div data-l="uk" lang="uk"><div class="card lead"><h3>Коротко, у п&#x27;яти рядках</h3><ul>
+<div class="tabtools" hidden><button type="button" class="tb" data-alltabs aria-pressed="false"><span data-l="uk" lang="uk">Показати всі вкладки</span><span data-l="en" lang="en">Show all tabs</span><span data-l="ru" lang="ru">Показать все вкладки</span></button><button type="button" class="tb" data-printtab><span data-l="uk" lang="uk">Друк цієї вкладки</span><span data-l="en" lang="en">Print this tab</span><span data-l="ru" lang="ru">Печать этой вкладки</span></button></div>
+<section role="tabpanel" id="pan-overview" aria-labelledby="tab-overview" data-title="Overview" tabindex="0"><h2><span data-l="uk" lang="uk">Огляд</span><span data-l="en" lang="en">Overview</span><span data-l="ru" lang="ru">Обзор</span></h2><div class="foldbar" hidden><button type="button" class="tb" data-folds="collapse"><span data-l="uk" lang="uk">Згорнути все</span><span data-l="en" lang="en">Collapse all</span><span data-l="ru" lang="ru">Свернуть всё</span></button><button type="button" class="tb" data-folds="expand"><span data-l="uk" lang="uk">Розгорнути все</span><span data-l="en" lang="en">Expand all</span><span data-l="ru" lang="ru">Развернуть всё</span></button></div><div data-l="uk" lang="uk"><div class="card lead"><h3>Коротко, у п&#x27;яти рядках</h3><ul>
 <li><strong>Що це:</strong> вебзастосунок для телефона, що допомагає зберегти кімнатні рослини через короткі перевірки по 2–5 хвилин.</li>
 <li><strong>Для кого:</strong> люди, які тримають рослини вдома, насамперед новачки; інтерфейс українською, російською та англійською.</li>
 <li><strong>Стан:</strong> чернетка бренду, огляд v2. Доступність назви невідома. Живий логотип і жива палітра ще не обрані.</li>
 <li><strong>Вирішено:</strong> написання Zorblat і гасло (типовий варіант, застосований), аудиторія, помаранчевий лише як оздоба, Inter для тексту, один латинський напис для всіх мов.</li>
 <li><strong>Потрібна ваша відповідь:</strong> типовий варіант написання й гасла (діє з 2026-12-01), вибір логотипа (типово Leaf), вибір палітри (типово поточна), правило мови першого візиту, DNS, заглушки пакетів, пошук торговельної марки.</li>
 </ul>
-</div><h3>Що таке продукт</h3>
+</div><details class="fold" id="sec-1-uk" open><summary><h3>Що таке продукт</h3></summary>
 <p>Вебзастосунок для догляду за рослинами. Аудиторія: люди з кімнатними рослинами, насамперед новачки; спершу
 нагадування про полив і світло, пізніше нотатки про шкідників; перевірки по 2–5 хвилин. Мови інтерфейсу:
 українська й російська, рівноправні, та англійська. Жодна з них не «головна». Яку мову побачить відвідувач
@@ -421,14 +444,14 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 вигаданий продукт для тестів; його демо-домен <code>zorblat.example.com</code>.</p>
 <p>Місія: допомогти зрозуміти, що потрібно кожній рослині, через короткі регулярні нотатки, а не серії заради
 серій. Цінності: спостереження замість розкладів; спокійний фокус; чесний прогрес; повага до часу власника.</p>
-<div class="cards"><div class="card"><h4>Гасло</h4><p class="big">Поливайте з умом.</p></div><div class="card"><h4>Бачення</h4><p>Через сезон власник помічає, що більше не вгадує, а застосунок — тихе місце, яке його туди привело.</p></div><div class="card"><h4>Аудиторія</h4><p>Люди, які тримають кімнатні рослини вдома, насамперед новачки</p><h4>Мови інтерфейсу</h4><ul class="chips"><li class="chip">Українська</li><li class="chip">English</li><li class="chip">Русский</li></ul></div><div class="card"><h4>Стан</h4><ul class="chips"><li class="chip">Доступність назви: невідома</li><li class="chip">Набір бренду: чернетка</li></ul></div></div><div data-filter><ul class="cards features"><li class="card"><p class="feature"><b>Нагадування про полив</b> <span class="chip st-built">Готово</span></p><p>Короткі перевірки по 2–5 хвилин на телефоні, що вчать відчувати потреби кожної рослини.</p></li><li class="card"><p class="feature"><b>Інтерфейс трьома мовами</b> <span class="chip st-partial">Частково готово</span></p><p>Українська й російська на рівних, а також англійська.</p></li><li class="card"><p class="feature"><b>Щоденник рослин</b> <span class="chip st-planned">Заплановано</span></p><p>Що робила кожна рослина після кожного поливу, а не серії днів заради серій.</p></li></ul></div></div><div data-l="en" lang="en"><div class="card lead"><h3>In five lines</h3><ul>
+</details><div class="cards"><div class="card"><h4>Гасло</h4><p class="big">Поливайте з умом.</p></div><div class="card"><h4>Бачення</h4><p>Через сезон власник помічає, що більше не вгадує, а застосунок — тихе місце, яке його туди привело.</p></div><div class="card"><h4>Аудиторія</h4><p>Люди, які тримають кімнатні рослини вдома, насамперед новачки</p><h4>Мови інтерфейсу</h4><ul class="chips"><li class="chip">Українська</li><li class="chip">English</li><li class="chip">Русский</li></ul></div><div class="card"><h4>Стан</h4><ul class="chips"><li class="chip">Доступність назви: невідома</li><li class="chip">Набір бренду: чернетка</li></ul></div></div><div data-filter><ul class="cards features"><li class="card"><p class="feature"><b>Нагадування про полив</b> <span class="chip st-built">Готово</span></p><p>Короткі перевірки по 2–5 хвилин на телефоні, що вчать відчувати потреби кожної рослини.</p></li><li class="card"><p class="feature"><b>Інтерфейс трьома мовами</b> <span class="chip st-partial">Частково готово</span></p><p>Українська й російська на рівних, а також англійська.</p></li><li class="card"><p class="feature"><b>Щоденник рослин</b> <span class="chip st-planned">Заплановано</span></p><p>Що робила кожна рослина після кожного поливу, а не серії днів заради серій.</p></li></ul></div></div><div data-l="en" lang="en"><div class="card lead"><h3>In five lines</h3><ul>
 <li><strong>What:</strong> a phone-first web app that helps people keep houseplants alive through short check-ins of 2 to 5 minutes.</li>
 <li><strong>For whom:</strong> people who keep plants at home, beginners first; the interface ships in Ukrainian, Russian and English.</li>
 <li><strong>Status:</strong> brand draft, overview v2. Name availability is unknown. The live logo and the live palette are not picked yet.</li>
 <li><strong>Decided:</strong> spelling Zorblat and the tagline (the default, applied), the audience, orange as decoration only, Inter for text, one Latin wordmark for every language.</li>
 <li><strong>Needs your answer:</strong> the spelling and tagline default (it stands from 2026-12-01), the logo pick (default Leaf), the palette pick (default: the current one), the first-visit locale rule, DNS, package placeholders, trademark search.</li>
 </ul>
-</div><h3>What the product is</h3>
+</div><details class="fold" id="sec-1-en" open><summary><h3>What the product is</h3></summary>
 <p>A plant-care journal. Audience: people who keep houseplants at home, beginners first; watering and light reminders
 first and pest notes later; phone-first check-ins of 2 to 5 minutes. Interface languages: Ukrainian and Russian, equal,
 plus English. No one language is "the" language of the product. Which language a first-time visitor sees is an open
@@ -438,14 +461,14 @@ product used as a test fixture; its demo domain is <code>zorblat.example.com</co
 <p>Mission: help people learn what each plant needs through short regular notes that build observation, not streaks for
 their own sake. Values: noticing over schedules, calm focus, honest progress, respect for the owner's time, small and
 steady.</p>
-<div class="cards"><div class="card"><h4>Tagline</h4><p class="big">Water with intent.</p></div><div class="card"><h4>Vision</h4><p>After a season, the owner notices they no longer guess, and the app is the quiet place that got them there.</p></div><div class="card"><h4>Audience</h4><p>People who keep houseplants at home, beginners first</p><h4>Interface languages</h4><ul class="chips"><li class="chip">Українська</li><li class="chip">English</li><li class="chip">Русский</li></ul></div><div class="card"><h4>Status</h4><ul class="chips"><li class="chip">Name availability: unknown</li><li class="chip">Brand kit: draft</li></ul></div></div><div data-filter><ul class="cards features"><li class="card"><p class="feature"><b>Watering reminders</b> <span class="chip st-built">Built</span></p><p>Short check-ins of 2 to 5 minutes on a phone that build a sense of what each plant needs.</p></li><li class="card"><p class="feature"><b>Interface in three languages</b> <span class="chip st-partial">Partly built</span></p><p>Ukrainian and Russian as equals, plus English.</p></li><li class="card"><p class="feature"><b>Plant journal</b> <span class="chip st-planned">Planned</span></p><p>What each plant did after each watering, not streaks for their own sake.</p></li></ul></div></div><div data-l="ru" lang="ru"><div class="card lead"><h3>Коротко, в пяти строках</h3><ul>
+</details><div class="cards"><div class="card"><h4>Tagline</h4><p class="big">Water with intent.</p></div><div class="card"><h4>Vision</h4><p>After a season, the owner notices they no longer guess, and the app is the quiet place that got them there.</p></div><div class="card"><h4>Audience</h4><p>People who keep houseplants at home, beginners first</p><h4>Interface languages</h4><ul class="chips"><li class="chip">Українська</li><li class="chip">English</li><li class="chip">Русский</li></ul></div><div class="card"><h4>Status</h4><ul class="chips"><li class="chip">Name availability: unknown</li><li class="chip">Brand kit: draft</li></ul></div></div><div data-filter><ul class="cards features"><li class="card"><p class="feature"><b>Watering reminders</b> <span class="chip st-built">Built</span></p><p>Short check-ins of 2 to 5 minutes on a phone that build a sense of what each plant needs.</p></li><li class="card"><p class="feature"><b>Interface in three languages</b> <span class="chip st-partial">Partly built</span></p><p>Ukrainian and Russian as equals, plus English.</p></li><li class="card"><p class="feature"><b>Plant journal</b> <span class="chip st-planned">Planned</span></p><p>What each plant did after each watering, not streaks for their own sake.</p></li></ul></div></div><div data-l="ru" lang="ru"><div class="card lead"><h3>Коротко, в пяти строках</h3><ul>
 <li><strong>Что это:</strong> веб-приложение для телефона, которое помогает сохранить комнатные растения через короткие проверки по 2–5 минут.</li>
 <li><strong>Для кого:</strong> люди, которые держат растения дома, прежде всего новички; интерфейс на украинском, русском и английском.</li>
 <li><strong>Статус:</strong> черновик бренда, обзор v2. Доступность названия неизвестна. Живой логотип и живая палитра ещё не выбраны.</li>
 <li><strong>Решено:</strong> написание Zorblat и слоган (вариант по умолчанию, применён), аудитория, оранжевый только как украшение, Inter для текста, одна латинская надпись для всех языков.</li>
 <li><strong>Нужен ваш ответ:</strong> вариант написания и слогана по умолчанию (действует с 2026-12-01), выбор логотипа (по умолчанию Leaf), выбор палитры (по умолчанию текущая), правило языка первого визита, DNS, заглушки пакетов, поиск товарного знака.</li>
 </ul>
-</div><h3>Что такое продукт</h3>
+</div><details class="fold" id="sec-1-ru" open><summary><h3>Что такое продукт</h3></summary>
 <p>Веб-приложение для ухода за растениями. Аудитория: люди с комнатными растениями, прежде всего новички; сначала
 напоминания о поливе и свете, позже заметки о вредителях; проверки по 2–5 минут. Языки интерфейса: украинский и
 русский, равноправные, и английский. Ни один из них не «главный». Какой язык увидит посетитель впервые —
@@ -454,7 +477,7 @@ steady.</p>
 вымышленный продукт для тестов; его демо-домен <code>zorblat.example.com</code>.</p>
 <p>Миссия: помочь понять, что нужно каждому растению, через короткие регулярные заметки, а не серии ради
 серий. Ценности: наблюдение вместо расписаний; спокойный фокус; честный прогресс; уважение ко времени владельца.</p>
-<div class="cards"><div class="card"><h4>Слоган</h4><p class="big">Поливайте с умом.</p></div><div class="card"><h4>Видение</h4><p>Через сезон владелец замечает, что больше не угадывает, а приложение — тихое место, которое его туда привело.</p></div><div class="card"><h4>Аудитория</h4><p>Люди, которые держат комнатные растения дома, прежде всего новички</p><h4>Языки интерфейса</h4><ul class="chips"><li class="chip">Українська</li><li class="chip">English</li><li class="chip">Русский</li></ul></div><div class="card"><h4>Статус</h4><ul class="chips"><li class="chip">Доступность названия: неизвестна</li><li class="chip">Набор бренда: черновик</li></ul></div></div><div data-filter><ul class="cards features"><li class="card"><p class="feature"><b>Напоминания о поливе</b> <span class="chip st-built">Готово</span></p><p>Короткие проверки по 2–5 минут на телефоне, которые учат чувствовать потребности каждого растения.</p></li><li class="card"><p class="feature"><b>Интерфейс на трёх языках</b> <span class="chip st-partial">Частично готово</span></p><p>Украинский и русский на равных, а также английский.</p></li><li class="card"><p class="feature"><b>Дневник растений</b> <span class="chip st-planned">Запланировано</span></p><p>Что делало каждое растение после каждого полива, а не серии дней ради серий.</p></li></ul></div></div></section><section role="tabpanel" id="pan-brand" aria-labelledby="tab-brand" data-title="Brand" tabindex="0"><h2><span data-l="uk" lang="uk">Бренд</span><span data-l="en" lang="en">Brand</span><span data-l="ru" lang="ru">Бренд</span></h2><h3><span data-l="uk" lang="uk">Логотип</span><span data-l="en" lang="en">Logo</span><span data-l="ru" lang="ru">Логотип</span></h3><h4><span data-l="uk" lang="uk">Складений лого Leaf і круглий бейдж</span><span data-l="en" lang="en">Leaf stacked lockup and round badge</span><span data-l="ru" lang="ru">Составной лого Leaf и круглый бейдж</span></h4><h3><span data-l="uk" lang="uk">Палітра</span><span data-l="en" lang="en">Palette</span><span data-l="ru" lang="ru">Палитра</span></h3><h4><span data-l="uk" lang="uk">Поточна: зелень папороті #1F6F43 на блідому папері</span><span data-l="en" lang="en">Current: fern green #1F6F43 on pale paper</span><span data-l="ru" lang="ru">Текущая: зелень папоротника #1F6F43 на бледной бумаге</span></h4><h4><span data-l="uk" lang="uk">A: глибша хвоя</span><span data-l="en" lang="en">A: deeper pine</span><span data-l="ru" lang="ru">A: более глубокая хвоя</span></h4><h4><span data-l="uk" lang="uk">B: слива</span><span data-l="en" lang="en">B: plum</span><span data-l="ru" lang="ru">B: слива</span></h4><div data-l="uk" lang="uk"><h3>Назва</h3>
+</details><div class="cards"><div class="card"><h4>Слоган</h4><p class="big">Поливайте с умом.</p></div><div class="card"><h4>Видение</h4><p>Через сезон владелец замечает, что больше не угадывает, а приложение — тихое место, которое его туда привело.</p></div><div class="card"><h4>Аудитория</h4><p>Люди, которые держат комнатные растения дома, прежде всего новички</p><h4>Языки интерфейса</h4><ul class="chips"><li class="chip">Українська</li><li class="chip">English</li><li class="chip">Русский</li></ul></div><div class="card"><h4>Статус</h4><ul class="chips"><li class="chip">Доступность названия: неизвестна</li><li class="chip">Набор бренда: черновик</li></ul></div></div><div data-filter><ul class="cards features"><li class="card"><p class="feature"><b>Напоминания о поливе</b> <span class="chip st-built">Готово</span></p><p>Короткие проверки по 2–5 минут на телефоне, которые учат чувствовать потребности каждого растения.</p></li><li class="card"><p class="feature"><b>Интерфейс на трёх языках</b> <span class="chip st-partial">Частично готово</span></p><p>Украинский и русский на равных, а также английский.</p></li><li class="card"><p class="feature"><b>Дневник растений</b> <span class="chip st-planned">Запланировано</span></p><p>Что делало каждое растение после каждого полива, а не серии дней ради серий.</p></li></ul></div></div></section><section role="tabpanel" id="pan-brand" aria-labelledby="tab-brand" data-title="Brand" tabindex="0"><h2><span data-l="uk" lang="uk">Бренд</span><span data-l="en" lang="en">Brand</span><span data-l="ru" lang="ru">Бренд</span></h2><div class="foldbar" hidden><button type="button" class="tb" data-folds="collapse"><span data-l="uk" lang="uk">Згорнути все</span><span data-l="en" lang="en">Collapse all</span><span data-l="ru" lang="ru">Свернуть всё</span></button><button type="button" class="tb" data-folds="expand"><span data-l="uk" lang="uk">Розгорнути все</span><span data-l="en" lang="en">Expand all</span><span data-l="ru" lang="ru">Развернуть всё</span></button></div><h3><span data-l="uk" lang="uk">Логотип</span><span data-l="en" lang="en">Logo</span><span data-l="ru" lang="ru">Логотип</span></h3><h4><span data-l="uk" lang="uk">Складений лого Leaf і круглий бейдж</span><span data-l="en" lang="en">Leaf stacked lockup and round badge</span><span data-l="ru" lang="ru">Составной лого Leaf и круглый бейдж</span></h4><h3><span data-l="uk" lang="uk">Палітра</span><span data-l="en" lang="en">Palette</span><span data-l="ru" lang="ru">Палитра</span></h3><h4><span data-l="uk" lang="uk">Поточна: зелень папороті #1F6F43 на блідому папері</span><span data-l="en" lang="en">Current: fern green #1F6F43 on pale paper</span><span data-l="ru" lang="ru">Текущая: зелень папоротника #1F6F43 на бледной бумаге</span></h4><h4><span data-l="uk" lang="uk">A: глибша хвоя</span><span data-l="en" lang="en">A: deeper pine</span><span data-l="ru" lang="ru">A: более глубокая хвоя</span></h4><h4><span data-l="uk" lang="uk">B: слива</span><span data-l="en" lang="en">B: plum</span><span data-l="ru" lang="ru">B: слива</span></h4><div data-l="uk" lang="uk"><details class="fold" id="sec-2-uk" open><summary><h3>Назва</h3></summary>
 <ul>
 <li><strong>Написання: Zorblat</strong>, одним словом, точно як демо-хост. Відхилено: «Zorb Lat» (дві форми), «ZorbLat» (схоже на
 мову програмування). Це типовий варіант, застосований; питання досі відкрите.</li>
@@ -464,7 +487,7 @@ steady.</p>
 <li><strong>Доступність: невідома.</strong> <code>zorblat.example.com</code> — зарезервований приклад. Інші домени, реєстри пакетів,
 магазини, соцмережі й торговельна марка не перевірені. Ніде в цьому огляді не сказано, що назва вільна.</li>
 </ul>
-<h3>Знак</h3>
+</details><details class="fold" id="sec-3-uk" open><summary><h3>Знак</h3></summary>
 <p>Знаків два. Ця сторінка показує новий.</p>
 <ul>
 <li><strong>Нова основа, показано типово Leaf.</strong> Крапля, що стоїть на листку. Складений лого читається як Zorb над lat.
@@ -472,7 +495,7 @@ steady.</p>
 <li><strong>Файли набору сьогодні</strong> — усе ще попередній знак: заокруглений горщик з однією помаранчевою крапкою.</li>
 <li>Пласкі двоколірні заливки; одноколірний знак у <code>currentColor</code>. Не писати «ZorbLat».</li>
 </ul>
-<h3>Колір</h3>
+</details><details class="fold" id="sec-4-uk" open><summary><h3>Колір</h3></summary>
 <table><thead><tr><th>Роль</th><th>Світла</th><th>Темна</th><th>Правило</th></tr></thead><tbody>
 <tr><td data-label="Роль">Папір</td><td data-label="Світла"><code>#F7FAF7</code></td><td data-label="Темна"><code>#0F1A14</code></td><td data-label="Правило">тло сторінки</td></tr>
 <tr><td data-label="Роль">Чорнило</td><td data-label="Світла"><code>#14281D</code></td><td data-label="Темна"><code>#EAF3EC</code></td><td data-label="Правило">основний текст</td></tr>
@@ -483,10 +506,10 @@ steady.</p>
 <p>Зелень — спокійний ріст, помаранчевий — мить дії. Колір ніколи не єдиний сигнал. Пари оголошені в <code>brand.yaml</code>.
 Дві альтернативні палітри, A (глибша хвоя) і B (слива), є на вкладці «Бренд». Поточна лишається типовою до вибору
 (<code>DEMO-palette-pick</code>).</p>
-<h3>Шрифт</h3>
+</details><details class="fold" id="sec-5-uk" open><summary><h3>Шрифт</h3></summary>
 <p><strong>Inter</strong> для тексту: OFL-1.1, латиниця й кирилиця (<code>ї є і ґ ё ы э</code>), свій хостинг. <strong>Manrope</strong> заявлено для
 напису, але файлів ще немає; текст лого тимчасово набрано Inter.</p>
-<h3>Голос</h3>
+</details><details class="fold" id="sec-6-uk" open><summary><h3>Голос</h3></summary>
 <p>Терплячий, зрозумілий сусід: тепло, конкретно, короткі речення. Українська й російська звертаються на «ви»;
 кожна дотримується власних правил множини й дат.</p>
 <table><thead><tr><th>Так</th><th>Ні</th></tr></thead><tbody>
@@ -495,7 +518,7 @@ steady.</p>
 <tr><td data-label="Так">пояснити термін одним рядком</td><td data-label="Ні">латинські назви без простої</td></tr>
 <tr><td data-label="Так">українські й російські правила множини й дат</td><td data-label="Ні">скопійовані англійські формати</td></tr>
 </tbody></table>
-</div><div data-l="en" lang="en"><h3>The name</h3>
+</details></div><div data-l="en" lang="en"><details class="fold" id="sec-2-en" open><summary><h3>The name</h3></summary>
 <ul>
 <li><strong>Spelling: Zorblat</strong>, one word, written exactly like the demo host. Reason: the host fixes what users type; org,
 package and store names must be one string. "Zorb lat" is not used. Alternatives rejected: "Zorb Lat" (two forms to
@@ -512,7 +535,7 @@ is home and garden, and the one-word spelling keeps it apart. This is not a lega
 stores, social handles and trademark were never verified (search with no hit is only weak evidence). Trademark is
 never claimed clear. Nothing in this overview says the name is clear.</li>
 </ul>
-<h3>The mark</h3>
+</details><details class="fold" id="sec-3-en" open><summary><h3>The mark</h3></summary>
 <p>Two marks exist. This page shows the new one.</p>
 <ul>
 <li><strong>New base, default shown here: Leaf.</strong> A drop standing on a leaf, so the foot of the drop is the stem. The stacked
@@ -526,7 +549,7 @@ kit favicon would use Bud's drawing; this page's tab icon uses Leaf.</li>
 <li>Clear space and minimum sizes are not re-measured for the new mark yet. Do not stretch, outline, shadow, or write
 "ZorbLat".</li>
 </ul>
-<h3>Colour</h3>
+</details><details class="fold" id="sec-4-en" open><summary><h3>Colour</h3></summary>
 <table><thead><tr><th>Role</th><th>Light</th><th>Dark</th><th>Rule</th></tr></thead><tbody>
 <tr><td data-label="Role">Paper</td><td data-label="Light"><code>#F7FAF7</code></td><td data-label="Dark"><code>#0F1A14</code></td><td data-label="Rule">page background</td></tr>
 <tr><td data-label="Role">Ink</td><td data-label="Light"><code>#14281D</code></td><td data-label="Dark"><code>#EAF3EC</code></td><td data-label="Rule">body text</td></tr>
@@ -537,11 +560,11 @@ kit favicon would use Bud's drawing; this page's tab icon uses Leaf.</li>
 <p>Green reads as calm growth, orange as the moment to act. Colour is never the only signal. The pairs are declared in
 <code>brand.yaml</code>. Two alternative palettes, A (deeper pine) and B (plum), are on the Brand tab. The current palette stays
 the default until the pick (<code>DEMO-palette-pick</code>).</p>
-<h3>Type</h3>
+</details><details class="fold" id="sec-5-en" open><summary><h3>Type</h3></summary>
 <p><strong>Inter</strong> for text: OFL-1.1, Latin and Cyrillic (<code>ї є і ґ ё ы э</code>), self-hosted, no third-party font request on a
 user's page. <strong>Manrope</strong> is named for the wordmark and headings (semibold) but its files are not bundled yet; the lockup
 text falls back to Inter. Outline the wordmark or add Manrope files before print or store use.</p>
-<h3>Voice</h3>
+</details><details class="fold" id="sec-6-en" open><summary><h3>Voice</h3></summary>
 <p>A patient, clear neighbour: warm, concrete, short sentences. Ukrainian and Russian address the owner formally ("ви",
 "вы"); both follow their own plural and date rules.</p>
 <table><thead><tr><th>Do</th><th>Don't</th></tr></thead><tbody>
@@ -550,7 +573,7 @@ text falls back to Inter. Outline the wordmark or add Manrope files before print
 <tr><td data-label="Do">explain a term in one line</td><td data-label="Don&#x27;t">botanical Latin without a plain name</td></tr>
 <tr><td data-label="Do">Ukrainian and Russian plural and date rules</td><td data-label="Don&#x27;t">copied English formats, machine-translation smell</td></tr>
 </tbody></table>
-</div><div data-l="ru" lang="ru"><h3>Название</h3>
+</details></div><div data-l="ru" lang="ru"><details class="fold" id="sec-2-ru" open><summary><h3>Название</h3></summary>
 <ul>
 <li><strong>Написание: Zorblat</strong>, одним словом, точно как демо-хост. Отклонено: «Zorb Lat» (две формы), «ZorbLat» (похоже
 на язык программирования). Это вариант по умолчанию, применён; вопрос всё ещё открыт.</li>
@@ -560,7 +583,7 @@ text falls back to Inter. Outline the wordmark or add Manrope files before print
 <li><strong>Доступность: неизвестна.</strong> <code>zorblat.example.com</code> — зарезервированный пример. Другие домены, реестры пакетов,
 магазины, соцсети и товарный знак не проверены. Нигде в этом обзоре не сказано, что название свободно.</li>
 </ul>
-<h3>Знак</h3>
+</details><details class="fold" id="sec-3-ru" open><summary><h3>Знак</h3></summary>
 <p>Знаков два. Эта страница показывает новый.</p>
 <ul>
 <li><strong>Новая основа, по умолчанию показан Leaf.</strong> Капля, стоящая на листе. Составной лого читается как Zorb над lat.
@@ -568,7 +591,7 @@ text falls back to Inter. Outline the wordmark or add Manrope files before print
 <li><strong>Файлы набора сегодня</strong> — всё ещё прежний знак: округлый горшок с одной оранжевой точкой.</li>
 <li>Плоские двухцветные заливки; одноцветный знак в <code>currentColor</code>. Не писать «ZorbLat».</li>
 </ul>
-<h3>Цвет</h3>
+</details><details class="fold" id="sec-4-ru" open><summary><h3>Цвет</h3></summary>
 <table><thead><tr><th>Роль</th><th>Светлая</th><th>Тёмная</th><th>Правило</th></tr></thead><tbody>
 <tr><td data-label="Роль">Бумага</td><td data-label="Светлая"><code>#F7FAF7</code></td><td data-label="Тёмная"><code>#0F1A14</code></td><td data-label="Правило">фон страницы</td></tr>
 <tr><td data-label="Роль">Чернила</td><td data-label="Светлая"><code>#14281D</code></td><td data-label="Тёмная"><code>#EAF3EC</code></td><td data-label="Правило">основной текст</td></tr>
@@ -579,10 +602,10 @@ text falls back to Inter. Outline the wordmark or add Manrope files before print
 <p>Зелень — спокойный рост, оранжевый — момент действия. Цвет никогда не единственный сигнал. Пары объявлены в
 <code>brand.yaml</code>. Две альтернативные палитры, A (более глубокая хвоя) и B (слива), есть на вкладке «Бренд». Текущая
 остаётся по умолчанию до выбора (<code>DEMO-palette-pick</code>).</p>
-<h3>Шрифт</h3>
+</details><details class="fold" id="sec-5-ru" open><summary><h3>Шрифт</h3></summary>
 <p><strong>Inter</strong> для текста: OFL-1.1, латиница и кириллица (<code>ї є і ґ ё ы э</code>), свой хостинг. <strong>Manrope</strong> заявлен для
 надписи, но файлов ещё нет; текст лого временно набран Inter.</p>
-<h3>Голос</h3>
+</details><details class="fold" id="sec-6-ru" open><summary><h3>Голос</h3></summary>
 <p>Терпеливый, понятный сосед: тепло, конкретно, короткие предложения. Украинский и русский обращаются на «вы»;
 каждый соблюдает свои правила множественного числа и дат.</p>
 <table><thead><tr><th>Да</th><th>Нет</th></tr></thead><tbody>
@@ -591,7 +614,7 @@ text falls back to Inter. Outline the wordmark or add Manrope files before print
 <tr><td data-label="Да">объяснить термин одной строкой</td><td data-label="Нет">латинские названия без простых</td></tr>
 <tr><td data-label="Да">украинские и русские правила числа и дат</td><td data-label="Нет">скопированные английские форматы</td></tr>
 </tbody></table>
-</div><h3><span data-l="uk" lang="uk">Книга бренду</span><span data-l="en" lang="en">Brand book</span><span data-l="ru" lang="ru">Бренд-бук</span></h3></section><section role="tabpanel" id="pan-decisions" aria-labelledby="tab-decisions" data-title="Decisions" tabindex="0"><h2><span data-l="uk" lang="uk">Рішення</span><span data-l="en" lang="en">Decisions</span><span data-l="ru" lang="ru">Решения</span></h2><div data-l="uk" lang="uk"><h3>Журнал рішень</h3>
+</details></div><h3><span data-l="uk" lang="uk">Книга бренду</span><span data-l="en" lang="en">Brand book</span><span data-l="ru" lang="ru">Бренд-бук</span></h3></section><section role="tabpanel" id="pan-decisions" aria-labelledby="tab-decisions" data-title="Decisions" tabindex="0"><h2><span data-l="uk" lang="uk">Рішення</span><span data-l="en" lang="en">Decisions</span><span data-l="ru" lang="ru">Решения</span></h2><div class="foldbar" hidden><button type="button" class="tb" data-folds="collapse"><span data-l="uk" lang="uk">Згорнути все</span><span data-l="en" lang="en">Collapse all</span><span data-l="ru" lang="ru">Свернуть всё</span></button><button type="button" class="tb" data-folds="expand"><span data-l="uk" lang="uk">Розгорнути все</span><span data-l="en" lang="en">Expand all</span><span data-l="ru" lang="ru">Развернуть всё</span></button></div><div data-l="uk" lang="uk"><details class="fold" id="sec-7-uk" open><summary><h3>Журнал рішень</h3></summary>
 <table><thead><tr><th>Дата</th><th>Рішення</th><th>Відхилено</th><th>Причина</th><th>Джерело</th></tr></thead><tbody>
 <tr><td data-label="Дата">2026-11-24</td><td data-label="Рішення">Назва Zorblat, кодове ім'я <code>sprout-log</code> не для користувача</td><td data-label="Відхилено">лишити кодове ім'я</td><td data-label="Причина">це не назва продукту</td><td data-label="Джерело">демо-бриф</td></tr>
 <tr><td data-label="Дата">2026-11-24</td><td data-label="Рішення">Демо-хост <code>zorblat.example.com</code></td><td data-label="Відхилено">справжній домен</td><td data-label="Причина">приклад має бути вигаданим</td><td data-label="Джерело">демо-бриф</td></tr>
@@ -600,7 +623,7 @@ text falls back to Inter. Outline the wordmark or add Manrope files before print
 <tr><td data-label="Дата">2026-11-24</td><td data-label="Рішення">Помаранчевий лише як оздоба</td><td data-label="Відхилено">помаранчевий текст</td><td data-label="Причина">низький контраст</td><td data-label="Джерело">розділ 4</td></tr>
 <tr><td data-label="Дата">2026-11-24</td><td data-label="Рішення">Доступність лишається <code>unknown</code></td><td data-label="Відхилено">назвати «вільною»</td><td data-label="Причина">лише слабкі докази</td><td data-label="Джерело">розділ 2</td></tr>
 </tbody></table>
-</div><div data-l="en" lang="en"><h3>Decisions log</h3>
+</details></div><div data-l="en" lang="en"><details class="fold" id="sec-7-en" open><summary><h3>Decisions log</h3></summary>
 <table><thead><tr><th>Date</th><th>Decision</th><th>Rejected</th><th>Reason</th><th>Source</th></tr></thead><tbody>
 <tr><td data-label="Date">2026-11-24</td><td data-label="Decision">Name is Zorblat, codename <code>sprout-log</code> retired from user text</td><td data-label="Rejected">keep the codename</td><td data-label="Reason">not the product name</td><td data-label="Source">demo brief</td></tr>
 <tr><td data-label="Date">2026-11-24</td><td data-label="Decision">Demo host <code>zorblat.example.com</code></td><td data-label="Rejected">a real domain</td><td data-label="Reason">the fixture must stay fictional</td><td data-label="Source">demo brief</td></tr>
@@ -616,7 +639,7 @@ text falls back to Inter. Outline the wordmark or add Manrope files before print
 <tr><td data-label="Date">2026-11-24</td><td data-label="Decision">Inter text, Manrope wordmark</td><td data-label="Rejected">Onest</td><td data-label="Reason">default; render test pending</td><td data-label="Source">section 5</td></tr>
 <tr><td data-label="Date">2026-11-24</td><td data-label="Decision">Availability stays <code>unknown</code></td><td data-label="Rejected">claim "clear"</td><td data-label="Reason">only weak evidence</td><td data-label="Source">section 2</td></tr>
 </tbody></table>
-</div><div data-l="ru" lang="ru"><h3>Журнал решений</h3>
+</details></div><div data-l="ru" lang="ru"><details class="fold" id="sec-7-ru" open><summary><h3>Журнал решений</h3></summary>
 <table><thead><tr><th>Дата</th><th>Решение</th><th>Отклонено</th><th>Причина</th><th>Источник</th></tr></thead><tbody>
 <tr><td data-label="Дата">2026-11-24</td><td data-label="Решение">Название Zorblat, кодовое имя <code>sprout-log</code> не для пользователя</td><td data-label="Отклонено">оставить кодовое имя</td><td data-label="Причина">это не название продукта</td><td data-label="Источник">демо-бриф</td></tr>
 <tr><td data-label="Дата">2026-11-24</td><td data-label="Решение">Демо-хост <code>zorblat.example.com</code></td><td data-label="Отклонено">настоящий домен</td><td data-label="Причина">пример должен быть вымышленным</td><td data-label="Источник">демо-бриф</td></tr>
@@ -625,7 +648,7 @@ text falls back to Inter. Outline the wordmark or add Manrope files before print
 <tr><td data-label="Дата">2026-11-24</td><td data-label="Решение">Оранжевый только как украшение</td><td data-label="Отклонено">оранжевый текст</td><td data-label="Причина">низкий контраст</td><td data-label="Источник">раздел 4</td></tr>
 <tr><td data-label="Дата">2026-11-24</td><td data-label="Решение">Доступность остаётся <code>unknown</code></td><td data-label="Отклонено">назвать «свободным»</td><td data-label="Причина">только слабые доказательства</td><td data-label="Источник">раздел 2</td></tr>
 </tbody></table>
-</div></section><section role="tabpanel" id="pan-questions" aria-labelledby="tab-questions" data-title="Open questions" tabindex="0"><h2><span data-l="uk" lang="uk">Відкриті питання</span><span data-l="en" lang="en">Open questions</span><span data-l="ru" lang="ru">Открытые вопросы</span></h2><div data-l="uk" lang="uk"><h3>Відкриті питання</h3>
+</details></div></section><section role="tabpanel" id="pan-questions" aria-labelledby="tab-questions" data-title="Open questions" tabindex="0"><h2><span data-l="uk" lang="uk">Відкриті питання</span><span data-l="en" lang="en">Open questions</span><span data-l="ru" lang="ru">Открытые вопросы</span></h2><div class="foldbar" hidden><button type="button" class="tb" data-folds="collapse"><span data-l="uk" lang="uk">Згорнути все</span><span data-l="en" lang="en">Collapse all</span><span data-l="ru" lang="ru">Свернуть всё</span></button><button type="button" class="tb" data-folds="expand"><span data-l="uk" lang="uk">Розгорнути все</span><span data-l="en" lang="en">Expand all</span><span data-l="ru" lang="ru">Развернуть всё</span></button></div><div data-l="uk" lang="uk"><details class="fold" id="sec-8-uk" open><summary><h3>Відкриті питання</h3></summary>
 <p>У кожного рядка є типовий варіант, що діє, якщо ніхто не відповість, і дата, з якої він діє.</p>
 <table><thead><tr><th>Питання</th><th>Стан</th><th>Типово, якщо відповіді немає</th><th>Діє з</th></tr></thead><tbody>
 <tr><td data-label="Питання">Підтвердити написання Zorblat і гасло «Поливайте з умом.»</td><td data-label="Стан">відкрите</td><td data-label="Типово, якщо відповіді немає">застосовані написання й гасло</td><td data-label="Діє з"><strong>2026-12-01</strong></td></tr>
@@ -637,7 +660,7 @@ text falls back to Inter. Outline the wordmark or add Manrope files before print
 <li>Ще не зроблено: PNG і ICO, темний перегляд, соціальні картинки, схема піддоменів під <code>zorblat.example.com</code>,
 а також книга бренду з новим логотипом.</li>
 </ul>
-</div><div data-l="en" lang="en"><h3>Open questions</h3>
+</details></div><div data-l="en" lang="en"><details class="fold" id="sec-8-en" open><summary><h3>Open questions</h3></summary>
 <p>Every row has a default that applies if nobody answers, and the date it takes effect. A row without a date has none
 set: it stays open and its default keeps being used.</p>
 <table><thead><tr><th>Question</th><th>Status</th><th>Default if no answer</th><th>Takes effect</th></tr></thead><tbody>
@@ -655,7 +678,7 @@ set: it stays open and its default keeps being used.</p>
 <li>Not yet built: PNG and ICO sizes, dark preview, hero and social images, the subdomain scheme file (app, api, docs,
 status under <code>zorblat.example.com</code>), and a brand book that shows the new logo and real Russian text.</li>
 </ul>
-</div><div data-l="ru" lang="ru"><h3>Открытые вопросы</h3>
+</details></div><div data-l="ru" lang="ru"><details class="fold" id="sec-8-ru" open><summary><h3>Открытые вопросы</h3></summary>
 <p>У каждой строки есть вариант по умолчанию на случай молчания и дата, с которой он действует.</p>
 <table><thead><tr><th>Вопрос</th><th>Статус</th><th>По умолчанию без ответа</th><th>Действует с</th></tr></thead><tbody>
 <tr><td data-label="Вопрос">Подтвердить написание Zorblat и слоган «Поливайте с умом.»</td><td data-label="Статус">открыт</td><td data-label="По умолчанию без ответа">применённые написание и слоган</td><td data-label="Действует с"><strong>2026-12-01</strong></td></tr>
@@ -667,12 +690,12 @@ status under <code>zorblat.example.com</code>), and a brand book that shows the 
 <li>Ещё не сделано: PNG и ICO, тёмный просмотр, социальные картинки, схема поддоменов под <code>zorblat.example.com</code>,
 а также бренд-бук с новым логотипом.</li>
 </ul>
-</div></section>
+</details></div></section>
 </main>
 <footer><p><span data-l="uk" lang="uk">Згенеровано folio з OVERVIEW.md та його одиниць перекладу в i18n/. Не редагуйте вручну; команда:</span><span data-l="en" lang="en">Generated by folio from OVERVIEW.md and its translation units in i18n/. Do not edit by hand; command:</span><span data-l="ru" lang="ru">Сгенерировано folio из OVERVIEW.md и его единиц перевода в i18n/. Не редактируйте вручную; команда:</span> <code>folio build</code>.</p><p><span data-l="uk" lang="uk">Огляд v2, 2026-11-24.</span><span data-l="en" lang="en">Overview v2, 2026-11-24.</span><span data-l="ru" lang="ru">Обзор v2, 2026-11-24.</span></p>
 <ui-about><button type="button" class="tb solo" data-open><span data-l="uk" lang="uk">Про сторінку</span><span data-l="en" lang="en">About</span><span data-l="ru" lang="ru">О странице</span></button><dialog aria-labelledby="folio-about-h"><p class="about-h" id="folio-about-h"><span data-l="uk" lang="uk">Про сторінку</span><span data-l="en" lang="en">About</span><span data-l="ru" lang="ru">О странице</span></p><pre id="folio-about-diag" data-wrap>folio: 0.1.0
 ui: v0.68.0
-commit: none (not in git)
+commit: 2cef284afa95e5e61a8159b7fd5264d0981d8081
 repository: github.com/evocaslab/folio
 spec: overview.yaml
 spec sha256: 13188a0c2b2e215548b26df7b3e938784a6f27b1c359aecb6a95ccf62db81833
@@ -889,7 +912,7 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
  var root=document.documentElement, LANGS=["uk","en","ru"], THEMES=['light','dark','system'], KEY="zorblat-overview";
  var TABS=["overview","brand","decisions","questions"];
  var PALS=['current','a','b'];
- var st={lang:LANGS[0],tab:TABS[0],pal:'current',level:'plain'}, hashTheme;
+ var st={lang:LANGS[0],tab:TABS[0],pal:'current',level:'plain',all:false}, hashTheme;
  var LEVELS=['plain','scientific'];
  function rd(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
  function wr(){try{localStorage.setItem(KEY,JSON.stringify({lang:st.lang,pal:st.pal,level:st.level}))}catch(e){}}
@@ -927,7 +950,7 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
   [].forEach.call(document.querySelectorAll('[data-setpalette]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-setpalette')===st.pal?'true':'false')});
   var sl=document.querySelectorAll('[data-setlevel]'); if(sl.length)root.setAttribute('data-level',st.level);
   [].forEach.call(sl,function(b){b.setAttribute('aria-pressed',b.getAttribute('data-setlevel')===st.level?'true':'false')});
-  about(); syncBook(); build();
+  about(); syncBook(); build(); mentions();
  }
  /* the text of an element in the current language */
  function tx(n){var o='';for(var c=n.firstChild;c;c=c.nextSibling){
@@ -1015,31 +1038,72 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
  function show(id,focus,keep){
   st.tab=id;
   TABS.forEach(function(t){var tab=document.getElementById('tab-'+t),p=document.getElementById('pan-'+t),on=t===id;
-   tab.setAttribute('aria-selected',on?'true':'false'); tab.tabIndex=on?0:-1; p.hidden=!on; if(on&&focus)tab.focus();});
+   tab.setAttribute('aria-selected',on?'true':'false'); tab.tabIndex=on?0:-1; if(on||st.all)p.removeAttribute('hidden'); else p.setAttribute('hidden','until-found'); if(on&&focus)tab.focus();});
   fit(); setTimeout(fit,60);
   if(!keep){try{history.replaceState(null,'','#'+id)}catch(e){}}
  }
  function jump(id){var el=document.getElementById(id); if(!el||TABS.indexOf(id)>=0)return false;
   var p=el.closest('[role=tabpanel]'); if(p)show(p.id.slice(4),false,true);
   for(var d=el.closest('details');d;d=d.parentElement&&d.parentElement.closest('details'))d.open=true;
-  reveal(el); fit(); el.scrollIntoView(); return true;}
+  reveal(el); fit(); el.scrollIntoView(); pin(el); return true;}
+ function shown(e){for(var n=e;n&&n!==document.body;n=n.parentElement){var l=n.getAttribute('data-l'); if(l&&l!==st.lang)return false;}return true;}
+ /* diagrams: a link or a search hit to a box pins it, so Atlas lights its path (its script runs after this one) */
+ var BOXES='svg[data-atlas] g.node,svg[data-atlas] .atlas-node';
+ function box(el){return el&&el.matches&&el.matches(BOXES)?el:null;}
+ function pin(el){var b=box(el); if(!b)return;
+  function go(){if(b.classList.contains('atlas-sel'))return; var ev=new MouseEvent('click',{bubbles:true,cancelable:true}); ev.preventDefault(); b.dispatchEvent(ev);}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go); else go();}
+ function boxName(b){var t=b.querySelector('title'); return (b.getAttribute('aria-label')||(t&&t.textContent)||'').trim();}
+ /* a box's tooltip also lists the sections that link to it, in the page's language */
+ function mentions(){
+  var heads={},head='';
+  [].forEach.call(document.querySelectorAll('[role=tabpanel] h2,[role=tabpanel] h3,[role=tabpanel] h4,[role=tabpanel] a[href^="#"]'),function(e){
+   if(!shown(e))return; if(/^h\d$/i.test(e.tagName)){head=tx(e);return;}
+   var id=(e.getAttribute('href')||'').slice(1); if(!box(document.getElementById(id)))return;
+   var list=heads[id]=heads[id]||[]; if(head&&list.indexOf(head)<0)list.push(head);});
+  [].forEach.call(document.querySelectorAll(BOXES),function(b){
+   var t=b.querySelector('title'),f=b.closest('figure'),w=f&&(f.querySelector('[data-mentioned] [data-l="'+st.lang+'"]')||f.querySelector('[data-mentioned]')); if(!t||!w)return;
+   if(!b.hasAttribute('aria-label'))b.setAttribute('aria-label',boxName(b));
+   var list=heads[b.id]; t.textContent=b.getAttribute('aria-label')+(list?' · '+tx(w)+': '+list.join(', '):'');});}
+ /* a box that is a link to its inside view is no toggle button: drop the state Atlas writes on it */
+ if(window.MutationObserver)[].forEach.call(document.querySelectorAll('svg[data-atlas] a.atlas-node'),function(a){
+  new MutationObserver(function(){if(a.hasAttribute('aria-pressed'))a.removeAttribute('aria-pressed')}).observe(a,{attributes:true,attributeFilter:['aria-pressed']});});
+ document.addEventListener('click',function(e){
+  var a=e.target.closest&&e.target.closest('a[href^="#"]'); if(!a||e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  var id=(a.getAttribute('href')||'').slice(1); if(!box(document.getElementById(id)))return;
+  e.preventDefault(); try{history.pushState(null,'','#'+id)}catch(x){} jump(id);});
  function route(){location.hash.replace(/^#/,'').split(/[,;&]/).forEach(function(x){x=x.trim();
   try{x=decodeURIComponent(x)}catch(e){} if(TABS.indexOf(x)>=0)show(x,false,true); else if(x)jump(x);});}
  window.addEventListener('hashchange',route);
  root.classList.remove('no-js');
  document.addEventListener('click',function(e){
-  var b=e.target.closest&&e.target.closest('[data-setlang],[data-setlevel],[data-setpalette],[data-tab],#printBtn'); if(!b)return;
+  var b=e.target.closest&&e.target.closest('[data-setlang],[data-setlevel],[data-setpalette],[data-tab],[data-folds],[data-alltabs],[data-printtab],#printBtn'); if(!b)return;
   if(b.hasAttribute('data-setlang')){st.lang=b.getAttribute('data-setlang');wr();apply();fit();}
   else if(b.hasAttribute('data-setlevel')){st.level=b.getAttribute('data-setlevel');wr();apply();fit();}
   else if(b.hasAttribute('data-setpalette')){st.pal=b.getAttribute('data-setpalette');wr();apply();}
   else if(b.hasAttribute('data-tab')){show(b.getAttribute('data-tab'),false);}
   else if(b.id==='printBtn'){window.print();}
+  else if(b.hasAttribute('data-folds')){var open=b.getAttribute('data-folds')==='expand';
+   [].forEach.call(b.closest('[role=tabpanel]').querySelectorAll('details.fold'),function(d){d.open=open});fit();}
+  else if(b.hasAttribute('data-alltabs')){st.all=!st.all; b.setAttribute('aria-pressed',st.all?'true':'false'); show(st.tab,false,true);}
+  else if(b.hasAttribute('data-printtab')){root.classList.add('print-one'); window.print();}
  });
+ /* folds: a click or key on a summary keeps the fold's id in the link (after the browser has toggled it) */
+ document.addEventListener('click',function(e){
+  var s=e.target.closest&&e.target.closest('details.fold>summary'); if(!s)return; var d=s.parentNode;
+  setTimeout(function(){try{history.replaceState(null,'','#'+d.id)}catch(x){} fit();},0);});
+ /* the folds that start closed (the markup is open, so a page without script shows everything) */
+ [].forEach.call(document.querySelectorAll('details.fold[data-start=closed]'),function(d){d.open=false});
+ [].forEach.call(document.querySelectorAll('.foldbar,.tabtools'),function(e){e.hidden=false});
+ /* the browser's find in page opens the tab that holds the match */
+ TABS.forEach(function(t){document.getElementById('pan-'+t).addEventListener('beforematch',function(){
+  /* a link into a hidden tab reveals it first: keep the link's address */
+  var h=document.getElementById(location.hash.slice(1)); show(t,false,!!h&&document.getElementById('pan-'+t).contains(h));});});
  var tl=document.querySelector('[role=tablist]');
  tl.addEventListener('keydown',function(e){
   var i=TABS.indexOf(st.tab),n=null;
-  if(e.key==='ArrowRight'||e.key==='ArrowDown')n=(i+1)%TABS.length;
-  else if(e.key==='ArrowLeft'||e.key==='ArrowUp')n=(i+TABS.length-1)%TABS.length;
+  if(e.key==='ArrowRight')n=(i+1)%TABS.length;
+  else if(e.key==='ArrowLeft')n=(i+TABS.length-1)%TABS.length;
   else if(e.key==='Home')n=0; else if(e.key==='End')n=TABS.length-1;
   if(n!==null){e.preventDefault();show(TABS[n],true);}
  });
@@ -1049,27 +1113,30 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
  if(window.MutationObserver)new MutationObserver(syncBook).observe(root,{attributes:true,attributeFilter:['data-theme']});
  /* paper is white: a page shown dark prints with the light tokens */
  var screenTheme;
- window.addEventListener('beforeprint',function(){screenTheme=root.getAttribute('data-theme'); if(screenTheme)root.setAttribute('data-theme','light'); fit()});
- window.addEventListener('afterprint',function(){if(screenTheme)root.setAttribute('data-theme',screenTheme)});
+ /* print shows every fold open, then puts each back as it was */
+ var folds;
+ window.addEventListener('beforeprint',function(){screenTheme=root.getAttribute('data-theme'); if(screenTheme)root.setAttribute('data-theme','light');
+  if(!folds){folds=[].map.call(document.querySelectorAll('details.fold'),function(d){var o=d.open; d.open=true; return [d,o]});} fit()});
+ window.addEventListener('afterprint',function(){if(screenTheme)root.setAttribute('data-theme',screenTheme);
+  if(folds){folds.forEach(function(f){f[0].open=f[1]}); folds=undefined;} root.classList.remove('print-one');});
  var qi=document.getElementById('q');
  if(qi){
   var sw=document.getElementById('search'),hl=document.getElementById('hits'),nh=document.getElementById('nohits'),cur=-1,hits=[];
   sw.hidden=false;
-  function shown(e){for(var n=e;n&&n!==document.body;n=n.parentElement){var l=n.getAttribute('data-l'); if(l&&l!==st.lang)return false;}return true;}
   function mark(i){var o=hl.children; if(cur>=0&&o[cur])o[cur].setAttribute('aria-selected','false');
    cur=i; if(o[i]){o[i].setAttribute('aria-selected','true'); qi.setAttribute('aria-activedescendant',o[i].id); o[i].scrollIntoView({block:'nearest'});}
    else qi.removeAttribute('aria-activedescendant');}
   function clear(){hl.textContent='';hl.hidden=true;nh.hidden=true;qi.setAttribute('aria-expanded','false');hits=[];mark(-1);}
   function go(e){clear();var p=e.closest('[role=tabpanel]'); if(p)show(p.id.slice(4),false,true);
    for(var d=e.closest('details');d;d=d.parentElement&&d.parentElement.closest('details'))d.open=true;
-   reveal(e); fit(); e.scrollIntoView({block:'center'});e.classList.add('hit'); setTimeout(function(){e.classList.remove('hit')},2500);}
+   reveal(e); fit(); e.scrollIntoView({block:'center'});e.classList.add('hit'); setTimeout(function(){e.classList.remove('hit')},2500); pin(e);}
   function find(){clear(); var q=qi.value.trim().toLowerCase(); if(q.length<2)return;
-   var els=document.querySelectorAll('[role=tabpanel] h2,[role=tabpanel] h3,[role=tabpanel] h4,[role=tabpanel] p,[role=tabpanel] li,[role=tabpanel] td,[role=tabpanel] th,[role=tabpanel] pre,[role=tabpanel] summary');
+   var els=document.querySelectorAll('[role=tabpanel] h2,[role=tabpanel] h3,[role=tabpanel] h4,[role=tabpanel] p,[role=tabpanel] li,[role=tabpanel] td,[role=tabpanel] th,[role=tabpanel] pre,[role=tabpanel] summary,[role=tabpanel] svg[data-atlas] g.node,[role=tabpanel] svg[data-atlas] .atlas-node');
    var head='';
    for(var i=0;i<els.length&&hits.length<30;i++){var e=els[i];
     if(/^H/.test(e.tagName)){if(shown(e))head=tx(e);}
     if(!shown(e)||e.querySelector('p,li,td,th,pre,summary'))continue;
-    var t=tx(e),k=t.toLowerCase().indexOf(q); if(k<0)continue;
+    var t=box(e)?boxName(e):tx(e),k=t.toLowerCase().indexOf(q); if(k<0)continue;
     var pn=e.closest('[role=tabpanel]');
     hits.push({e:e,tab:pn.getAttribute('data-title')||'',head:head,snip:(k>40?'…':'')+t.slice(Math.max(0,k-40),k+80)});}
    if(!hits.length){nh.hidden=false;return;}
