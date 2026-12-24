@@ -43,6 +43,7 @@ chart-zoom-out: Zoom out
 chart-plot: "{title}. Arrow keys move between points."
 search: Search
 search-none: No matches
+mentioned-in: Mentioned in
 filter: Filter
 sort: Sort
 copy: Copy

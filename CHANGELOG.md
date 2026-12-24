@@ -10,6 +10,9 @@
   markup or style did, so a refactor can prove "no reader change" (B-261127-folio-reader-view-baseline).
 - YAML is read by serde-saphyr 3: a quoted or block scalar is now a string, so a numeric or boolean key written as
   `level: "2"` is refused (write `level: 2`), and `!int`-style tags are application tags (use `!!int`).
+- Diagrams are linked with the text: `[the API](#containers/api)` pins that box and lights its path, a box's tooltip
+  lists the sections that link to it, a box whose inside view is on the page is a link to it, and the page search finds
+  box names (B-261205-folio-diagram-links).
 
 ## 0.1.0 (2026-12-23)
 
