@@ -2,12 +2,14 @@
 
 ## Unreleased
 
-- A card chip can say a state, `{state: ok|warn|todo|blocked|unknown, text}`; `folio check` warns (`tab-order`) when the
-  fixed tabs are not first and in order or there is a `files` tab; the browser's find in page opens a hidden tab; Up and
-  Down no longer switch tabs. Committed pages need a rebuild (B-261219-folio-overview-standard-gaps).
+- YAML is read by serde-saphyr 3: a quoted or block scalar is now a string, so a numeric or boolean key written as
+  `level: "2"` is refused (write `level: 2`), and `!int`-style tags are application tags (use `!!int`).
 
 ## 0.1.0 (2026-12-23)
 
+- A card chip can say a state, `{state: ok|warn|todo|blocked|unknown, text}`; `folio check` warns (`tab-order`) when the
+  fixed tabs are not first and in order or there is a `files` tab; the browser's find in page opens a hidden tab; Up and
+  Down no longer switch tabs. Committed pages need a rebuild (B-261219-folio-overview-standard-gaps).
 - The page's `style-src` lists a hash per `<style>` element, without `'unsafe-inline'`; `style=` attributes stay allowed
   by `style-src-attr` (see README). Committed pages need a rebuild. In a shallow clone, `folio build` records no commit
   rather than the one where the history is cut, which may not have changed the sources
