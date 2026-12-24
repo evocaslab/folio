@@ -738,6 +738,11 @@ pub struct Site {
     /// The way back to the site above this one, drawn as a breadcrumb before the title. Optional.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub home: Option<SiteHome>,
+    /// Where the sources are read online, `https://` and ending in `/` (for GitHub:
+    /// `https://github.com/<owner>/<repo>/blob/main/`): a relative link in the Markdown, such as `docs/usage.md`,
+    /// points there on the site and stays relative in the sources. Optional.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
     /// Header menu: in-page links, the source repository, the docs root. Optional.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub menu: Vec<SiteLink>,
