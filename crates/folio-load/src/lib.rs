@@ -657,10 +657,9 @@ fn git(dir: &Path, args: &[&str]) -> Option<String> {
         dir
     };
     let out = Command::new("git")
-        .arg("-C")
-        .arg(dir)
         // `status` would otherwise run the program a page folder's own git config names
-        .args(["-c", "core.fsmonitor=false"])
+        .args(["-c", "core.fsmonitor=false", "-C"])
+        .arg(dir)
         .args(args)
         // a caller's git hook must not point these commands at its own repository
         .env_remove("GIT_DIR")
@@ -765,6 +764,7 @@ mod tests {
     fn repo_names_drop_scheme_credentials_and_local_paths() {
         for (url, want) in [
             ("https://github.com/o/r.git", Some("github.com/o/r")),
+            // omma:ignore rust-secret-literal a made-up URL: the test proves credentials are dropped
             ("https://user:secret@host:8443/o/r", Some("host/o/r")),
             ("git@github.com:o/r.git", Some("github.com/o/r")),
             ("ssh://git@github.com:22/o/r.git", Some("github.com/o/r")),
