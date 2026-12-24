@@ -1,5 +1,5 @@
 format: atlas/0
-# Checked against the workflows on 2026-12-24 (autofix.yml also rebuilds the site fixture; no tier changed).
+# Checked against the workflows on 2026-12-24 (nightly.yml calls ci.yml as `$/...`, the same file; no tier changed).
 workspace: folio-dev-flow
 title: "folio dev flow: commit to release"
 sources:
