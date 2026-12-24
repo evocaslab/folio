@@ -118,6 +118,14 @@ those the kit's chart script writes), diagrams and fragments use them, and their
 A browser older than the directive (Chrome 75, Firefox 108, Safari 15.4) drops those attributes: the page reads, but
 loses chart colours and table alignment.
 
+## Reader view
+
+Before a refactor of markup or style, freeze what a reader reads: `folio reader --write reader.json overview.html`
+prints the headings, text and links in reading order per language (`[en]`, `[uk]`; `[-]` is text outside a language
+section) and saves a baseline (a SHA-256 and a length per language) with the lines next to it as `reader.json.txt`.
+After the change, `folio check --reader reader.json overview.html` exits 0 when only markup or style changed, and
+exits 1 with a `-`/`+` line diff when the text changed.
+
 ## Use with AI agents
 
 The package is `evocaslab-folio`, the command is `folio`. The long form `evocaslab-folio` is the same command and

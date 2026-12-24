@@ -14,6 +14,14 @@ COMMANDS
   folio check <dir> [--format text|json]
                                     The spec contract and the page rules (ids, links, network references, size,
                                     deny patterns, decision and question items, current output).
+  folio reader <page.html|dir> [--write <baseline>]
+                                    Print the reading lines (headings as `#`, text, links as `text <href>`) per
+                                    language: `[en]`, `[uk]`, `[-]` for text outside a language section. `--write`
+                                    saves a baseline (SHA-256 and length per language) and `<baseline>.txt` (the lines).
+  folio check --reader <baseline> <page.html|dir>
+                                    Only the reader check: exit 1 with a line diff when the reading text differs
+                                    from the baseline; a style or markup change that keeps the text exits 0.
+                                    Freeze a view before a refactor, check after it.
   folio schema                      Print the JSON Schema of overview.yaml.
   folio schema --markdown           Print the spec reference (committed as docs/spec.md in the folio repo): every key,
                                     every block kind with its keys and a minimal example that builds, the icon names

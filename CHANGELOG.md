@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Reader view: `folio reader <page.html>` prints a page's headings, text and links in reading order per language;
+  `folio reader --write <baseline>` saves a small baseline (a SHA-256 and a length per language), and
+  `folio check --reader <baseline> <page>` exits 1 with a line diff when the reading text changed and 0 when only
+  markup or style did, so a refactor can prove "no reader change" (B-261127-folio-reader-view-baseline).
 - YAML is read by serde-saphyr 3: a quoted or block scalar is now a string, so a numeric or boolean key written as
   `level: "2"` is refused (write `level: 2`), and `!int`-style tags are application tags (use `!!int`).
 
