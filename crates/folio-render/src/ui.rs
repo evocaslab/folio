@@ -11,7 +11,28 @@ use crate::RenderError;
 
 /// The keys every `ui.<lang>.yaml` has, in a fixed order (the ones `render` asks for).
 #[cfg(test)]
-const KEYS: [&str; 60] = [
+const KEYS: [&str; 81] = [
+    "rule-index",
+    "rule-what",
+    "rule-fix",
+    "rule-basis",
+    "rule-bad",
+    "rule-good",
+    "rule-reason",
+    "rule-paths",
+    "rule-skips",
+    "rule-args",
+    "rule-since",
+    "rule-weight",
+    "rule-options",
+    "rule-off",
+    "rule-outside",
+    "fix-safe",
+    "fix-unsafe",
+    "fix-none",
+    "basis-sourced",
+    "basis-measured",
+    "basis-judgment",
     "collapse-all",
     "expand-all",
     "show-all-tabs",

@@ -59,3 +59,24 @@ back-home: Назад на початкову сторінку
 breadcrumb: Навігаційний ланцюжок
 share: Поділитися
 section-link: Посилання на цей розділ
+rule-index: Правила за ідентифікатором
+rule-what: Що знаходить
+rule-fix: Як виправити
+rule-basis: Підстава
+rule-bad: Приклад, що порушує правило
+rule-good: Приклад, що проходить
+rule-reason: Причина
+rule-paths: Лише для
+rule-skips: Пропущені шляхи
+rule-args: Аргументи
+rule-since: З версії
+rule-weight: Вага
+rule-options: Параметри
+rule-off: Вимкнене
+rule-outside: Перевірки поза каталогом
+fix-safe: Безпечне виправлення
+fix-unsafe: Небезпечне виправлення
+fix-none: Без виправлення
+basis-sourced: Джерело
+basis-measured: Виміряно
+basis-judgment: Судження авторів

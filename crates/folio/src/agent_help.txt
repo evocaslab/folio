@@ -60,6 +60,11 @@ DIAGRAM
   the build: evocaslab-atlas render <view> <atlas-dir> --format svg --interactive --id-prefix <view> -o x.svg. Any
   script but the vendored Atlas one fails the build; other active or outside content is dropped.
 
+RULES
+  One block per page, a tab block: rules: {from: rules.json}. The file is a checker's `rule-catalogue/1` export. Each
+  rule is anchored as #rule-<id>. An export that does not match the schema is a "load" finding and nothing is written;
+  a changed export makes the built page stale.
+
 SITE MODE
   folio build <dir> --site <out>    Write a docs site: index.html, site.css, site.js, 404.html, favicon.svg, llms.txt,
                                     sitemap.xml. No inline <style>, <script> or style=; CSP style-src and script-src

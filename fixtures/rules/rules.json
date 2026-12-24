@@ -1,0 +1,59 @@
+{
+  "schema": "rule-catalogue/1",
+  "tool": "pebblelint",
+  "version": "0.4.0",
+  "rules": [
+    {
+      "id": "pebble-without-label",
+      "name": "A pebble has no label",
+      "what": "A `pebble` line with no name after it.",
+      "why": "A nameless pebble cannot be found again, and <later> tools skip it.",
+      "bad": {"text": "pebble\n[[pile]]\n"},
+      "good": {"text": "pebble granite\n[[pile]]\n"},
+      "fix": "Name the pebble after its stone.",
+      "autofix": "safe",
+      "weight": 60,
+      "basis": {"kind": "sourced", "detail": "https://example.invalid/pebbles?a=1&b=2"},
+      "since": "0.1.0",
+      "options": ["allow", "max-length"],
+      "on": true,
+      "reason": "only the sorted piles are named",
+      "paths": ["piles/**"],
+      "skips": [{"path": "piles/old/*", "reason": "kept as found", "added": "2026-01-02"}]
+    },
+    {
+      "id": "pile-without-owner",
+      "name": "A pile has no owner",
+      "what": "A pile folder without an OWNER file.",
+      "why": "Nobody answers for it; see https://example.invalid/owners for the form.",
+      "bad": {"files": {"pile/a.pebble": "pebble basalt\n"}, "args": ["check", "pile"]},
+      "good": {"files": {"pile/OWNER": "the <night> shift\n", "pile/a.pebble": "pebble basalt\n"}, "args": ["check", "pile"]},
+      "fix": "Add an OWNER file.",
+      "autofix": "unsafe",
+      "weight": 30,
+      "basis": {"kind": "measured", "detail": "7 of 9 lost piles had no owner"},
+      "since": "0.2.0",
+      "options": [],
+      "on": true
+    },
+    {
+      "id": "round-pebble",
+      "name": "A pebble is too round",
+      "what": "A pebble marked round.",
+      "why": "Round pebbles roll off the pile.",
+      "bad": {"text": "pebble marble round\n"},
+      "good": {"text": "pebble marble\n"},
+      "fix": "Flatten it or move it to the tray.",
+      "autofix": "none",
+      "weight": 0,
+      "basis": {"kind": "judgment"},
+      "since": "0.3.0",
+      "options": [],
+      "on": false,
+      "reason": "this yard keeps only river stones"
+    }
+  ],
+  "outside": [
+    {"id": "gravel-weigher", "on": false, "reason": "the scale is being repaired"}
+  ]
+}
