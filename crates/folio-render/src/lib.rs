@@ -3,6 +3,7 @@
 //! Pure: no file system, no clock, no environment. CSS and JS are embedded with `include_str!`, so the output does not
 //! depend on where the binary runs.
 
+mod catalogue;
 mod chart;
 mod diagram;
 mod fragments;
@@ -27,6 +28,7 @@ use html::{esc, one, slash, spans};
 
 const CSS: &str = include_str!("../assets/page.css");
 const JS: &str = include_str!("../assets/page.js");
+const RULES_CSS: &str = include_str!("../assets/rules-page.css");
 const CHART_PAGE_CSS: &str = include_str!("../assets/chart-page.css");
 const CHART_PAGE_JS: &str = include_str!("../assets/chart-page.js");
 /// The folio version of the version mark.
@@ -52,6 +54,9 @@ pub enum RenderError {
         /// Section number.
         number: u32,
     },
+    /// A rules block whose export was not loaded.
+    #[error("rule export {0} is not loaded")]
+    MissingCatalogue(String),
     /// An included fragment was not loaded.
     #[error("fragment {0} is not loaded")]
     MissingFragment(String),
@@ -375,9 +380,11 @@ fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
     scripts.extend(diagram_js);
     let title = text_of(&spec.title, default_lang);
     let fragment_css = fragments::page_css(input);
+    // only a page with a rules block carries its styles, so every other page keeps its bytes
+    let rules_css = if panes.contains(" data-rules>") { RULES_CSS } else { "" };
     let bundle = Bundle {
         theme_css: &input.theme_css,
-        styles: format!("{fragment_css}{}{CSS}{chart_css}{diagram_css}", kit::CSS),
+        styles: format!("{fragment_css}{}{CSS}{chart_css}{diagram_css}{rules_css}", kit::CSS),
         mark_json: mark.to_json(),
         js: &js,
         chart_scripts: &chart_scripts,
@@ -598,6 +605,7 @@ mod theme_token_tests {
             include_str!("../assets/page.css"),
             include_str!("../assets/chart-page.css"),
             include_str!("../assets/diagram-page.css"),
+            include_str!("../assets/rules-page.css"),
         ]
         .concat();
         let read: BTreeSet<&str> = css

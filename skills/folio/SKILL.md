@@ -85,6 +85,8 @@ tabs:
   `summary` says in one sentence what the chart shows. See `fixtures/charts` in folio.
 - Parts and flows of a system are a `diagram` block (`svg`, `title`, `summary`): an Atlas interactive SVG rendered
   before the build with its own `--id-prefix`; never edit the SVG by hand. See `fixtures/diagrams` in folio.
+- A checker's rules reference is a `rules: {from: rules.json}` block over its `rule-catalogue/1` export: regenerate
+  the export with the tool, never edit it by hand, then rebuild the page.
 - A docs site is `folio build <dir> --site <out>` with a `site:` key (url, description, optional `home` breadcrumb, menu, footer, optional
   `analytics.cloudflare_token`); check it with `folio check <dir> --site <out>` and fix by the `site-*` codes. Never
   put `<style>`, `<script>`, `style=` or an outside host in it; no charts or diagrams in a site. A README with

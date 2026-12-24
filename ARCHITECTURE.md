@@ -35,7 +35,8 @@ flowchart LR
 
 - `crates/folio-core`: the model read from `overview.yaml` (`model.rs`), its JSON Schema (`schema.rs`), Markdown
   section splitting (`source.rs`), fragments (`fragment.rs`), translation units (`i18n.rs`), the spec contract
-  (`check.rs`) and the `folio check` rules (`rules.rs`, `items.rs`). No I/O.
+  (`check.rs`), a checker's `rule-catalogue/1` export (`catalogue.rs`) and the `folio check` rules (`rules.rs`,
+  `items.rs`). No I/O.
 - `crates/folio-load`: the only crate that reads or writes files. Bounded reads, every path stays inside the page
   folder, a fragment or font whose hash differs from its manifest fails the load.
 - `crates/folio-render`: HTML from a loaded `Input`: askama templates, `pulldown-cmark` (raw HTML escaped), embedded
