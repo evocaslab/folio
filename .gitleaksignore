@@ -5,3 +5,5 @@ overview.yaml:generic-api-key:17
 docs/site/index.html:generic-api-key:150
 # The same token, one line lower once the README gained the folds section.
 docs/site/index.html:generic-api-key:151
+# The same token again: the README gained the reader view and YAML notes. A line-pinned entry moves with the page.
+docs/site/index.html:generic-api-key:159
