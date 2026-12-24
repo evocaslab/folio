@@ -20,12 +20,12 @@ test.afterEach(() => {
 });
 
 const picture = (page: Page, name: string): Locator => page.locator(`svg[data-atlas="${name}"]`);
-const node = (page: Page, id: string): Locator => page.locator(`g[id="${id}"]`);
+const node = (page: Page, id: string): Locator => page.locator(`[id="${id}"]`);
 
 /** The opacity of every box and line of a picture: all 1 when nothing is dimmed. */
 const opacities = (svg: Locator): Promise<string[]> =>
   svg
-    .locator('g.node, g.atlas-node, g.edge, g.atlas-edge')
+    .locator('g.node, .atlas-node, g.edge, g.atlas-edge')
     .evaluateAll((els) => [...new Set(els.map((e) => getComputedStyle(e).opacity))]);
 
 test('hover lights a path, a click pins it, and the pictures do not light each other', async ({ page }) => {
