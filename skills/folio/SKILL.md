@@ -85,7 +85,7 @@ tabs:
   `summary` says in one sentence what the chart shows. See `fixtures/charts` in folio.
 - Parts and flows of a system are a `diagram` block (`svg`, `title`, `summary`): an Atlas interactive SVG rendered
   before the build with its own `--id-prefix`; never edit the SVG by hand. See `fixtures/diagrams` in folio.
-- A docs site is `folio build <dir> --site <out>` with a `site:` key (url, description, menu, footer, optional
+- A docs site is `folio build <dir> --site <out>` with a `site:` key (url, description, optional `home` breadcrumb, menu, footer, optional
   `analytics.cloudflare_token`); check it with `folio check <dir> --site <out>` and fix by the `site-*` codes. Never
   put `<style>`, `<script>`, `style=` or an outside host in it; no charts or diagrams in a site. A README with
   unnumbered `##` headings is a valid source. `icon: <name>` (names in `folio schema`) goes on menu entries, headings

@@ -107,8 +107,12 @@ struct Page {
     footer: String,
     version: String,
     about: String,
+    /// The breadcrumb of a site, before the title; empty for a page.
+    site_crumb: String,
     /// The menu of a site, after the title; empty for a page.
     site_nav: String,
+    /// The share button of a site, after the print button; empty for a page.
+    site_share: String,
     /// The links and the analytics sentence of a site, after the version line; empty for a page.
     site_footer: String,
     /// The inline `script` elements (a page) or the one script file and the beacon (a site).
@@ -132,7 +136,9 @@ struct Bundle<'a> {
 struct Parts {
     head_assets: String,
     body_scripts: String,
+    site_crumb: String,
     site_nav: String,
+    site_share: String,
     site_footer: String,
     sheet: String,
     script_file: String,
@@ -159,7 +165,9 @@ impl Bundle<'_> {
                 self.chart_scripts,
                 self.diagram_script
             ),
+            site_crumb: String::new(),
             site_nav: String::new(),
+            site_share: String::new(),
             site_footer: String::new(),
             sheet: String::new(),
             script_file: String::new(),
@@ -167,14 +175,17 @@ impl Bundle<'_> {
     }
 
     /// A site: the styles and scripts go to `site.css` and `site.js`, the page links them.
-    fn site(&self, s: &folio_core::Site, words: &site::Words, title: &str, lang: &str, langs: &[Language]) -> Parts {
+    fn site(&self, spec: &Spec, s: &folio_core::Site, words: &site::Words, title: &str, lang: &str) -> Parts {
+        let langs: &[Language] = &spec.languages;
         Parts {
             head_assets: site::head(s, title, lang),
             body_scripts: site::body_scripts(s),
+            site_crumb: site::crumb(s, &spec.name, words, langs),
             site_nav: site::nav(s, words, langs),
+            site_share: site::share(words, langs),
             site_footer: site::footer(s, words, langs),
             sheet: format!("{}\n{}{}\n", self.theme_css, self.styles, site::CSS),
-            script_file: self.scripts.join("\n;\n"),
+            script_file: [self.scripts, &[site::JS]].concat().join("\n;\n"),
         }
     }
 }
@@ -377,11 +388,15 @@ fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
     let words = site::Words {
         menu: chrome("menu", None),
         analytics: chrome("analytics", None),
+        breadcrumb: chrome("breadcrumb", None),
+        share: chrome("share", None),
+        copied: chrome("copied", None),
+        section_link: chrome("section-link", None),
     };
-    let parts = site.map_or_else(
-        || bundle.page(),
-        |s| bundle.site(s, &words, &title, default_lang, langs),
-    );
+    if site.is_some() {
+        panes = site::anchors(&panes, &words, langs);
+    }
+    let parts = site.map_or_else(|| bundle.page(), |s| bundle.site(spec, s, &words, &title, default_lang));
 
     let page = Page {
         command: esc(spec.ui.command.as_deref().unwrap_or(DEFAULT_COMMAND)),
@@ -409,7 +424,9 @@ fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
         footer: spans(&footer, langs),
         version: spec.ui.version.as_ref().map_or_else(String::new, |t| spans(t, langs)),
         about,
+        site_crumb: parts.site_crumb,
         site_nav: parts.site_nav,
+        site_share: parts.site_share,
         site_footer: parts.site_footer,
         body_scripts: parts.body_scripts,
     };

@@ -347,6 +347,23 @@ fn check_site(spec: &Spec, langs: &[&str], out: &mut Vec<Finding>) {
         ));
     }
     text(langs, &site.description, "site.description", out);
+    if let Some(home) = &site.home {
+        text(langs, &home.label, "site.home.label", out);
+        if !home.href.starts_with("https://") {
+            out.push(finding(
+                "site.home",
+                format!("href {:?} must start with https://", home.href),
+            ));
+        }
+        if let Some(mark) = &home.mark
+            && !(mark.starts_with('/') && !mark.starts_with("//"))
+        {
+            out.push(finding(
+                "site.home.mark",
+                format!("{mark:?} must be a path on the site's own host, starting with one /"),
+            ));
+        }
+    }
     for (key, links) in [("menu", &site.menu), ("footer", &site.footer)] {
         for (i, link) in links.iter().enumerate() {
             let at = format!("site.{key}[{i}]");

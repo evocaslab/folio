@@ -706,6 +706,19 @@ pub struct SiteLink {
     pub icon: Option<String>,
 }
 
+/// The `site.home` key: the parent site of the breadcrumb.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SiteHome {
+    /// Link text.
+    pub label: Text,
+    /// An `https://` address.
+    pub href: String,
+    /// Optional mark drawn before the label: a path on the page's own host that starts with one `/`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mark: Option<String>,
+}
+
 /// Cloudflare Web Analytics, as the org pages count visits: one beacon script, no cookies.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -722,6 +735,9 @@ pub struct Site {
     pub url: String,
     /// Description for search results and link previews (`description` and Open Graph).
     pub description: Text,
+    /// The way back to the site above this one, drawn as a breadcrumb before the title. Optional.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub home: Option<SiteHome>,
     /// Header menu: in-page links, the source repository, the docs root. Optional.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub menu: Vec<SiteLink>,

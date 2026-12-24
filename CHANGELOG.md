@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Site mode: every `h2` and `h3` has a link to itself, the header has a share button, and the new `site.home` key
+  (label, `https://` address, optional same-host mark) draws a breadcrumb back to the parent site.
 - Reader view: `folio reader <page.html>` prints a page's headings, text and links in reading order per language;
   `folio reader --write <baseline>` saves a small baseline (a SHA-256 and a length per language), and
   `folio check --reader <baseline> <page>` exits 1 with a line diff when the reading text changed and 0 when only

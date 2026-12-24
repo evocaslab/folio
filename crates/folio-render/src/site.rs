@@ -17,7 +17,111 @@ pub(crate) const CSS: &str = include_str!("../assets/site.css");
 /// Interface words the site parts need, in every language.
 pub(crate) struct Words {
     pub menu: Text,
+    pub breadcrumb: Text,
+    pub share: Text,
+    pub copied: Text,
+    pub section_link: Text,
     pub analytics: Text,
+}
+
+/// The script a site adds to the page's own: the share button and the copy on a heading link.
+pub(crate) const JS: &str = include_str!("../assets/site.js");
+
+/// The breadcrumb before the title; empty without `site.home`.
+pub(crate) fn crumb(site: &Site, name: &str, words: &Words, langs: &[Language]) -> String {
+    let Some(home) = &site.home else {
+        return String::new();
+    };
+    let mark = home.mark.as_deref().map_or_else(String::new, |src| {
+        format!(r#"<img src="{}" alt="" width="24" height="24">"#, esc(src))
+    });
+    format!(
+        "\n <nav class=\"crumb\" aria-label=\"{}\"><a href=\"{}\">{mark}<span>{}</span></a> <span aria-hidden=\"true\">\u{203a}</span> <span>{}</span></nav>",
+        slash(&words.breadcrumb, langs),
+        esc(&home.href),
+        spans(&home.label, langs),
+        esc(name),
+    )
+}
+
+/// The share button of the header, hidden until the script shows it, and the line that says "Copied".
+pub(crate) fn share(words: &Words, langs: &[Language]) -> String {
+    format!(
+        "\n  <button type=\"button\" class=\"tb solo\" id=\"shareBtn\" data-copied=\"{}\" aria-label=\"{label}\" title=\"{label}\" hidden>{}</button><span id=\"shareStatus\" role=\"status\"></span>",
+        slash(&words.copied, langs),
+        icons::svg("link"),
+        label = slash(&words.share, langs),
+    )
+}
+
+/// Give every `h2` and `h3` of the panels an address and a visible link to it. A section fold already has an id: its
+/// link floats beside the summary, so it works while the fold is closed and no control sits inside another.
+pub(crate) fn anchors(panes: &str, words: &Words, langs: &[Language]) -> String {
+    let label = slash(&words.section_link, langs);
+    let link = |id: &str| {
+        format!(
+            r##"<a class="anchor" href="#{id}" aria-label="{label}" title="{label}">{}</a>"##,
+            icons::svg("link")
+        )
+    };
+    let mut out = String::with_capacity(panes.len());
+    let mut used = std::collections::BTreeSet::new();
+    let mut rest = panes;
+    while let Some(at) = rest.find('<') {
+        let (before, tag) = rest.split_at(at);
+        out.push_str(before);
+        if let Some(id) = attr_after(tag, r#"<details class="fold" id=""#) {
+            out.push_str(&link(id));
+        } else if let Some(id) = attr_after(tag, r#"<section role="tabpanel" id=""#)
+            && let Some((head, tail)) = tag.split_once("</h2>")
+        {
+            out.push_str(head);
+            out.push_str(&link(id));
+            out.push_str("</h2>");
+            rest = tail;
+            continue;
+        } else if !out.ends_with("<summary>")
+            && let Some((inner, tail)) = tag.strip_prefix("<h3>").and_then(|t| t.split_once("</h3>"))
+        {
+            let id = slug(inner, &mut used);
+            let _ = write!(out, r#"<h3 id="{id}">{inner}{}</h3>"#, link(&id));
+            rest = tail;
+            continue;
+        }
+        out.push('<');
+        rest = tag.get(1..).unwrap_or_default();
+    }
+    out.push_str(rest);
+    out
+}
+
+/// The value that follows `open` at the start of `tag`, up to its closing quote.
+fn attr_after<'a>(tag: &'a str, open: &str) -> Option<&'a str> {
+    tag.strip_prefix(open)?.split_once('"').map(|(value, _)| value)
+}
+
+/// `h-the-words-of-a-heading` from its inner HTML, numbered when taken; the prefix keeps clear of the page's own ids.
+fn slug(inner: &str, used: &mut std::collections::BTreeSet<String>) -> String {
+    let mut words = String::new();
+    let mut in_tag = false;
+    for c in inner.chars() {
+        match c {
+            '<' => in_tag = true,
+            '>' => in_tag = false,
+            _ if in_tag => {}
+            c if c.is_alphanumeric() => words.extend(c.to_lowercase()),
+            _ if !words.ends_with('-') && !words.is_empty() => words.push('-'),
+            _ => {}
+        }
+    }
+    let base = format!("h-{}", words.trim_end_matches('-'));
+    let mut id = base.clone();
+    let mut n = 2;
+    while !used.insert(id.clone()) {
+        id = format!("{base}-{n}");
+        n += 1;
+    }
+    id
 }
 
 /// `text-align` of a Markdown table cell as a class (the policy allows no `style=`).
@@ -186,4 +290,36 @@ pub(crate) fn sitemap(site: &Site) -> String {
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n<url><loc>{}</loc></url>\n</urlset>\n",
         esc(&site.url)
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn words() -> Words {
+        let t = |s: &str| Text::from([("en".to_owned(), s.to_owned())]);
+        Words {
+            menu: t("Menu"),
+            analytics: t("A"),
+            breadcrumb: t("Breadcrumb"),
+            share: t("Share"),
+            copied: t("Copied"),
+            section_link: t("Link"),
+        }
+    }
+
+    #[test]
+    fn every_h2_and_h3_gets_a_link_and_a_fold_link_stays_outside_its_summary() {
+        let panes = concat!(
+            r#"<section role="tabpanel" id="pan-a" tabindex="0"><h2>A</h2>"#,
+            r#"<details class="fold" id="sec-1-en" open><summary><h3>One</h3></summary>"#,
+            r#"<h3>Two words</h3></details><h3>Two words</h3></section>"#
+        );
+        let out = anchors(panes, &words(), &[]);
+        assert!(out.contains(r##"href="#pan-a""##), "{out}");
+        assert!(out.contains(r##"</a><details class="fold" id="sec-1-en""##), "{out}");
+        assert!(out.contains("<summary><h3>One</h3></summary>"), "{out}");
+        assert!(out.contains(r#"<h3 id="h-two-words">"#), "{out}");
+        assert!(out.contains(r#"<h3 id="h-two-words-2">"#), "{out}");
+    }
 }
