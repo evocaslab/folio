@@ -1061,6 +1061,13 @@
             }
           ]
         },
+        "source": {
+          "description": "Where the sources are read online, `https://` and ending in `/` (for GitHub:\n`https://github.com/<owner>/<repo>/blob/main/`): a relative link in the Markdown, such as `docs/usage.md`,\npoints there on the site and stays relative in the sources. Optional.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "menu": {
           "description": "Header menu: in-page links, the source repository, the docs root. Optional.",
           "type": "array",

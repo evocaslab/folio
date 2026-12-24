@@ -69,6 +69,29 @@ pub(crate) fn share(words: &Words, langs: &[Language]) -> String {
     )
 }
 
+/// Point the panels' relative links at the sources online: a site holds only its own files, so `docs/usage.md`
+/// would not be found there. In-page, root and absolute links stay as they are.
+pub(crate) fn source_links(panes: &str, source: Option<&str>) -> String {
+    const OPEN: &str = "<a href=\"";
+    let Some(source) = source else {
+        return panes.to_owned();
+    };
+    let mut parts = panes.split(OPEN);
+    let mut out = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        out.push_str(OPEN);
+        let target = part.split('"').next().unwrap_or_default();
+        let scheme = target.split(['/', '?', '#']).next().unwrap_or_default();
+        if target.is_empty() || target.starts_with(['#', '/']) || scheme.contains(':') {
+            out.push_str(part);
+        } else {
+            out.push_str(source);
+            out.push_str(part.strip_prefix("./").unwrap_or(part));
+        }
+    }
+    out
+}
+
 /// Give every `h2` and `h3` of the panels an address and a visible link to it. A section fold already has an id: its
 /// link floats beside the summary, so it works while the fold is closed and no control sits inside another.
 pub(crate) fn anchors(panes: &str, words: &Words, langs: &[Language]) -> String {
@@ -321,6 +344,26 @@ mod tests {
             copied: t("Copied"),
             section_link: t("Link"),
         }
+    }
+
+    #[test]
+    fn only_a_relative_link_points_at_the_sources() {
+        let panes = concat!(
+            r##"<a href="docs/usage.md#check">u</a><a href="./WHY.md">w</a><a href="#pan-a">a</a>"##,
+            r#"<a href="/x">x</a><a href="https://e.test/">e</a><a href="mailto:a@e.test">m</a>"#
+        );
+        let out = source_links(panes, Some("https://e.test/blob/main/"));
+        assert!(
+            out.contains(r#"href="https://e.test/blob/main/docs/usage.md#check""#),
+            "{out}"
+        );
+        assert!(out.contains(r#"href="https://e.test/blob/main/WHY.md""#), "{out}");
+        assert!(
+            out.contains(r##"<a href="#pan-a">a</a><a href="/x">x</a><a href="https://e.test/">"##),
+            "{out}"
+        );
+        assert!(out.contains(r#"href="mailto:a@e.test""#), "{out}");
+        assert_eq!(source_links(panes, None), panes);
     }
 
     #[test]
