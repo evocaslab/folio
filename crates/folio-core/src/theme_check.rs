@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use crate::check::Finding;
 
 /// A variable the page CSS reads has no value in one of the two schemes.
+// omma:ignore rust-hardcoded-secret a check's rule name ("token" is a CSS design token), not a credential
 pub const THEME_TOKEN: &str = "theme-token";
 /// A text pair of the theme is below 4.5:1 (or, as a warning, a colour of it cannot be read).
 pub const THEME_CONTRAST: &str = "theme-contrast";
