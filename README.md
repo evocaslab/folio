@@ -146,7 +146,7 @@ Treat page sources as data: folio never runs or fetches anything a page names.
 ## Docs
 
 - [docs/usage.md](docs/usage.md): `folio check` and its rules; translations (schema 2).
-- [docs/configuration.md](docs/configuration.md): settings, site mode, folds, glossary, charts, diagrams, rules reference, filters.
+- [docs/configuration.md](docs/configuration.md): settings, site mode, folds, glossary, charts, diagrams, filters.
 - [docs/spec.md](docs/spec.md): every key of `overview.yaml`.
 - [CONTRIBUTING.md](CONTRIBUTING.md): layout, gate, budgets and tests.
 - [WHY.md](WHY.md): why this and not another.
