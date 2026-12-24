@@ -356,7 +356,7 @@ fn check_site(spec: &Spec, langs: &[&str], out: &mut Vec<Finding>) {
             ));
         }
         if let Some(mark) = &home.mark
-            && !(mark.starts_with('/') && !mark.starts_with("//"))
+            && (!mark.starts_with('/') || mark.starts_with("//"))
         {
             out.push(finding(
                 "site.home.mark",

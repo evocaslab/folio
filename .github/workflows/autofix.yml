@@ -42,6 +42,7 @@ jobs:
           # Reproducible: no build time. The commit mark needs the history (checkout with fetch-depth 0).
           for f in fixtures/*/; do cargo run -q -- build --reproducible "${f%/}" || true; done
           cargo run -q -- build --reproducible . --site docs/site || true
+          cargo run -q -- build --reproducible fixtures/site --site fixtures/site/public || true
       - name: Run the fixer hooks
         # Check-only flags become fix flags in the runner's copy of the config.
         run: |
