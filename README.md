@@ -18,7 +18,8 @@ Needs Rust 1.100 or newer (`cargo`).
 
 ```bash
 cargo install --locked \
-  --git https://github.com/evocaslab/folio \
+  --git \
+  https://github.com/evocaslab/folio \
   evocaslab-folio
 folio --version
 ```

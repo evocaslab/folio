@@ -49,7 +49,7 @@ pub(crate) fn share(words: &Words, langs: &[Language]) -> String {
     format!(
         "\n  <button type=\"button\" class=\"tb solo\" id=\"shareBtn\" data-copied=\"{}\" aria-label=\"{label}\" title=\"{label}\" hidden>{}</button><span id=\"shareStatus\" role=\"status\"></span>",
         slash(&words.copied, langs),
-        icons::svg("link"),
+        icons::svg("external"),
         label = slash(&words.share, langs),
     )
 }

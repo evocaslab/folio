@@ -17,5 +17,14 @@ h2>svg.i,h3>svg.i{vertical-align:-.15em;margin-right:.4em}
 .anchor:hover{color:var(--primary);background:var(--surface)}
 .anchor:has(+details.fold){float:right;margin-top:.3em}
 h2>.anchor,h3>.anchor{margin-left:.25rem;vertical-align:middle;min-height:2rem}
+.anchor svg.i{width:1rem;height:1rem}
 #shareStatus{font-size:.9rem;color:var(--muted)}
+/* a phone's first screen belongs to the content: one row of tools and of tabs, no bulk buttons */
+@media (max-width:640px){
+ .tools ui-theme-switch label{padding:0 .4rem}
+ .tools .tb{padding:6px 10px}
+ .tablist [role="tab"]{flex:1 1 0;padding:8px 6px;font-size:.85rem}
+ .tabtools,.foldbar{display:none}
+ [role="tabpanel"]>h2{font-size:1.2rem;margin:0}
+}
 @media print{.site-nav,.site-links,.crumb,.anchor,#shareBtn,#shareStatus{display:none}}
