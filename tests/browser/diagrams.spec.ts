@@ -85,7 +85,7 @@ test('a link to a box in the address pins it on load', async ({ page }) => {
 test("a box's tooltip lists the sections that link to it", async ({ page }) => {
   await page.goto(FILE);
   await expect(node(page, 'containers/api').locator('> title')).toHaveText(
-    'Locker service · Mentioned in: 1. Who talks to what',
+    'Locker service · Mentioned in: Who talks to what',
   );
   await expect(node(page, 'containers/db').locator('> title')).toHaveText('Parcel store');
 });

@@ -186,7 +186,9 @@
  [].forEach.call(document.querySelectorAll('details.fold[data-start=closed]'),function(d){d.open=false});
  [].forEach.call(document.querySelectorAll('.foldbar,.tabtools'),function(e){e.hidden=false});
  /* the browser's find in page opens the tab that holds the match */
- TABS.forEach(function(t){document.getElementById('pan-'+t).addEventListener('beforematch',function(){show(t,false);});});
+ TABS.forEach(function(t){document.getElementById('pan-'+t).addEventListener('beforematch',function(){
+  /* a link into a hidden tab reveals it first: keep the link's address */
+  var h=document.getElementById(location.hash.slice(1)); show(t,false,!!h&&document.getElementById('pan-'+t).contains(h));});});
  var tl=document.querySelector('[role=tablist]');
  tl.addEventListener('keydown',function(e){
   var i=TABS.indexOf(st.tab),n=null;
