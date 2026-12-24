@@ -107,6 +107,10 @@ pub fn validate(input: &Input) -> Result<(), Vec<Finding>> {
             "the page has more than one glossary block; keep one",
         ));
     }
+    // one per page, so that `rule-<id>` is one anchor
+    if rules_blocks(spec.tabs.iter().flat_map(|t| t.blocks.iter())) > 1 {
+        out.push(finding("rules", "the page has more than one rules block; keep one"));
+    }
     for lang in &langs {
         if !input.sources.contains_key(*lang) {
             out.push(finding("sources", format!("no Markdown source for language {lang}")));
@@ -121,6 +125,16 @@ fn glossary_blocks<'a>(blocks: impl Iterator<Item = &'a Block>) -> usize {
         .map(|b| match b {
             Block::Glossary(_) => 1,
             _ => glossary_blocks(b.children().unwrap_or_default().iter()),
+        })
+        .sum()
+}
+
+/// How many rules blocks `blocks` hold, also inside wrapper blocks.
+fn rules_blocks<'a>(blocks: impl Iterator<Item = &'a Block>) -> usize {
+    blocks
+        .map(|b| match b {
+            Block::Rules(_) => 1,
+            _ => rules_blocks(b.children().unwrap_or_default().iter()),
         })
         .sum()
 }
@@ -197,16 +211,11 @@ fn check_block(input: &Input, langs: &[&str], block: &Block, split: bool, at: &s
             not_in_split(split, "chart", at, out);
             crate::chart::chart_findings(chart, langs, at, out);
         }
-        Block::Diagram(diagram) => {
-            not_in_split(split, "diagram", at, out);
-            text(langs, &diagram.title, &format!("{at}.title"), out);
-            text(langs, &diagram.summary, &format!("{at}.summary"), out);
-            if let Err(why) = crate::diagram::clean_svg(&diagram.loaded) {
-                out.push(finding(at, format!("{}: {why}", diagram.svg)));
-            }
-        }
+        Block::Diagram(diagram) => check_diagram(langs, diagram, split, at, out),
         // the loader already read and checked the file; its texts are translated through units
         Block::Features(_) => needs_split(split, "features", at, out),
+        // the loader already read and checked the export
+        Block::Rules(_) => not_in_split(split, "rules", at, out),
         Block::Glossary(g) => {
             not_in_split(split, "glossary", at, out);
             for (k, t) in g.items.iter().enumerate() {
@@ -246,6 +255,15 @@ fn check_block(input: &Input, langs: &[&str], block: &Block, split: bool, at: &s
                 }
             }
         }
+    }
+}
+
+fn check_diagram(langs: &[&str], diagram: &crate::diagram::Diagram, split: bool, at: &str, out: &mut Vec<Finding>) {
+    not_in_split(split, "diagram", at, out);
+    text(langs, &diagram.title, &format!("{at}.title"), out);
+    text(langs, &diagram.summary, &format!("{at}.summary"), out);
+    if let Err(why) = crate::diagram::clean_svg(&diagram.loaded) {
+        out.push(finding(at, format!("{}: {why}", diagram.svg)));
     }
 }
 

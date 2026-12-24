@@ -3,6 +3,7 @@
 //! Pure: no file system, no clock, no environment. Every map in the model is a `BTreeMap`, so any walk over it is
 //! sorted and the rendered page is the same bytes on every run.
 
+pub mod catalogue;
 pub mod chart;
 pub mod check;
 pub mod diagram;
@@ -23,6 +24,10 @@ pub mod source;
 pub mod theme;
 pub mod theme_check;
 
+pub use catalogue::{
+    Autofix, Basis, BasisKind, CATALOGUE_SCHEMA_ID, Catalogue, CatalogueError, CatalogueRule, OutsideCheck,
+    RuleExample, RuleSkip, parse_catalogue,
+};
 pub use chart::{AxisType, CHART_POINT_BUDGET, Chart, ChartAxis, ChartData, ChartKind, ChartReference, Row};
 pub use check::{CONTRACT, Finding, validate};
 pub use diagram::{
@@ -39,8 +44,8 @@ pub use model::Analytics;
 pub use model::{
     Block, Card, CardPart, CheckConfig, Chip, ChipState, DEFAULT_MAX_BYTES, Decision, DecisionStatus, DenyPattern,
     FEATURES_SCHEMA, Feature, FeatureStatus, Features, Glossary, Include, Input, LangStatus, Language, Matches,
-    Question, QuestionStatus, SCHEMA, SCHEMA_I18N, SOURCE_LANG, Site, SiteHome, SiteLink, Spec, Start, StatusChip, Tab,
-    Term, Text, Ui, Wordmark,
+    Question, QuestionStatus, Rules, SCHEMA, SCHEMA_I18N, SOURCE_LANG, Site, SiteHome, SiteLink, Spec, Start,
+    StatusChip, Tab, Term, Text, Ui, Wordmark,
 };
 pub use reference::{EXAMPLE_MARKDOWN, EXAMPLES, Example, Place, block_kinds, example_page, reference_markdown};
 pub use rules::{deny_findings, page_findings, site_findings, tab_findings};

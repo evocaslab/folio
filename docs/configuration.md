@@ -198,6 +198,27 @@ Atlas's script, listed in the CSP by hash; an SVG with any other script, or a sc
 the build. folio vendors the script and style (`scripts/atlas-vendor.sh <rev> <atlas clone>`), so render with the same
 version. Atlas's control bar takes its language from the page when it loads and does not follow the language switch.
 
+## Rules reference
+
+A `rules` block (one per page, a tab block, not inside `lang_split`) is the reference page of a checker: it reads the
+JSON the tool prints for its rules, schema `rule-catalogue/1`
+([ommascore](https://github.com/evocaslab/ommascore/blob/main/docs/rule-shape.md)), committed beside the spec.
+
+```yaml
+- rules: {from: rules.json}
+```
+
+It shows an index of the rules and one entry per rule, anchored as `#rule-<id>`: a badge for the fix kind (safe,
+unsafe, none), what, why, how to fix, basis, the example that raises the rule and the one that passes (one text, or
+files with the check's arguments), since, weight and options. A rule that is off says so with its reason; limits to
+paths and skips are listed, and so are the checks of other tools the config names. The export's texts are escaped and
+shown as written, in English; the labels follow the page language.
+
+`folio build --check` and `folio check` find a page that was not rebuilt after the export changed (`output-stale`).
+Another schema id, an unknown key, a missing field or a wrong value fails the load and nothing is written.
+`check.deny_patterns` covers the file; a `D-1` or `[[id]]` inside it is the tool's own text. A long catalogue may need a
+higher `check.max_bytes`.
+
 ## Code blocks
 
 Every fenced code block (`pre`) is styled with the theme colours and, with script, gets a Copy button and a Wrap lines

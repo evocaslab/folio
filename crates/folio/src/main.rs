@@ -264,10 +264,15 @@ fn findings(dir: &std::path::Path, site: Option<&std::path::Path>) -> Vec<Findin
         Err(folio_load::LoadError::Fields { findings, .. }) => return findings,
         Err(e) => return load(&format!("{:#}", anyhow::Error::from(e))),
     };
-    let mut out = match folio_load::source_texts(dir, &input.spec) {
-        Ok(texts) => {
+    let read = folio_load::source_texts(dir, &input.spec)
+        .and_then(|texts| folio_load::rule_texts(dir, &input.spec).map(|rules| (texts, rules)));
+    let mut out = match read {
+        Ok((texts, rules)) => {
             let mut found = i18n;
-            found.extend(folio_core::deny_findings(&input.spec, &texts));
+            found.extend(folio_core::deny_findings(
+                &input.spec,
+                &[texts.as_slice(), &rules].concat(),
+            ));
             found.extend(folio_core::item_findings(&input.spec, &texts));
             // the tab order is a rule of overview pages, not of a docs site
             if site.is_none() {

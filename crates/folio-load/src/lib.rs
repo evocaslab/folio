@@ -12,8 +12,8 @@ use std::process::Command;
 
 use folio_core::i18n::{self, Unit, UnitFile};
 use folio_core::{
-    FEATURES_SCHEMA, Feature, FeatureStatus, Finding, Fragment, Input, Language, Manifest, Mark, MdSource, SCHEMA_I18N,
-    SOURCE_LANG, SourceError, Spec, Term, Text, split_sections,
+    CatalogueError, FEATURES_SCHEMA, Feature, FeatureStatus, Finding, Fragment, Input, Language, Manifest, Mark,
+    MdSource, SCHEMA_I18N, SOURCE_LANG, SourceError, Spec, Term, Text, parse_catalogue, split_sections,
 };
 use sha2::{Digest as _, Sha256};
 
@@ -120,6 +120,15 @@ pub enum LoadError {
         /// The schema number in it.
         found: u32,
     },
+    /// A rule export is not one folio reads.
+    #[error("{path}")]
+    Catalogue {
+        /// The file.
+        path: PathBuf,
+        /// What is wrong with it.
+        #[source]
+        source: CatalogueError,
+    },
     /// A Markdown source does not split into sections.
     #[error("splitting {path}")]
     Split {
@@ -209,6 +218,12 @@ pub fn read_spec(dir: &Path) -> Result<Spec, LoadError> {
             chart.loaded = chart_data::read(dir, &data.from)?;
         }
         Ok(())
+    })?;
+    spec.rules_mut(&mut |rules| {
+        let path = inside(dir, &rules.from)?;
+        let catalogue = parse_catalogue(&read_text(&path)?).map_err(|source| LoadError::Catalogue { path, source })?;
+        rules.catalogue = Some(Box::new(catalogue));
+        Ok::<(), LoadError>(())
     })?;
     let english_only = spec.schema == SCHEMA_I18N;
     spec.glossaries_mut(&mut |g| {
@@ -598,6 +613,21 @@ pub fn source_texts(dir: &Path, spec: &Spec) -> Result<Vec<(String, String)>, Lo
             }
         }
     }
+    Ok(out)
+}
+
+/// The rule exports of `spec` as written, for the deny list of `folio check` (not for the item references: a `D-1`
+/// in an export is the tool's text).
+///
+/// # Errors
+///
+/// A [`LoadError`] for a path that leaves the folder or a file that cannot be read.
+pub fn rule_texts(dir: &Path, spec: &Spec) -> Result<Vec<(String, String)>, LoadError> {
+    let mut out = Vec::new();
+    spec.clone().rules_mut(&mut |r| {
+        out.push((r.from.clone(), read_text(&inside(dir, &r.from)?)?));
+        Ok::<(), LoadError>(())
+    })?;
     Ok(out)
 }
 

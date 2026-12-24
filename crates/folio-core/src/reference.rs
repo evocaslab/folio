@@ -58,6 +58,29 @@ const GLOSSARY_YAML: &str = "terms:\n  - id: tab\n    term: Tab\n    def: One pa
 const DIAGRAM_SVG: &str = r#"<svg data-atlas="service" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60"><rect x="10" y="10" width="100" height="40" rx="6" fill="none" stroke="currentColor"/><text x="60" y="35" text-anchor="middle">Service</text></svg>
 "#;
 
+const RULES_JSON: &str = r#"{
+  "schema": "rule-catalogue/1",
+  "tool": "pebblelint",
+  "version": "0.4.0",
+  "rules": [{
+    "id": "round-pebble",
+    "name": "A pebble is too round",
+    "what": "A pebble marked round.",
+    "why": "Round pebbles roll off the pile.",
+    "bad": {"text": "pebble marble round\n"},
+    "good": {"text": "pebble marble\n"},
+    "fix": "Flatten it.",
+    "autofix": "none",
+    "weight": 10,
+    "basis": {"kind": "judgment"},
+    "since": "0.1.0",
+    "options": [],
+    "on": true
+  }],
+  "outside": []
+}
+"#;
+
 /// One example per [`crate::Block`] variant, in the order of the enum.
 pub const EXAMPLES: &[Example] = &[
     Example {
@@ -152,6 +175,12 @@ pub const EXAMPLES: &[Example] = &[
         place: Place::Tab,
         yaml: "- diagram:\n    svg: diagrams/service.svg\n    title: The service.\n    summary: One service box.\n",
         files: &[("diagrams/service.svg", DIAGRAM_SVG)],
+    },
+    Example {
+        kind: "rules",
+        place: Place::Tab,
+        yaml: "- rules: {from: rules.json}\n",
+        files: &[("rules.json", RULES_JSON)],
     },
 ];
 

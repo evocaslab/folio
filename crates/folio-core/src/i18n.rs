@@ -283,7 +283,8 @@ fn blocks_mut(at: &str, blocks: &mut [Block], f: &mut dyn FnMut(&str, &mut Text)
                 f(&format!("{p}.diagram.title"), &mut d.title);
                 f(&format!("{p}.diagram.summary"), &mut d.summary);
             }
-            Block::Section { .. } | Block::Sections { .. } | Block::Include(_) => {}
+            // a checker's export is its own English text, not a text of the page
+            Block::Section { .. } | Block::Sections { .. } | Block::Include(_) | Block::Rules(_) => {}
         }
     }
 }

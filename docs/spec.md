@@ -346,6 +346,22 @@ Minimal example, directly in a tab's `blocks`:
 
 It reads: `diagrams/service.svg`.
 
+### `rules`
+
+A rules reference read from a checker's `rule-catalogue/1` export (see `Rules`). Not inside a split: each rule is written once, its labels in every language. At most one per page.
+
+| Key | Type | Required | What it is |
+| --- | --- | --- | --- |
+| `from` | string | yes | Path of the export, inside the page folder (`rules.json`). |
+
+Minimal example, directly in a tab's `blocks`:
+
+```yaml
+- rules: {from: rules.json}
+```
+
+It reads: `rules.json`.
+
 ## Icons
 
 A tab's `icon` is one of these names (an unknown name draws no icon). The standard tabs use `info`, `palette`, `list` and `help`; `print`, `sun`, `moon` and `auto` are the page chrome's own.

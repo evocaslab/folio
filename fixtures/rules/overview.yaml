@@ -1,0 +1,13 @@
+# A rules reference page, built from a checker's `rule-catalogue/1` export (rules.json; the tool is invented).
+name: Pebblelint
+languages:
+  - {code: en, label: EN, name: English}
+  - {code: uk, label: УК, name: Українська}
+title: {en: Pebblelint rules, uk: Правила Pebblelint}
+sources: {en: OVERVIEW.md, uk: OVERVIEW.uk.md}
+tabs:
+  - id: rules
+    icon: list
+    label: {en: Rules, uk: Правила}
+    blocks:
+      - rules: {from: rules.json}

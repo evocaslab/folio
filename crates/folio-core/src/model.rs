@@ -14,6 +14,7 @@ pub const SCHEMA_I18N: u32 = 2;
 /// The language every schema-2 text and source is written in.
 pub const SOURCE_LANG: &str = "en";
 
+use crate::catalogue::Catalogue;
 use crate::chart::Chart;
 use crate::diagram::Diagram;
 use crate::fragment::Fragment;
@@ -408,6 +409,9 @@ pub enum Block {
     /// A picture Atlas rendered as SVG, cleaned and written into the page (see [`Diagram`]). Not inside a split:
     /// its texts carry every language.
     Diagram(Box<Diagram>),
+    /// A rules reference read from a checker's `rule-catalogue/1` export (see [`Rules`]). Not inside a split: each
+    /// rule is written once, its labels in every language. At most one per page.
+    Rules(Rules),
 }
 
 impl Block {
@@ -504,6 +508,19 @@ impl Term {
             .filter(|p| !p.trim().is_empty())
             .collect()
     }
+}
+
+/// A `rules` block: `from` names the JSON a checker prints for its rules (schema `rule-catalogue/1`), read by the
+/// loader into `catalogue`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Rules {
+    /// Path of the export, inside the page folder (`rules.json`).
+    pub from: String,
+    /// What the file holds; filled by the loader, never written in the spec.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub catalogue: Option<Box<Catalogue>>,
 }
 
 /// A `features` block: `from` names the JSON written by HQ's `docs-features list --json` (schema
@@ -959,6 +976,27 @@ impl Spec {
             for b in blocks {
                 match b {
                     Block::Diagram(d) => f(d)?,
+                    other => walk(other.children_mut().unwrap_or_default(), f)?,
+                }
+            }
+            Ok(())
+        }
+        for tab in &mut self.tabs {
+            walk(&mut tab.blocks, f)?;
+        }
+        Ok(())
+    }
+
+    /// Call `f` with every `rules` block, in document order (the loader reads their exports).
+    ///
+    /// # Errors
+    ///
+    /// The first error `f` returns; the blocks after it are not visited.
+    pub fn rules_mut<E>(&mut self, f: &mut dyn FnMut(&mut Rules) -> Result<(), E>) -> Result<(), E> {
+        fn walk<E>(blocks: &mut [Block], f: &mut dyn FnMut(&mut Rules) -> Result<(), E>) -> Result<(), E> {
+            for b in blocks {
+                match b {
+                    Block::Rules(r) => f(r)?,
                     other => walk(other.children_mut().unwrap_or_default(), f)?,
                 }
             }

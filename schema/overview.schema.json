@@ -434,6 +434,19 @@
           "required": [
             "diagram"
           ]
+        },
+        {
+          "description": "A rules reference read from a checker's `rule-catalogue/1` export (see [`Rules`]). Not inside a split: each\nrule is written once, its labels in every language. At most one per page.",
+          "type": "object",
+          "properties": {
+            "rules": {
+              "$ref": "#/$defs/Rules"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "rules"
+          ]
         }
       ]
     },
@@ -1022,6 +1035,20 @@
           "type": "string",
           "const": "dropped"
         }
+      ]
+    },
+    "Rules": {
+      "description": "A `rules` block: `from` names the JSON a checker prints for its rules (schema `rule-catalogue/1`), read by the\nloader into `catalogue`.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "description": "Path of the export, inside the page folder (`rules.json`).",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "from"
       ]
     },
     "Site": {

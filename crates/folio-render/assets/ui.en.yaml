@@ -59,3 +59,24 @@ back-home: Back to the start page
 breadcrumb: Breadcrumb
 share: Share
 section-link: Link to this section
+rule-index: Rules by id
+rule-what: What
+rule-fix: How to fix
+rule-basis: Basis
+rule-bad: Example that raises it
+rule-good: Example that passes
+rule-reason: Reason
+rule-paths: Limited to
+rule-skips: Skipped paths
+rule-args: Arguments
+rule-since: Since
+rule-weight: Weight
+rule-options: Options
+rule-off: "Off"
+rule-outside: Checks outside the catalogue
+fix-safe: Safe fix
+fix-unsafe: Unsafe fix
+fix-none: No fix
+basis-sourced: Source
+basis-measured: Measured
+basis-judgment: Judgment
