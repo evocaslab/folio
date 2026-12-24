@@ -385,14 +385,7 @@ fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
         scripts: &scripts,
     };
     let csp = policy(site, &bundle, &panes);
-    let words = site::Words {
-        menu: chrome("menu", None),
-        analytics: chrome("analytics", None),
-        breadcrumb: chrome("breadcrumb", None),
-        share: chrome("share", None),
-        copied: chrome("copied", None),
-        section_link: chrome("section-link", None),
-    };
+    let words = site::Words::new(&ui, langs);
     if site.is_some() {
         panes = site::anchors(&panes, &words, langs);
     }

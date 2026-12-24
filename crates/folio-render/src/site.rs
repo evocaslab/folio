@@ -24,6 +24,21 @@ pub(crate) struct Words {
     pub analytics: Text,
 }
 
+impl Words {
+    /// The built-in words in `langs`.
+    pub(crate) fn new(ui: &Interface, langs: &[Language]) -> Self {
+        let word = |key: &str| ui.text(key, None, langs);
+        Self {
+            menu: word("menu"),
+            analytics: word("analytics"),
+            breadcrumb: word("breadcrumb"),
+            share: word("share"),
+            copied: word("copied"),
+            section_link: word("section-link"),
+        }
+    }
+}
+
 /// The script a site adds to the page's own: the share button and the copy on a heading link.
 pub(crate) const JS: &str = include_str!("../assets/site.js");
 
