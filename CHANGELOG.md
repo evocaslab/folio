@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A logo (a letter mark in the family colours), favicon and icon files, built from `brand/brand.yaml`.
 - A `rules: {from: rules.json}` block builds a checker's rules reference from its `rule-catalogue/1` export: an index,
   one anchor per rule id (`#rule-<id>`), a fix badge, the examples, and rules that are off with their reason. A changed
   export makes the page stale; an export folio does not understand fails the build

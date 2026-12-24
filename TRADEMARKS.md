@@ -1,7 +1,7 @@
 # Name
 
 The folio name belongs to EvoCASLab. The licences of this repository (MIT, Apache-2.0, CC BY 4.0) do not grant any
-right to use it. folio has no logo of its own.
+right to use it. The logo of folio (`brand/generated/`) belongs to EvoCASLab on the same terms.
 
 **You may, without asking:**
 

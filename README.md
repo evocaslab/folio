@@ -1,4 +1,4 @@
-# folio
+# <picture><source media="(prefers-color-scheme: dark)" srcset="brand/generated/wordmark-dark.svg"><img alt="folio" src="brand/generated/wordmark.svg" height="56"></picture>
 
 folio is a small Rust tool that builds one self-contained overview page from YAML and Markdown sources, for projects
 that want their overview, brand, decisions and open questions on one offline page.
