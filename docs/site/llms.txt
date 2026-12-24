@@ -12,7 +12,6 @@ One overview page from YAML and Markdown, offline, same bytes every run.
 
 ## Links
 
-- [EvoCASLab docs](https://docs.evocaslab.com/)
 - [Source](https://github.com/evocaslab/folio)
 - [Licence](https://github.com/evocaslab/folio/blob/main/LICENSE)
 - [Security policy](https://github.com/evocaslab/folio/blob/main/SECURITY.md)

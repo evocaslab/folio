@@ -317,7 +317,7 @@ mod tests {
         );
         let out = anchors(panes, &words(), &[]);
         assert!(out.contains(r##"href="#pan-a""##), "{out}");
-        assert!(out.contains(r##"</a><details class="fold" id="sec-1-en""##), "{out}");
+        assert!(out.contains(r#"</a><details class="fold" id="sec-1-en""#), "{out}");
         assert!(out.contains("<summary><h3>One</h3></summary>"), "{out}");
         assert!(out.contains(r#"<h3 id="h-two-words">"#), "{out}");
         assert!(out.contains(r#"<h3 id="h-two-words-2">"#), "{out}");
