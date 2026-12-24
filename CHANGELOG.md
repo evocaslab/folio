@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A logo (a letter mark in the family colours), favicon and icon files, built from `brand/brand.yaml`.
 - Site mode: the new `site.source` key (an `https://` base ending in `/`) makes the Markdown's relative links, such
   as `docs/usage.md`, point at the sources online; before, they answered 404 on the published site.
 - Site mode: every `h2` and `h3` has a link to itself, the header has a share button, and the new `site.home` key
