@@ -1,0 +1,5 @@
+# Scanner settings (ommascan). The charts fixture page is generated: its script is the vendored chart.js, which is
+# scanned at its source. Inside HTML that script's inline suppressions hide nothing and are reported as unused.
+# The scanner names the excluded page under "Not checked".
+[scan]
+exclude = ["fixtures/charts/overview.html"]
