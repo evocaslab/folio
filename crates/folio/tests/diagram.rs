@@ -89,3 +89,26 @@ fn a_foreign_script_fails_the_build_and_handlers_and_references_never_reach_the_
         assert!(!html.contains(gone), "{gone} reached the page");
     }
 }
+
+#[test]
+fn a_box_with_its_inside_view_on_the_page_is_a_link_to_it() {
+    let html = fs::read_to_string(fixture().join("overview.html")).unwrap();
+    assert!(html.contains(r##"<a href="#diagram-pickup" id="containers/api""##));
+    assert!(html.contains(r#"id="diagram-pickup""#));
+}
+
+#[test]
+fn a_link_to_a_box_no_figure_has_fails_check() {
+    let dir = variant("unknown-box", "");
+    let source = dir.join("OVERVIEW.md");
+    let text = fs::read_to_string(&source).unwrap();
+    fs::write(&source, text.replace("#containers/api", "#containers/nope")).unwrap();
+    assert!(folio("build", &dir).status.success());
+    let out = folio("check", &dir);
+    assert!(!out.status.success());
+    let said = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        said.contains("link-unresolved") && said.contains("containers/nope"),
+        "{said}"
+    );
+}

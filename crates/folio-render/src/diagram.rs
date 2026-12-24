@@ -1,28 +1,38 @@
 //! The `diagram` block: the cleaned SVG in a `figure`, and the one style and script a page with diagrams needs.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-use folio_core::{ATLAS_PAGE_SCRIPT, ATLAS_STYLE, CleanDiagram, Diagram, Input, Spec, clean_svg};
+use folio_core::{
+    ATLAS_PAGE_SCRIPT, ATLAS_STYLE, CleanDiagram, Diagram, Input, Spec, clean_svg_linked, diagram_anchor, view_of,
+};
 
-use crate::RenderError;
-use crate::html::spans;
+use crate::html::{esc, spans};
+use crate::{RenderError, ui};
 
 const PAGE_CSS: &str = include_str!("../assets/diagram-page.css");
 
-fn clean(diagram: &Diagram) -> Result<CleanDiagram, RenderError> {
-    clean_svg(&diagram.loaded).map_err(|why| RenderError::Diagram(format!("{}: {why}", diagram.svg)))
+/// The views the page draws: a box may link only to one of them.
+fn views(spec: &Spec) -> BTreeSet<String> {
+    spec.diagrams().iter().filter_map(|d| view_of(&d.loaded)).collect()
+}
+
+fn clean(diagram: &Diagram, views: &BTreeSet<String>) -> Result<CleanDiagram, RenderError> {
+    clean_svg_linked(&diagram.loaded, views).map_err(|why| RenderError::Diagram(format!("{}: {why}", diagram.svg)))
 }
 
 pub(crate) fn block(input: &Input, diagram: &Diagram) -> Result<String, RenderError> {
     let langs = &input.spec.languages;
-    let picture = clean(diagram)?;
+    let picture = clean(diagram, &views(&input.spec))?;
+    let mentioned = ui::Interface::builtin()?.text("mentioned-in", None, langs);
     Ok(format!(
-        "<figure class=\"diagram {}\">\n{}\n<figcaption><b>{}</b> {}</figcaption>\n</figure>",
+        "<figure class=\"diagram {}\" id=\"{}\">\n{}\n<figcaption><b>{}</b> {}</figcaption>\n<span data-mentioned hidden>{}</span>\n</figure>",
         picture.class,
+        esc(&diagram_anchor(&picture.view)),
         picture.svg,
         spans(&diagram.title, langs),
         spans(&diagram.summary, langs),
+        spans(&mentioned, langs),
     ))
 }
 
@@ -34,8 +44,9 @@ pub(crate) fn assets(spec: &Spec) -> Result<(String, String, Option<&'static str
         return Ok((String::new(), String::new(), None));
     }
     let mut sheets = BTreeMap::new();
+    let views = views(spec);
     for diagram in diagrams {
-        let picture = clean(diagram)?;
+        let picture = clean(diagram, &views)?;
         sheets.insert(picture.class, picture.css);
     }
     let mut css = format!("{PAGE_CSS}{ATLAS_STYLE}");

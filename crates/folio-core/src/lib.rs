@@ -25,7 +25,9 @@ pub mod theme_check;
 
 pub use chart::{AxisType, CHART_POINT_BUDGET, Chart, ChartAxis, ChartData, ChartKind, ChartReference, Row};
 pub use check::{CONTRACT, Finding, validate};
-pub use diagram::{ATLAS_PAGE_SCRIPT, ATLAS_STYLE, CleanDiagram, Diagram, clean_svg};
+pub use diagram::{
+    ATLAS_PAGE_SCRIPT, ATLAS_STYLE, CleanDiagram, Diagram, clean_svg, clean_svg_linked, diagram_anchor, view_of,
+};
 pub use fields::field_findings;
 pub use fragment::{
     FRAGMENT_VERSION, FontRef, FontWeight, Fragment, FragmentSection, Generator, Manifest, SourceRef, Tag,
