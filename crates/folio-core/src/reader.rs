@@ -5,13 +5,16 @@
 //! root; [`Baseline`] keeps a SHA-256 and a length per language, and [`compare`] says which languages changed and
 //! shows the changed lines. Pure: the caller reads and writes the files.
 //!
-//! API facts (scraper 0.29): `Html::parse_document` never fails; `ElementRef::wrap(node)` is `None` for a text node;
-//! `ElementRef::children()` yields the child nodes in document order.
+//! API facts (html5ever 0.40): `parse_document(..).one(html)` never fails; `RcDom::document` holds the root element
+//! among its children; `Node::children` is in document order. Adjacent inline text joins with no added space, as a
+//! reader sees it.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use scraper::{ElementRef, Html, Node};
+use html5ever::tendril::TendrilSink as _;
+use html5ever::{ParseOpts, parse_document};
+use markup5ever_rcdom::{Node, NodeData, RcDom};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -74,9 +77,12 @@ pub type ReaderView = BTreeMap<String, Vec<String>>;
 /// Reduces `html` to its reader view.
 #[must_use]
 pub fn reader_view(html: &str) -> ReaderView {
-    let doc = Html::parse_document(html);
+    let doc = parse_document(RcDom::default(), ParseOpts::default()).one(html);
     let mut walk = Walk::default();
-    walk.element(doc.root_element(), COMMON, true);
+    // the only element child of the document is `<html>`
+    for node in doc.document.children.borrow().iter() {
+        walk.element(node, COMMON, true);
+    }
     walk.flush();
     walk.view
 }
@@ -105,13 +111,18 @@ impl Walk {
         self.view.entry(lang.to_owned()).or_default().push(line);
     }
 
-    fn element(&mut self, el: ElementRef<'_>, lang: &str, root: bool) {
-        let name = el.value().name();
+    fn element(&mut self, node: &Node, lang: &str, root: bool) {
+        let NodeData::Element { name, attrs, .. } = &node.data else {
+            return;
+        };
+        let name: &str = &name.local;
         if SKIPPED.contains(&name) {
             return;
         }
+        let attrs = attrs.borrow();
+        let attr = |key: &str| attrs.iter().find(|a| &*a.name.local == key).map(|a| &*a.value);
         // the root's own `lang` is the page default, not a section
-        let own = if root { None } else { el.value().attr("lang") };
+        let own = if root { None } else { attr("lang") };
         let lang = own.unwrap_or(lang);
         let block = BLOCKS.contains(&name);
         let level = name
@@ -126,19 +137,19 @@ impl Walk {
         if level.is_some() {
             self.heading = level;
         }
-        for child in el.children() {
-            match child.value() {
-                Node::Text(text) => self.buffer.push_str(text),
-                Node::Element(_) => {
-                    if let Some(child) = ElementRef::wrap(child) {
-                        self.element(child, lang, false);
-                    }
+        for child in node.children.borrow().iter() {
+            match &child.data {
+                NodeData::Text { contents } => self.buffer.push_str(&contents.borrow()),
+                NodeData::Element { .. } => {
+                    self.element(child, lang, false);
+                    // the text after a child in another language belongs to this element's language again
+                    lang.clone_into(&mut self.lang);
                 }
                 _ => {}
             }
         }
         if name == "a"
-            && let Some(href) = el.value().attr("href")
+            && let Some(href) = attr("href")
             && !self.buffer.trim().is_empty()
         {
             let _ = write!(self.buffer, " <{href}>");
@@ -319,6 +330,20 @@ mod tests {
             vec!["## Gate", "Read the guide <https://example.org/a> first."]
         );
         assert_eq!(view["uk"], vec!["Спочатку прочитайте."]);
+    }
+
+    #[test]
+    fn inline_text_joins_as_read_and_blocks_stay_apart() {
+        let view = reader_view("<p>un<b>believ</b>able <i>but</i> true</p><p>one</p><p>two<br>three</p>");
+        assert_eq!(view[COMMON], vec!["unbelievable but true", "one", "two", "three"]);
+    }
+
+    #[test]
+    fn text_after_a_section_in_another_language_keeps_its_own() {
+        let view = reader_view(r#"<div lang="en">before<span lang="uk">Привіт</span>after</div>"#);
+        // the first `lang` is below the root `<html>`, so it is a section
+        assert_eq!(view["en"], vec!["before", "after"]);
+        assert_eq!(view["uk"], vec!["Привіт"]);
     }
 
     #[test]

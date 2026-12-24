@@ -21,6 +21,10 @@ askama = "0.16"
 clap = { version = "4", features = ["derive"] }
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 scraper = ">=0.20, <1"
+# The reader view parses a page at run time with these two (MIT or Apache-2.0); `scraper` stays for tests only, because
+# its selector crates are MPL-2.0. `markup5ever_rcdom` is html5ever's own tree and follows its version.
+html5ever = "0.40"
+markup5ever_rcdom = "0.40"
 roxmltree = "0.21"
 schemars = "1"
 serde_json = "1"
