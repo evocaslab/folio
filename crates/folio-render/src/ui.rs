@@ -36,6 +36,7 @@ const KEYS: [&str; 56] = [
     "print",
     "search",
     "search-none",
+    "mentioned-in",
     "filter",
     "sort",
     "copy",
