@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- YAML is read by serde-saphyr 3: a quoted or block scalar is now a string, so a numeric or boolean key written as
+  `level: "2"` is refused (write `level: 2`), and `!int`-style tags are application tags (use `!!int`).
+
 ## 0.1.0 (2026-12-23)
 
 - A card chip can say a state, `{state: ok|warn|todo|blocked|unknown, text}`; `folio check` warns (`tab-order`) when the
