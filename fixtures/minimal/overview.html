@@ -3,7 +3,7 @@
 <html lang="en" class="no-js">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-m+UeedcZaeq4Z4yoh27Maq1W1W9/rVaJlbnupRbM6nQ='; style-src-attr 'unsafe-inline'; script-src 'sha256-joJXf19vmH6ZF8vW0F6KDt47n448ltzHKK+W4QQnMY4=' 'sha256-LFKWe8BEtvEesCsuOs26XDzb3Ahu5ViCvFCVbTed60w='; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-m+UeedcZaeq4Z4yoh27Maq1W1W9/rVaJlbnupRbM6nQ='; style-src-attr 'unsafe-inline'; script-src 'sha256-joJXf19vmH6ZF8vW0F6KDt47n448ltzHKK+W4QQnMY4=' 'sha256-YS3xPAn4TAf02RrGpyPwkSYMMk7PflU0xqwPmedxBx0='; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="generator" content="folio 0.1.0">
@@ -683,7 +683,7 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
   [].forEach.call(document.querySelectorAll('[data-setpalette]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-setpalette')===st.pal?'true':'false')});
   var sl=document.querySelectorAll('[data-setlevel]'); if(sl.length)root.setAttribute('data-level',st.level);
   [].forEach.call(sl,function(b){b.setAttribute('aria-pressed',b.getAttribute('data-setlevel')===st.level?'true':'false')});
-  about(); syncBook(); build();
+  about(); syncBook(); build(); mentions();
  }
  /* the text of an element in the current language */
  function tx(n){var o='';for(var c=n.firstChild;c;c=c.nextSibling){
@@ -778,7 +778,33 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
  function jump(id){var el=document.getElementById(id); if(!el||TABS.indexOf(id)>=0)return false;
   var p=el.closest('[role=tabpanel]'); if(p)show(p.id.slice(4),false,true);
   for(var d=el.closest('details');d;d=d.parentElement&&d.parentElement.closest('details'))d.open=true;
-  reveal(el); fit(); el.scrollIntoView(); return true;}
+  reveal(el); fit(); el.scrollIntoView(); pin(el); return true;}
+ function shown(e){for(var n=e;n&&n!==document.body;n=n.parentElement){var l=n.getAttribute('data-l'); if(l&&l!==st.lang)return false;}return true;}
+ /* diagrams: a link or a search hit to a box pins it, so Atlas lights its path (its script runs after this one) */
+ var BOXES='svg[data-atlas] g.node,svg[data-atlas] .atlas-node';
+ function box(el){return el&&el.matches&&el.matches(BOXES)?el:null;}
+ function pin(el){var b=box(el); if(!b)return;
+  function go(){if(b.classList.contains('atlas-sel'))return; var ev=new MouseEvent('click',{bubbles:true,cancelable:true}); ev.preventDefault(); b.dispatchEvent(ev);}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go); else go();}
+ function boxName(b){var t=b.querySelector('title'); return (b.getAttribute('aria-label')||(t&&t.textContent)||'').trim();}
+ /* a box's tooltip also lists the sections that link to it, in the page's language */
+ function mentions(){
+  var heads={},head='';
+  [].forEach.call(document.querySelectorAll('[role=tabpanel] h2,[role=tabpanel] h3,[role=tabpanel] h4,[role=tabpanel] a[href^="#"]'),function(e){
+   if(!shown(e))return; if(/^h\d$/i.test(e.tagName)){head=tx(e);return;}
+   var id=(e.getAttribute('href')||'').slice(1); if(!box(document.getElementById(id)))return;
+   var list=heads[id]=heads[id]||[]; if(head&&list.indexOf(head)<0)list.push(head);});
+  [].forEach.call(document.querySelectorAll(BOXES),function(b){
+   var t=b.querySelector('title'),f=b.closest('figure'),w=f&&(f.querySelector('[data-mentioned] [data-l="'+st.lang+'"]')||f.querySelector('[data-mentioned]')); if(!t||!w)return;
+   if(!b.hasAttribute('aria-label'))b.setAttribute('aria-label',boxName(b));
+   var list=heads[b.id]; t.textContent=b.getAttribute('aria-label')+(list?' · '+tx(w)+': '+list.join(', '):'');});}
+ /* a box that is a link to its inside view is no toggle button: drop the state Atlas writes on it */
+ if(window.MutationObserver)[].forEach.call(document.querySelectorAll('svg[data-atlas] a.atlas-node'),function(a){
+  new MutationObserver(function(){if(a.hasAttribute('aria-pressed'))a.removeAttribute('aria-pressed')}).observe(a,{attributes:true,attributeFilter:['aria-pressed']});});
+ document.addEventListener('click',function(e){
+  var a=e.target.closest&&e.target.closest('a[href^="#"]'); if(!a||e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  var id=(a.getAttribute('href')||'').slice(1); if(!box(document.getElementById(id)))return;
+  e.preventDefault(); try{history.pushState(null,'','#'+id)}catch(x){} jump(id);});
  function route(){location.hash.replace(/^#/,'').split(/[,;&]/).forEach(function(x){x=x.trim();
   try{x=decodeURIComponent(x)}catch(e){} if(TABS.indexOf(x)>=0)show(x,false,true); else if(x)jump(x);});}
  window.addEventListener('hashchange',route);
@@ -828,21 +854,20 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
  if(qi){
   var sw=document.getElementById('search'),hl=document.getElementById('hits'),nh=document.getElementById('nohits'),cur=-1,hits=[];
   sw.hidden=false;
-  function shown(e){for(var n=e;n&&n!==document.body;n=n.parentElement){var l=n.getAttribute('data-l'); if(l&&l!==st.lang)return false;}return true;}
   function mark(i){var o=hl.children; if(cur>=0&&o[cur])o[cur].setAttribute('aria-selected','false');
    cur=i; if(o[i]){o[i].setAttribute('aria-selected','true'); qi.setAttribute('aria-activedescendant',o[i].id); o[i].scrollIntoView({block:'nearest'});}
    else qi.removeAttribute('aria-activedescendant');}
   function clear(){hl.textContent='';hl.hidden=true;nh.hidden=true;qi.setAttribute('aria-expanded','false');hits=[];mark(-1);}
   function go(e){clear();var p=e.closest('[role=tabpanel]'); if(p)show(p.id.slice(4),false,true);
    for(var d=e.closest('details');d;d=d.parentElement&&d.parentElement.closest('details'))d.open=true;
-   reveal(e); fit(); e.scrollIntoView({block:'center'});e.classList.add('hit'); setTimeout(function(){e.classList.remove('hit')},2500);}
+   reveal(e); fit(); e.scrollIntoView({block:'center'});e.classList.add('hit'); setTimeout(function(){e.classList.remove('hit')},2500); pin(e);}
   function find(){clear(); var q=qi.value.trim().toLowerCase(); if(q.length<2)return;
-   var els=document.querySelectorAll('[role=tabpanel] h2,[role=tabpanel] h3,[role=tabpanel] h4,[role=tabpanel] p,[role=tabpanel] li,[role=tabpanel] td,[role=tabpanel] th,[role=tabpanel] pre,[role=tabpanel] summary');
+   var els=document.querySelectorAll('[role=tabpanel] h2,[role=tabpanel] h3,[role=tabpanel] h4,[role=tabpanel] p,[role=tabpanel] li,[role=tabpanel] td,[role=tabpanel] th,[role=tabpanel] pre,[role=tabpanel] summary,[role=tabpanel] svg[data-atlas] g.node,[role=tabpanel] svg[data-atlas] .atlas-node');
    var head='';
    for(var i=0;i<els.length&&hits.length<30;i++){var e=els[i];
     if(/^H/.test(e.tagName)){if(shown(e))head=tx(e);}
     if(!shown(e)||e.querySelector('p,li,td,th,pre,summary'))continue;
-    var t=tx(e),k=t.toLowerCase().indexOf(q); if(k<0)continue;
+    var t=box(e)?boxName(e):tx(e),k=t.toLowerCase().indexOf(q); if(k<0)continue;
     var pn=e.closest('[role=tabpanel]');
     hits.push({e:e,tab:pn.getAttribute('data-title')||'',head:head,snip:(k>40?'…':'')+t.slice(Math.max(0,k-40),k+80)});}
    if(!hits.length){nh.hidden=false;return;}
