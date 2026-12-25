@@ -173,7 +173,7 @@ fn run(cli: &Cli) -> Result<ExitCode> {
 /// The reader view of the page at `path` (a page file, or a folder with the built page).
 fn page_view(path: &std::path::Path) -> Result<folio_core::reader::ReaderView> {
     let file = if path.is_dir() {
-        path.join(OUTPUT)
+        folio_load::inside(path, OUTPUT)?
     } else {
         path.to_path_buf()
     };
@@ -211,12 +211,12 @@ fn reader(page: &std::path::Path, write: Option<&std::path::Path>) -> Result<Exi
 /// `folio check --reader`: exit 1 with a diff when the reading text differs from the baseline.
 fn reader_check(page: &std::path::Path, baseline: &std::path::Path) -> Result<ExitCode> {
     let view = page_view(page)?;
-    let text = std::fs::read_to_string(baseline).with_context(|| format!("reading {}", baseline.display()))?;
+    let text = folio_load::read_page(baseline)?.with_context(|| format!("{} does not exist", baseline.display()))?;
     let saved: folio_core::reader::Baseline =
         serde_json::from_str(&text).with_context(|| format!("parsing {}", baseline.display()))?;
-    let old = std::fs::read_to_string(lines_file(baseline))
-        .ok()
-        .map(|t| folio_core::reader::parse_view(&t));
+    let old = folio_load::read_page(&lines_file(baseline))?
+        .as_deref()
+        .map(folio_core::reader::parse_view);
     let diff = folio_core::reader::compare(&saved, &view, old.as_ref());
     let mut stdout = std::io::stdout();
     if diff.is_empty() {
@@ -294,7 +294,7 @@ fn findings(dir: &std::path::Path, site: Option<&std::path::Path>) -> Vec<Findin
         out.extend(folio_core::theme_findings(theme, &input.theme_css));
         return out;
     }
-    let committed = folio_load::read_page(&dir.join(OUTPUT));
+    let committed = folio_load::inside(dir, OUTPUT).and_then(|path| folio_load::read_page(&path));
     let mark = committed
         .as_ref()
         .ok()
@@ -359,7 +359,8 @@ fn mark_difference(mark: Option<&Mark>, spec_sha256: &str) -> String {
 
 /// The version mark of the committed page as one phrase for the `ok` line of `folio check`.
 fn mark_summary(dir: &std::path::Path) -> Option<String> {
-    let page = folio_load::read_page(&dir.join(OUTPUT)).ok()??;
+    let path = folio_load::inside(dir, OUTPUT).ok()?;
+    let page = folio_load::read_page(&path).ok()??;
     let mark = Mark::from_page(&page)?;
     let commit = mark.commit.as_deref().map_or("no commit", |c| c.get(..12).unwrap_or(c));
     let dirty = if mark.dirty { " (modified)" } else { "" };
@@ -434,9 +435,9 @@ fn build(dir: &std::path::Path, check: bool, reproducible: bool, site: Option<&s
     if let Some(site_dir) = site {
         return site_cmd::build(dir, &input, site_dir, check);
     }
-    let out = dir.join(OUTPUT);
+    let out = folio_load::inside(dir, OUTPUT)?;
     let current = if check {
-        std::fs::read_to_string(&out).unwrap_or_default()
+        folio_load::read_page(&out)?.unwrap_or_default()
     } else {
         String::new()
     };

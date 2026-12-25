@@ -23,6 +23,7 @@ pub mod schema;
 pub mod source;
 pub mod theme;
 pub mod theme_check;
+pub mod urls;
 
 pub use catalogue::{
     Autofix, Basis, BasisKind, CATALOGUE_SCHEMA_ID, Catalogue, CatalogueError, CatalogueRule, OutsideCheck,

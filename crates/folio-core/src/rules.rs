@@ -14,12 +14,13 @@ use crate::check::{CONTRACT, Finding};
 use crate::fragment::{Tag, start_tags};
 use crate::items;
 use crate::model::{DEFAULT_MAX_BYTES, Spec};
+use crate::urls::{Destination, problem};
 
 /// Two elements of the page share an id.
 pub const ID_DUPLICATE: &str = "id-duplicate";
 /// An in-page link (`href="#x"`) names no id of the page.
 pub const LINK_UNRESOLVED: &str = "link-unresolved";
-/// `http://` or `https://` outside the `href` of a link: the page would fetch or show a network address.
+/// An unsafe URL or a network address outside the `href` of a link.
 pub const NETWORK_REF: &str = "network-ref";
 /// The page is larger than its budget (`check.max_bytes`).
 pub const SIZE_BUDGET: &str = "size-budget";
@@ -146,7 +147,7 @@ pub fn site_findings(spec: &Spec, files: &[(String, String)]) -> Vec<Finding> {
     }
     for (file, html) in files.iter().filter(|(n, _)| n.rsplit('.').next() == Some("html")) {
         let mut csp_seen = false;
-        for tag in markup_tags(html) {
+        for tag in start_tags(html) {
             let here = at(file, html, tag.start);
             if tag.name == "style" || tag.attr("style").is_some() {
                 out.push(Finding::new(
@@ -156,9 +157,10 @@ pub fn site_findings(spec: &Spec, files: &[(String, String)]) -> Vec<Finding> {
                 ));
             }
             let handler = tag.attrs.iter().any(|(n, _)| n.starts_with("on"));
-            let js_link = tag.attrs.iter().any(|(n, v)| {
-                (n == "href" || n == "src") && v.trim_start().to_ascii_lowercase().starts_with("javascript:")
-            });
+            let canonical = tag.name == "link" && tag.attr("rel") == Some("canonical");
+            let beacon = analytics && tag.name == "script" && tag.attr("src") == Some(BEACON_SCRIPT);
+            let url = problem(&tag, canonical || beacon);
+            let js_link = url == Some(Destination::Unsafe);
             if (tag.name == "script" && tag.attr("src").is_none()) || handler || js_link {
                 out.push(Finding::new(
                     SITE_INLINE_SCRIPT,
@@ -181,18 +183,12 @@ pub fn site_findings(spec: &Spec, files: &[(String, String)]) -> Vec<Finding> {
                     ));
                 }
             }
-            let canonical = tag.name == "link" && tag.attr("rel") == Some("canonical");
-            let beacon = analytics && tag.name == "script" && tag.attr("src") == Some(BEACON_SCRIPT);
-            for key in ["src", "href"] {
-                let Some(value) = tag.attr(key) else { continue };
-                let remote = value.starts_with("http://") || value.starts_with("https://") || value.starts_with("//");
-                if remote && tag.name != "a" && !canonical && !beacon {
-                    out.push(Finding::new(
-                        SITE_EXTERNAL,
-                        &here,
-                        format!("{value:?} is another origin: the page may load only its own files"),
-                    ));
-                }
+            if url == Some(Destination::External) {
+                out.push(Finding::new(
+                    SITE_EXTERNAL,
+                    &here,
+                    "the page may load only its own files",
+                ));
             }
         }
         if !csp_seen {
@@ -258,7 +254,7 @@ fn without_css_comments(css: &str) -> String {
 #[must_use]
 pub fn page_findings(file: &str, html: &str, spec: &Spec) -> Vec<Finding> {
     let mut out = Vec::new();
-    let tags = markup_tags(html);
+    let tags = start_tags(html);
     let mut ids = std::collections::BTreeMap::new();
     for tag in &tags {
         if let Some(id) = tag.attr("id")
@@ -319,6 +315,17 @@ fn is_svg_namespace(html: &str, p: usize) -> bool {
 fn network_refs(file: &str, html: &str, tags: &[Tag], site: bool, out: &mut Vec<Finding>) {
     let lower = html.to_ascii_lowercase();
     let code_spans = code_spans(&lower);
+    let mut rejected = std::collections::BTreeSet::new();
+    for tag in tags {
+        if problem(tag, site && site_address_tag(tag)).is_some() {
+            rejected.insert(tag.start);
+            out.push(Finding::new(
+                NETWORK_REF,
+                at(file, html, tag.start),
+                format!("unsafe URL or external resource on <{}>", tag.name),
+            ));
+        }
+    }
     let mut from = 0;
     while let Some(off) = lower.get(from..).and_then(|s| s.find("http")) {
         let p = from + off;
@@ -327,20 +334,22 @@ fn network_refs(file: &str, html: &str, tags: &[Tag], site: bool, out: &mut Vec<
         if !(rest.starts_with("http://") || rest.starts_with("https://")) {
             continue;
         }
-        if code_spans.iter().any(|r| r.contains(&p)) || is_svg_namespace(html, p) {
+        let index = tags.partition_point(|tag| tag.end <= p);
+        let tag = tags.get(index).filter(|tag| tag.start <= p);
+        if is_svg_namespace(html, p) || (tag.is_none() && code_spans.iter().any(|r| r.contains(&p))) {
             continue;
         }
-        let allowed = tags.iter().any(|t| {
-            (t.start..t.end).contains(&p)
-                && ((site && site_address_tag(t))
-                    || t.attrs.iter().any(|(name, value)| {
-                        let link = name == "href" && t.name == "a";
-                        let ns = name == "xmlns" || name.starts_with("xmlns:");
-                        (link || ns)
-                            && html
-                                .get(p..)
-                                .is_some_and(|s| !value.is_empty() && s.starts_with(value.as_str()))
-                    }))
+        let allowed = tag.is_some_and(|t| {
+            rejected.contains(&t.start)
+                || (site && site_address_tag(t))
+                || t.attrs.iter().any(|(name, value)| {
+                    let link = name == "href" && t.name == "a";
+                    let ns = name == "xmlns" || name.starts_with("xmlns:");
+                    (link || ns)
+                        && html
+                            .get(p..)
+                            .is_some_and(|s| !value.is_empty() && s.starts_with(value.as_str()))
+                })
         });
         if !allowed {
             let shown: String = html.get(p..).unwrap_or_default().chars().take(60).collect();
@@ -388,26 +397,6 @@ fn code_spans(lower: &str) -> Vec<std::ops::Range<usize>> {
             out.push(open..open + end);
         }
         from = open + end + 7;
-    }
-    out
-}
-
-/// Start tags that are markup: those inside `<script>` or `<style>` text are dropped.
-fn markup_tags(html: &str) -> Vec<Tag> {
-    let mut out = Vec::new();
-    let mut skip_until = 0;
-    for tag in start_tags(html) {
-        if tag.start < skip_until {
-            continue;
-        }
-        if tag.name == "script" || tag.name == "style" {
-            let close = format!("</{}", tag.name);
-            skip_until = html
-                .get(tag.end..)
-                .and_then(|s| s.to_ascii_lowercase().find(&close))
-                .map_or(html.len(), |e| tag.end + e);
-        }
-        out.push(tag);
     }
     out
 }
@@ -577,6 +566,47 @@ mod tests {
             asset_refs(file, text, &mut out);
             assert_eq!(!out.is_empty(), found, "{file}: {text}");
             assert!(out.iter().all(|f| f.code == SITE_EXTERNAL));
+        }
+    }
+
+    #[test]
+    fn url_attributes_are_checked_after_html_decoding_even_in_code() {
+        let spec = spec(CheckConfig::default());
+        for attr in [
+            "href",
+            "xlink:href",
+            "src",
+            "srcset",
+            "ping",
+            "action",
+            "formaction",
+            "poster",
+        ] {
+            let html = format!("<code><a {attr}=' JaVa&Tab;Scr&#105;pt&colon;run()'>x</a></code>");
+            assert!(
+                codes(&page_findings("p", &html, &spec)).contains(&NETWORK_REF),
+                "{attr}"
+            );
+            let files = [("index.html".to_owned(), html)];
+            assert!(codes(&site_findings(&spec, &files)).contains(&SITE_INLINE_SCRIPT));
+        }
+        for html in [
+            "<code><img src='https://example.org/x'></code>",
+            "<img src='https&colon;//example.org/x'>",
+            "<img srcset='one 1x, javascript:x 2x'>",
+            "<a ping='here //example.org'>",
+            "<a href='data:text/html,abc'>",
+        ] {
+            assert!(codes(&page_findings("p", html, &spec)).contains(&NETWORK_REF), "{html}");
+        }
+        for url in [
+            "mailto:a@b",
+            "https://example.org/",
+            "http://example.org/",
+            "../a?b:c",
+            "#",
+        ] {
+            assert!(page_findings("p", &format!("<a href='{url}'>"), &spec).is_empty());
         }
     }
 

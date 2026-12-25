@@ -201,7 +201,7 @@ fn todo(dir: &Path, lang: &str, json: bool) -> Result<ExitCode> {
 fn set(dir: &Path, lang: &str, from: &Path) -> Result<ExitCode> {
     let (spec, docs) = schema2(dir)?;
     check_lang(&spec, lang)?;
-    let raw = std::fs::read_to_string(from).with_context(|| format!("reading {}", from.display()))?;
+    let raw = folio_load::read_page(from)?.with_context(|| format!("{} does not exist", from.display()))?;
     let answers: Vec<Answer> = serde_json::from_str(&raw).with_context(|| format!("parsing {}", from.display()))?;
     let mut by_doc: BTreeMap<&str, Vec<(String, String)>> = BTreeMap::new();
     for a in &answers {

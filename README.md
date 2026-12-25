@@ -64,6 +64,11 @@ A `theme` file replaces the built-in tokens as a whole, so it must define every 
 [`tokens.css`](https://github.com/evocaslab/folio/blob/main/crates/folio-core/assets/tokens.css). Missing and unknown keys of `overview.yaml` are all reported in
 one run, one `contract` finding each.
 
+Language codes and tab IDs must contain only ASCII letters, digits and dashes. Page files must stay under the
+page folder, with no symlinks along their relative paths. Folio rejects `</style` in theme and fragment CSS.
+Markdown links can use relative paths, fragments, `http:`, `https:` or `mailto:`. Other schemes and URLs starting
+with `//` fail the build. The offline check also rejects external resources such as remote images.
+
 ### Theme variables
 
 `--paper`, `--surface`, `--ink`, `--muted`, `--primary`, `--on-primary`, `--accent`, `--error`, `--focus`, `--line`.
@@ -102,6 +107,9 @@ folder apart from `overview.html`, so committing the built page does not change 
 same bytes. Commit pages built that way. `build --check` and `check` keep the committed page's origin fields and
 compare the folio version, kit tag and spec hash; `check` prints the mark on the line after `ok`.
 
+Folio skips Git status when a filter is configured or Git cannot list the configuration. In that case `dirty`
+stays false even if local sources have changed.
+
 The footer has an About button (the mark, the language, the theme and "copy diagnostics"), the header a Light / Dark /
 System choice that the browser remembers. Both come from the shared UI kit's framework-free layer, vendored in
 `crates/folio-render/assets/ui/` with a `MANIFEST` of hashes that a test checks. Without script the theme follows the
@@ -124,7 +132,8 @@ Before a refactor of markup or style, freeze what a reader reads: `folio reader 
 prints the headings, text and links in reading order per language (`[en]`, `[uk]`; `[-]` is text outside a language
 section) and saves a baseline (a SHA-256 and a length per language) with the lines next to it as `reader.json.txt`.
 After the change, `folio check --reader reader.json overview.html` exits 0 when only markup or style changed, and
-exits 1 with a `-`/`+` line diff when the text changed.
+exits 1 with a `-`/`+` line diff when the text changed. Each input file has a 4 MiB limit. For large comparisons
+Folio shows the middle between the matching first and last lines as a single replacement.
 
 ## Use with AI agents
 
