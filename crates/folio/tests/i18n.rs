@@ -329,6 +329,35 @@ fn an_orphan_unit_is_reported_and_its_heading_shows_english() {
 }
 
 #[test]
+fn import_does_not_take_the_english_of_a_features_file_as_a_translation() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("i18n-import-features");
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    let files = [
+        (
+            "overview.yaml",
+            "name: P\nlanguages:\n  - {code: en, label: EN, name: English}\n  - {code: uk, label: UK, name: U}\n\
+             title: {en: T, uk: Т}\nsources: {en: OVERVIEW.md, uk: OVERVIEW.uk.md}\ntabs:\n  - id: overview\n    \
+             icon: info\n    label: {en: O, uk: О}\n    blocks:\n      - features: {from: features.json}\n",
+        ),
+        ("OVERVIEW.md", "# P\n\nIntro.\n"),
+        ("OVERVIEW.uk.md", "# P\n\nВступ.\n"),
+        (
+            "features.json",
+            r#"{"schema": 1, "features": [{"id": "f.one", "name": "One", "summary": "First.", "status": "built"}]}"#,
+        ),
+    ];
+    for (name, text) in files {
+        fs::write(dir.join(name), text).unwrap();
+    }
+    let out = folio(&["i18n", "import", dir.to_str().unwrap()]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let units = fs::read_to_string(dir.join("i18n/uk/spec.yaml")).unwrap();
+    assert!(units.contains("title"), "{units}");
+    assert!(!units.contains("features.f.one"), "{units}");
+}
+
+#[test]
 fn set_limits_the_answers_file() {
     let dir = variant("large-set", "OVERVIEW.md", PARA, "Edited.");
     let answers = dir.join("answers.json");

@@ -44,12 +44,7 @@ pub fn split_sections(text: &str) -> Result<MdSource, SourceError> {
     let mut start = 0;
     let mut fence: Option<(char, usize)> = None;
     for (idx, line) in line_offsets(text) {
-        match (fence, fence_marker(line)) {
-            // a backtick in the info string makes it inline code, not a fence
-            (None, Some((c, n, info))) if !(c == '`' && info.contains('`')) => fence = Some((c, n)),
-            (Some((open, len)), Some((c, n, info))) if c == open && n >= len && info.trim().is_empty() => fence = None,
-            _ => {}
-        }
+        step_fence(&mut fence, line);
         if fence.is_none() && line.starts_with("## ") {
             parts.push(text.get(start..idx).unwrap_or_default());
             start = idx + 3;
@@ -81,6 +76,16 @@ pub fn split_sections(text: &str) -> Result<MdSource, SourceError> {
         }
     }
     Ok(MdSource { intro, sections })
+}
+
+/// Open or close the fence (its character and length) that `line` opens or closes.
+pub(crate) fn step_fence(fence: &mut Option<(char, usize)>, line: &str) {
+    match (*fence, fence_marker(line)) {
+        // a backtick in the info string makes it inline code, not a fence
+        (None, Some((c, n, info))) if !(c == '`' && info.contains('`')) => *fence = Some((c, n)),
+        (Some((open, len)), Some((c, n, info))) if c == open && n >= len && info.trim().is_empty() => *fence = None,
+        _ => {}
+    }
 }
 
 /// The fence a line is (CommonMark): three or more backticks or tildes, with the text after them.

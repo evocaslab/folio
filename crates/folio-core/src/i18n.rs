@@ -24,6 +24,7 @@ use sha2::{Digest as _, Sha256};
 
 use crate::check::Finding;
 use crate::model::{Block, LangStatus, SOURCE_LANG, Spec, Text};
+use crate::source::step_fence;
 
 /// A unit is stale (its English changed) or missing: an error for a `required` language, a warning for `draft`.
 pub const I18N_STALE: &str = "i18n-stale";
@@ -106,23 +107,14 @@ pub fn is_src_hash(s: &str) -> bool {
 pub fn md_blocks(md: &str) -> Vec<Source> {
     let mut chunks: Vec<String> = Vec::new();
     let mut cur: Vec<&str> = Vec::new();
-    let mut fence: Option<&str> = None;
+    let mut fence = None;
     for line in md.lines() {
-        let t = line.trim_start();
-        match fence {
-            Some(mark) => {
-                if t.starts_with(mark) {
-                    fence = None;
-                }
-                cur.push(line);
-                continue;
-            }
-            None if t.starts_with("```") || t.starts_with("~~~") => {
-                fence = Some(t.get(..3).unwrap_or("```"));
-                cur.push(line);
-                continue;
-            }
-            None => {}
+        let was_fenced = fence.is_some();
+        step_fence(&mut fence, line);
+        // the opening and closing lines belong to the block too
+        if was_fenced || fence.is_some() {
+            cur.push(line);
+            continue;
         }
         if line.trim().is_empty() {
             if !cur.is_empty() {
@@ -143,11 +135,9 @@ pub fn md_blocks(md: &str) -> Vec<Source> {
     for (i, chunk) in chunks.into_iter().enumerate() {
         if let Some(head) = chunk.strip_prefix("## ") {
             let num: String = head.chars().take_while(char::is_ascii_digit).collect();
-            section = if num.is_empty() {
-                format!("x{i}")
-            } else {
-                format!("s{num}")
-            };
+            // only `12.` is a section number; `2026 Q1` is a heading that starts with digits
+            let numbered = !num.is_empty() && head.trim_start_matches(&num).trim_start().starts_with('.');
+            section = if numbered { format!("s{num}") } else { format!("x{i}") };
             k = 0;
             // a heading with text right under it (no blank line) is two units
             let (line, rest) = chunk.split_once('\n').unwrap_or((&chunk, ""));
@@ -204,6 +194,9 @@ pub fn spec_texts_mut(spec: &mut Spec, f: &mut dyn FnMut(&str, &mut Text)) {
     }
     if let Some(site) = &mut spec.site {
         f("site.description", &mut site.description);
+        if let Some(home) = &mut site.home {
+            f("site.home.label", &mut home.label);
+        }
         for (key, links) in [("menu", &mut site.menu), ("footer", &mut site.footer)] {
             for (i, link) in links.iter_mut().enumerate() {
                 f(&format!("site.{key}.{i}"), &mut link.label);
@@ -671,6 +664,34 @@ mod tests {
         assert_eq!(src_hash("a  \r\nb\n"), src_hash("a\nb"));
         assert_ne!(src_hash("a"), src_hash("b"));
         assert!(is_src_hash(&src_hash("x")));
+    }
+
+    #[test]
+    fn the_breadcrumb_label_of_a_site_is_translated() {
+        let mut spec: Spec = serde_json::from_value(serde_json::json!({
+            "name": "T", "languages": [{"code": "en", "label": "En", "name": "English"}],
+            "title": "T", "sources": "OVERVIEW.md", "tabs": [],
+            "site": {"url": "https://example.org/", "description": "D",
+                "home": {"label": "Up", "href": "https://example.org/"}}
+        }))
+        .unwrap();
+        let ids: Vec<String> = spec_sources(&spec, "en").into_iter().map(|s| s.id).collect();
+        assert!(ids.contains(&"site.home.label".to_owned()), "{ids:?}");
+        fill_spec(&mut spec, "uk", &BTreeMap::new());
+        let home = spec.site.and_then(|s| s.home).unwrap();
+        assert_eq!(home.label.get("uk").map(String::as_str), Some("Up"));
+    }
+
+    #[test]
+    fn fences_open_and_close_as_commonmark_reads_them() {
+        let ids = |md: &str| md_blocks(md).into_iter().map(|b| b.id).collect::<Vec<_>>();
+        // inline backticks open no fence
+        assert_eq!(ids("```x``` is inline\n\n## 1. One\n"), ["top.b1", "s1.h"]);
+        // a shorter fence does not close a longer one
+        assert_eq!(ids("````md\n```\n\nstill code\n````\n\nafter\n"), ["top.b1", "top.b2"]);
+        // headings that only start with digits keep apart
+        let found = ids("## 2026 Q1\n\n## 2026 Q2\n");
+        assert_ne!(found[0], found[1], "{found:?}");
     }
 
     #[test]
