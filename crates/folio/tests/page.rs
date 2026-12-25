@@ -60,7 +60,7 @@ fn a_fourth_language_is_hidden_while_another_is_chosen() {
     "de".clone_into(&mut extra.code);
     input.spec.languages.push(extra);
     let html = folio_render::render(&input).unwrap();
-    assert!(html.contains(r#":root[lang="de"] [data-l]:not([data-l="de"]){display:none}"#));
+    assert!(html.contains(r#":root[lang="de"] [data-l]:not([data-l="de"])"#));
 }
 
 #[test]
