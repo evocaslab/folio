@@ -125,7 +125,9 @@ const STATES: [State; 4] = [
 #[must_use]
 pub fn theme_findings(file: &str, css: &str) -> Vec<Finding> {
     let mut rules = Vec::new();
-    parse(&strip_comments(css), Media::Any, &mut rules);
+    if parse(&strip_comments(css), Media::Any, &mut rules, 32).is_err() {
+        return vec![Finding::new(THEME_TOKEN, file, "CSS nesting exceeds 32 levels")];
+    }
     let mut out = Vec::new();
     for dark in [false, true] {
         let scheme = if dark { "dark" } else { "light" };
@@ -251,7 +253,8 @@ fn strip_comments(css: &str) -> String {
 }
 
 /// Appends the `:root` rules of `css`, which is a list of `prelude{body}` blocks.
-fn parse(css: &str, media: Media, out: &mut Vec<Rule>) {
+fn parse(css: &str, media: Media, out: &mut Vec<Rule>, remaining: u8) -> Result<(), ()> {
+    let next = remaining.checked_sub(1).ok_or(())?;
     let mut rest = css;
     while let Some((prelude, after)) = rest.split_once('{') {
         let mut depth = 1_u32;
@@ -279,9 +282,9 @@ fn parse(css: &str, media: Media, out: &mut Vec<Rule>) {
                 "@mediascreen" | "@mediaall" => media,
                 _ => continue,
             };
-            parse(body, inner, out);
+            parse(body, inner, out, next)?;
         } else if squeezed.starts_with("@supports") || squeezed.starts_with("@layer") {
-            parse(body, media, out);
+            parse(body, media, out, next)?;
         } else {
             for selector in squeezed.split(',') {
                 if let Some(root) = root(selector) {
@@ -299,6 +302,7 @@ fn parse(css: &str, media: Media, out: &mut Vec<Rule>) {
             }
         }
     }
+    Ok(())
 }
 
 /// The kind of a selector without spaces and quotes, when it selects the root element.
@@ -325,6 +329,12 @@ mod tests {
 
     fn messages(css: &str) -> Vec<String> {
         theme_findings("t.css", css).into_iter().map(|f| f.message).collect()
+    }
+
+    #[test]
+    fn too_many_nested_layers_are_reported() {
+        let css = format!("{}{DEFAULT_THEME}{}", "@layer{".repeat(100), "}".repeat(100));
+        assert!(messages(&css).iter().any(|m| m.contains("nesting")));
     }
 
     #[test]

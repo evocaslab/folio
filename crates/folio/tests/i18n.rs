@@ -327,3 +327,23 @@ fn an_orphan_unit_is_reported_and_its_heading_shows_english() {
         "the English section heading is not marked"
     );
 }
+
+#[test]
+fn set_limits_the_answers_file() {
+    let dir = variant("large-set", "OVERVIEW.md", PARA, "Edited.");
+    let answers = dir.join("answers.json");
+    fs::File::create(&answers)
+        .unwrap()
+        .set_len(folio_load::MAX_FILE_BYTES + 1)
+        .unwrap();
+    let out = folio(&[
+        "i18n",
+        "set",
+        dir.to_str().unwrap(),
+        "--lang",
+        "uk",
+        "--from",
+        answers.to_str().unwrap(),
+    ]);
+    assert!(String::from_utf8_lossy(&out.stderr).contains("larger than"));
+}

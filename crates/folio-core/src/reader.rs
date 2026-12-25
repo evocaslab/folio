@@ -14,7 +14,7 @@ use std::fmt::Write as _;
 
 use html5ever::tendril::TendrilSink as _;
 use html5ever::{ParseOpts, parse_document};
-use markup5ever_rcdom::{Node, NodeData, RcDom};
+use markup5ever_rcdom::{Handle, NodeData, RcDom};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -81,7 +81,7 @@ pub fn reader_view(html: &str) -> ReaderView {
     let mut walk = Walk::default();
     // the only element child of the document is `<html>`
     for node in doc.document.children.borrow().iter() {
-        walk.element(node, COMMON, true);
+        walk.element(node);
     }
     walk.flush();
     walk.view
@@ -111,53 +111,84 @@ impl Walk {
         self.view.entry(lang.to_owned()).or_default().push(line);
     }
 
-    fn element(&mut self, node: &Node, lang: &str, root: bool) {
-        let NodeData::Element { name, attrs, .. } = &node.data else {
-            return;
-        };
-        let name: &str = &name.local;
-        if SKIPPED.contains(&name) {
-            return;
+    fn element(&mut self, root: &Handle) {
+        enum Step {
+            Visit(Handle),
+            Close {
+                boundary: bool,
+                lang: Option<String>,
+                heading: Option<usize>,
+                href: Option<String>,
+            },
         }
-        let attrs = attrs.borrow();
-        let attr = |key: &str| attrs.iter().find(|a| &*a.name.local == key).map(|a| &*a.value);
-        // the root's own `lang` is the page default, not a section
-        let own = if root { None } else { attr("lang") };
-        let lang = own.unwrap_or(lang);
-        let block = BLOCKS.contains(&name);
-        let level = name
-            .strip_prefix('h')
-            .and_then(|n| n.parse::<usize>().ok())
-            .filter(|n| (1..=6).contains(n));
-        if block || own.is_some() {
-            self.flush();
-        }
-        lang.clone_into(&mut self.lang);
-        let outer = self.heading;
-        if level.is_some() {
-            self.heading = level;
-        }
-        for child in node.children.borrow().iter() {
-            match &child.data {
-                NodeData::Text { contents } => self.buffer.push_str(&contents.borrow()),
-                NodeData::Element { .. } => {
-                    self.element(child, lang, false);
-                    // the text after a child in another language belongs to this element's language again
-                    lang.clone_into(&mut self.lang);
+
+        let mut stack = vec![Step::Visit(std::rc::Rc::clone(root))];
+        while let Some(step) = stack.pop() {
+            let node = match step {
+                Step::Visit(node) => node,
+                Step::Close {
+                    boundary,
+                    lang,
+                    heading,
+                    href,
+                } => {
+                    if let Some(href) = href
+                        && !self.buffer.trim().is_empty()
+                    {
+                        let _ = write!(self.buffer, " <{href}>");
+                    }
+                    if boundary {
+                        self.flush();
+                    }
+                    if let Some(outer) = lang {
+                        self.lang = outer;
+                    }
+                    self.heading = heading;
+                    continue;
                 }
-                _ => {}
+            };
+            let NodeData::Element { name, attrs, .. } = &node.data else {
+                if let NodeData::Text { contents } = &node.data {
+                    self.buffer.push_str(&contents.borrow());
+                }
+                continue;
+            };
+            let name: &str = &name.local;
+            if SKIPPED.contains(&name) {
+                continue;
             }
+            let attrs = attrs.borrow();
+            let attr = |key: &str| {
+                attrs
+                    .iter()
+                    .find(|a| &*a.name.local == key)
+                    .map(|a| a.value.to_string())
+            };
+            // The root language is the page default, not a section.
+            let own = if std::rc::Rc::ptr_eq(&node, root) {
+                None
+            } else {
+                attr("lang")
+            };
+            let boundary = BLOCKS.contains(&name) || own.is_some();
+            if boundary {
+                self.flush();
+            }
+            stack.push(Step::Close {
+                boundary,
+                lang: own.map(|lang| std::mem::replace(&mut self.lang, lang)),
+                heading: self.heading,
+                href: if name == "a" { attr("href") } else { None },
+            });
+            if let Some(level) = name
+                .strip_prefix('h')
+                .and_then(|n| n.parse::<usize>().ok())
+                .filter(|n| (1..=6).contains(n))
+            {
+                self.heading = Some(level);
+            }
+            stack.extend(node.children.borrow().iter().rev().cloned().map(Step::Visit));
         }
-        if name == "a"
-            && let Some(href) = attr("href")
-            && !self.buffer.trim().is_empty()
-        {
-            let _ = write!(self.buffer, " <{href}>");
-        }
-        if block || own.is_some() {
-            self.flush();
-        }
-        self.heading = outer;
     }
 }
 
@@ -280,9 +311,26 @@ fn short(hash: &str) -> &str {
     hash.get(..12).unwrap_or(hash)
 }
 
-/// `-old` and `+new` lines of the shortest edit between two line lists (longest common subsequence).
+/// Removed and added lines, using a shortest edit when the LCS table fits.
 fn line_diff(old: &[String], new: &[String]) -> Vec<String> {
     let (old_len, new_len) = (old.len(), new.len());
+    // Bound the LCS table including its sentinel row and column. For larger inputs
+    // keep the common ends and show the changed middle as one replacement.
+    if (old_len + 1).saturating_mul(new_len + 1) > 1_000_000 {
+        let prefix = old.iter().zip(new).take_while(|(a, b)| a == b).count();
+        let (old, new) = (&old[prefix..], &new[prefix..]);
+        let suffix = old
+            .iter()
+            .rev()
+            .zip(new.iter().rev())
+            .take_while(|(a, b)| a == b)
+            .count();
+        return old[..old.len() - suffix]
+            .iter()
+            .map(|line| format!("  - {line}"))
+            .chain(new[..new.len() - suffix].iter().map(|line| format!("  + {line}")))
+            .collect();
+    }
     // common[x][y]: length of the longest common subsequence of old[x..] and new[y..]
     let mut common = vec![vec![0_usize; new_len + 1]; old_len + 1];
     for x in (0..old_len).rev() {
@@ -320,6 +368,26 @@ mod tests {
 <body><nav><a href="#x">Tab</a></nav><h1>Title</h1>
 <div data-l="en" lang="en"><h2>Gate</h2><p>Read the <a href="https://example.org/a">guide</a> first.</p></div>
 <div data-l="uk" lang="uk"><p>Спочатку прочитайте.</p></div><script>var x = 1;</script></body></html>"##;
+
+    #[test]
+    fn deep_inline_text_remains_visible() {
+        let html = format!("{}inside{} after", "<span>".repeat(4096), "</span>".repeat(4096));
+        assert_eq!(reader_view(&html)[COMMON], ["inside after"]);
+    }
+
+    #[test]
+    fn large_diff_replaces_the_changed_middle_in_linear_space() {
+        let mut old = vec!["same".to_owned(); 1100];
+        let mut new = old.clone();
+        old[500] = "old".into();
+        new[500] = "new".into();
+        old[502] = "before".into();
+        new[502] = "after".into();
+        assert_eq!(
+            line_diff(&old, &new),
+            ["  - old", "  - same", "  - before", "  + new", "  + same", "  + after"]
+        );
+    }
 
     #[test]
     fn groups_lines_by_language_in_reading_order() {
