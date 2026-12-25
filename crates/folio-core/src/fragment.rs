@@ -657,6 +657,29 @@ mod tests {
     }
 
     #[test]
+    fn markup_after_a_comment_the_browser_has_closed_is_seen() {
+        for html in [
+            "<!-- x --!><img onerror=x>-->",
+            "<!----!><img onerror=x>-->",
+            "<!x <textarea><img onerror=x>",
+            "<?x <textarea><img onerror=x>",
+            "</ <textarea><img onerror=x>",
+            r#"</p title="<textarea>"><img onerror=x>"#,
+        ] {
+            let tags = start_tags(html);
+            assert_eq!(
+                tags.iter().map(|t| t.name.as_str()).collect::<Vec<_>>(),
+                ["img"],
+                "{html}"
+            );
+        }
+        for html in ["<!---!><img>-->", "<!--!><img>-->", "<!--> <!---> <!x> </> <img>"] {
+            let expected = usize::from(html.ends_with("<img>"));
+            assert_eq!(start_tags(html).len(), expected, "{html}");
+        }
+    }
+
+    #[test]
     fn section_html_takes_nested_sections_whole() {
         let html = r#"<section id="a"><section id="b">B</section><p>x</p></section><section id="c">C</section>"#;
         assert_eq!(
