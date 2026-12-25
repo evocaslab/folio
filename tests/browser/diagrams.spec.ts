@@ -133,7 +133,8 @@ test('print shows both pictures whole, in light colours, without the control bar
   await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
   for (const name of ['containers', 'pickup']) {
     await expect(picture(page, name)).toBeVisible();
-    expect(await opacities(picture(page, name))).toEqual(['1']);
+    // Polled: the click above dims with a 0.18 s fade, which may still be running when the media changes.
+    await expect.poll(() => opacities(picture(page, name))).toEqual(['1']);
     await expect(picture(page, name).locator(':scope > rect').first()).toHaveCSS('fill', 'rgb(255, 255, 255)');
   }
   await expect(page.locator('.atlas-bar').first()).toBeHidden();
