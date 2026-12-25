@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The release binary is about 0.7 MB smaller. An internal crash (a panic) now aborts the process (exit 134 on Linux)
+  instead of exiting 101 (B-261225-folio-binary-budget-full).
 - A logo (a letter mark in the family colours), favicon and icon files, built from `brand/brand.yaml`.
 - A `rules: {from: rules.json}` block builds a checker's rules reference from its `rule-catalogue/1` export: an index,
   one anchor per rule id (`#rule-<id>`), a fix badge, the examples, and rules that are off with their reason. A changed

@@ -40,7 +40,7 @@ version mark (which added 15214 bytes to the largest fixture page: 105906 to 121
 
 | Budget | Limit | Measured |
 | --- | --- | --- |
-| Release binary, stripped (lto, codegen-units=1, strip) | 8 MB | 6004 KB |
+| Release binary, stripped (lto, codegen-units=1, strip) | 8 MB | 7448 KB (2026-12-25, `panic = "abort"`) |
 | Clean release build | 90 s | 48 s |
 | `cargo check` after an edit | 10 s | 1 s (after a warm-up check, touching `folio-core`) |
 | Largest fixture page | 400 KB | 118 KB |
