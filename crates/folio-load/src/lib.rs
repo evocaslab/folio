@@ -590,17 +590,6 @@ pub fn source_texts(dir: &Path, spec: &Spec) -> Result<Vec<(String, String)>, Lo
     if let Some(g) = spec.glossary() {
         out.push((g.from.clone(), read_text(&inside(dir, &g.from)?)?));
     }
-    let mut spec_copy = spec.clone();
-    spec_copy.diagrams_mut(&mut |d| {
-        out.push((d.svg.clone(), read_text(&inside(dir, &d.svg)?)?));
-        Ok::<(), LoadError>(())
-    })?;
-    spec_copy.charts_mut(&mut |chart| {
-        if let Some(data) = &chart.data {
-            out.push((data.from.clone(), read_text(&inside(dir, &data.from)?)?));
-        }
-        Ok::<(), LoadError>(())
-    })?;
     if spec.schema == SCHEMA_I18N {
         // the unit files as written, so a line number points into the file to fix
         let docs = [i18n::SPEC_DOC.to_owned(), md_doc(english_md(spec)?)];
@@ -616,19 +605,38 @@ pub fn source_texts(dir: &Path, spec: &Spec) -> Result<Vec<(String, String)>, Lo
     Ok(out)
 }
 
-/// The rule exports of `spec` as written, for the deny list of `folio check` (not for the item references: a `D-1`
-/// in an export is the tool's text).
+/// The other files of `spec` as written (rule and feature exports, diagram drawings, chart data), for the deny list
+/// of `folio check` only: they are not prose, so a `D-1` or `Q-1` in them is no item reference.
 ///
 /// # Errors
 ///
 /// A [`LoadError`] for a path that leaves the folder or a file that cannot be read.
 pub fn rule_texts(dir: &Path, spec: &Spec) -> Result<Vec<(String, String)>, LoadError> {
-    let mut out = Vec::new();
-    spec.clone().rules_mut(&mut |r| {
-        out.push((r.from.clone(), read_text(&inside(dir, &r.from)?)?));
+    let mut names = Vec::new();
+    let mut copy = spec.clone();
+    copy.rules_mut(&mut |r| {
+        names.push(r.from.clone());
         Ok::<(), LoadError>(())
     })?;
-    Ok(out)
+    copy.features_mut(&mut |f| {
+        names.push(f.from.clone());
+        Ok::<(), LoadError>(())
+    })?;
+    copy.diagrams_mut(&mut |d| {
+        names.push(d.svg.clone());
+        Ok::<(), LoadError>(())
+    })?;
+    copy.charts_mut(&mut |chart| {
+        names.extend(chart.data.as_ref().map(|data| data.from.clone()));
+        Ok::<(), LoadError>(())
+    })?;
+    names
+        .into_iter()
+        .map(|name| {
+            let text = read_text(&inside(dir, &name)?)?;
+            Ok((name, text))
+        })
+        .collect()
 }
 
 /// The committed page at `path` (bounded read), or `None` when there is no such file.
