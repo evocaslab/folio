@@ -435,12 +435,19 @@ pub fn read_source(dir: &Path, name: &str) -> Result<String, LoadError> {
     read_text(&inside(dir, name)?)
 }
 
-/// Unit document name of a Markdown source: its file stem.
+/// Unit document name of a Markdown source: its file stem, or `<stem>-md` where the stem is the spec's own
+/// document name, so the two do not share a file.
 #[must_use]
 pub fn md_doc(name: &str) -> String {
-    Path::new(name)
+    let stem = Path::new(name)
         .file_stem()
-        .map_or_else(|| name.to_owned(), |s| s.to_string_lossy().into_owned())
+        .map_or_else(|| name.to_owned(), |s| s.to_string_lossy().into_owned());
+    // any case: some file systems do not tell `Spec.yaml` from `spec.yaml`
+    if stem.eq_ignore_ascii_case(i18n::SPEC_DOC) {
+        format!("{stem}-md")
+    } else {
+        stem
+    }
 }
 
 /// Path of a unit file relative to the page folder: `i18n/<lang>/<doc>.yaml`.

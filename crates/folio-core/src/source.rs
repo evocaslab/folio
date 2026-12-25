@@ -52,8 +52,13 @@ pub fn split_sections(text: &str) -> Result<MdSource, SourceError> {
     }
     parts.push(text.get(start..).unwrap_or_default());
 
-    let first = parts.first().copied().unwrap_or_default();
-    let intro = first.split_once('\n').map_or("", |(_, rest)| rest).trim().to_owned();
+    let first = parts.first().copied().unwrap_or_default().trim_start();
+    let intro = if first.starts_with("# ") {
+        first.split_once('\n').map_or("", |(_, rest)| rest)
+    } else {
+        first
+    };
+    let intro = intro.trim().to_owned();
     let head_of = |part: &str| {
         part.split_once('\n')
             .map_or_else(|| part.to_owned(), |(h, _)| h.to_owned())

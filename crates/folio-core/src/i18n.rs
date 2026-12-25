@@ -116,12 +116,13 @@ pub fn md_blocks(md: &str) -> Vec<Source> {
             cur.push(line);
             continue;
         }
-        if line.trim().is_empty() {
-            if !cur.is_empty() {
-                chunks.push(cur.join("\n"));
-                cur.clear();
-            }
-        } else {
+        // a section heading starts a block even without a blank line before it, as the page's sections do
+        let blank = line.trim().is_empty();
+        if (blank || line.starts_with("## ")) && !cur.is_empty() {
+            chunks.push(cur.join("\n"));
+            cur.clear();
+        }
+        if !blank {
             cur.push(line);
         }
     }
@@ -464,8 +465,9 @@ fn section_moves(sources: &[Source], units: &[Unit]) -> BTreeMap<String, String>
         }
     }
     let mut pairs: Vec<(usize, bool, &str, &str)> = Vec::new();
-    for old in &olds {
-        for new in &news {
+    // the empty section is the keys without a dot (`title`): they are not a section and never move
+    for old in olds.iter().filter(|s| !s.is_empty()) {
+        for new in news.iter().filter(|s| !s.is_empty()) {
             let score = units
                 .iter()
                 .filter(|u| section_of(&u.id) == *old)

@@ -36,6 +36,25 @@ pub(crate) fn block(input: &Input, diagram: &Diagram) -> Result<String, RenderEr
     ))
 }
 
+/// The `style=` values of the cleaned pictures (plain declarations only, by the cleaner).
+pub(crate) fn styles(spec: &Spec) -> Result<BTreeSet<String>, RenderError> {
+    let views = views(spec);
+    let mut out = BTreeSet::new();
+    for diagram in spec.diagrams() {
+        let picture = clean(diagram, &views)?;
+        out.extend(
+            picture
+                .svg
+                .split(r#" style=""#)
+                .skip(1)
+                .filter_map(|rest| rest.split_once('"'))
+                .map(|(value, _)| value.to_owned())
+                .filter(|value| !value.is_empty()),
+        );
+    }
+    Ok(out)
+}
+
 /// What a page's diagrams add to it: the styles, the script element and the script the policy must allow. The script
 /// is folio's vendored copy, never one from a file.
 pub(crate) fn assets(spec: &Spec) -> Result<(String, String, Option<&'static str>), RenderError> {

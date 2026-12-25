@@ -361,8 +361,13 @@ fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
 
     let mut linked = glossary::Report::default();
     let (tablist, mut panes) = tabs(input, &mut linked)?;
+    // the site's policy allows no `style=` and no inline data: what the drawings held moves to the stylesheet
+    let mut drawing_css = String::new();
     if site.is_some() {
-        panes = site::align_classes(&panes);
+        panes = site::static_charts(&site::align_classes(&panes));
+        let mut styles = site::chart_styles(&panes);
+        styles.extend(diagram::styles(spec)?);
+        (panes, drawing_css) = site::style_rules(&panes, &styles);
     }
     let codes: Vec<&str> = langs.iter().map(|l| l.code.as_str()).collect();
     let findings = folio_core::glossary::usage_findings(spec.glossary_terms(), &codes, &linked.used, &linked.unknown);
@@ -404,7 +409,7 @@ fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
     let bundle = Bundle {
         theme_css: &input.theme_css,
         styles: format!(
-            "{fragment_css}{}{CSS}{}{chart_css}{diagram_css}{rules_css}",
+            "{fragment_css}{}{CSS}{}{chart_css}{diagram_css}{rules_css}{drawing_css}",
             kit::CSS,
             language_css(langs)
         ),
