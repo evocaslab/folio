@@ -198,10 +198,20 @@ pub fn start_tags(html: &str) -> Vec<Tag> {
         let start = i + off;
         let rest = html.get(start..).unwrap_or_default();
         if rest.starts_with("<!--") {
-            i = rest.find("-->").map_or(html.len(), |e| start + e + 3);
+            i = start + comment_len(rest);
             continue;
         }
         let Some(&next) = bytes.get(start + 1) else { break };
+        // An end tag's quoted attributes may hold `<` and `>`: step over the whole tag.
+        if next == b'/' && bytes.get(start + 2).is_some_and(u8::is_ascii_alphabetic) {
+            i = parse_tag(html, start + 1, &mut Vec::new()).1;
+            continue;
+        }
+        // `<!x`, `<?` and `</ ` open a comment that the first `>` ends.
+        if matches!(next, b'!' | b'?' | b'/') {
+            i = rest.find('>').map_or(html.len(), |e| start + e + 1);
+            continue;
+        }
         if !next.is_ascii_alphabetic() {
             i = start + 1;
             continue;
@@ -216,6 +226,14 @@ pub fn start_tags(html: &str) -> Vec<Tag> {
         out.push(tag);
     }
     out
+}
+
+/// The length of the comment that `rest` starts with (`<!--`), as a browser ends it: at `-->` (also `<!-->` and
+/// `<!--->`) or at `--!>`; the whole of `rest` when it never ends.
+fn comment_len(rest: &str) -> usize {
+    let plain = rest.get(2..).and_then(|s| s.find("-->")).map(|e| e + 2 + 3);
+    let bang = rest.get(4..).and_then(|s| s.find("--!>")).map(|e| e + 4 + 4);
+    plain.into_iter().chain(bang).min().unwrap_or(rest.len())
 }
 
 /// In raw text and RCDATA, a comment opener is text. Only the matching end tag
@@ -654,6 +672,29 @@ mod tests {
         assert_eq!(tags[0].attr("id"), Some("y"));
         assert_eq!(tags[0].attr("hidden"), Some(""));
         assert_eq!(tags[0].attr("data-n"), Some("3"));
+    }
+
+    #[test]
+    fn markup_after_a_comment_the_browser_has_closed_is_seen() {
+        for html in [
+            "<!-- x --!><img onerror=x>-->",
+            "<!----!><img onerror=x>-->",
+            "<!x <textarea><img onerror=x>",
+            "<?x <textarea><img onerror=x>",
+            "</ <textarea><img onerror=x>",
+            r#"</p title="<textarea>"><img onerror=x>"#,
+        ] {
+            let tags = start_tags(html);
+            assert_eq!(
+                tags.iter().map(|t| t.name.as_str()).collect::<Vec<_>>(),
+                ["img"],
+                "{html}"
+            );
+        }
+        for html in ["<!---!><img>-->", "<!--!><img>-->", "<!--> <!---> <!x> </> <img>"] {
+            let expected = usize::from(html.ends_with("<img>"));
+            assert_eq!(start_tags(html).len(), expected, "{html}");
+        }
     }
 
     #[test]
