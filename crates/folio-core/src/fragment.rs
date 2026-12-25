@@ -198,10 +198,20 @@ pub fn start_tags(html: &str) -> Vec<Tag> {
         let start = i + off;
         let rest = html.get(start..).unwrap_or_default();
         if rest.starts_with("<!--") {
-            i = rest.find("-->").map_or(html.len(), |e| start + e + 3);
+            i = start + comment_len(rest);
             continue;
         }
         let Some(&next) = bytes.get(start + 1) else { break };
+        // An end tag's quoted attributes may hold `<` and `>`: step over the whole tag.
+        if next == b'/' && bytes.get(start + 2).is_some_and(u8::is_ascii_alphabetic) {
+            i = parse_tag(html, start + 1, &mut Vec::new()).1;
+            continue;
+        }
+        // `<!x`, `<?` and `</ ` open a comment that the first `>` ends.
+        if matches!(next, b'!' | b'?' | b'/') {
+            i = rest.find('>').map_or(html.len(), |e| start + e + 1);
+            continue;
+        }
         if !next.is_ascii_alphabetic() {
             i = start + 1;
             continue;
@@ -216,6 +226,14 @@ pub fn start_tags(html: &str) -> Vec<Tag> {
         out.push(tag);
     }
     out
+}
+
+/// The length of the comment that `rest` starts with (`<!--`), as a browser ends it: at `-->` (also `<!-->` and
+/// `<!--->`) or at `--!>`; the whole of `rest` when it never ends.
+fn comment_len(rest: &str) -> usize {
+    let plain = rest.get(2..).and_then(|s| s.find("-->")).map(|e| e + 2 + 3);
+    let bang = rest.get(4..).and_then(|s| s.find("--!>")).map(|e| e + 4 + 4);
+    plain.into_iter().chain(bang).min().unwrap_or(rest.len())
 }
 
 /// In raw text and RCDATA, a comment opener is text. Only the matching end tag

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A fragment is checked as a browser reads it: markup after a comment closed by `--!>`, after `<!x>` or `<?x>`, or after
+  an end tag with `<` or `>` in an attribute is no longer skipped (B-261225-apps-review-leftovers).
 - Reader view: a link in several languages keeps its address in each, and an icon-only link no longer gives its
   address to the text before it. Write a baseline again for a page with such links (the skip link of every page is
   one) (B-261225-apps-fix-reviewed-bugs).
