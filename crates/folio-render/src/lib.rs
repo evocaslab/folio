@@ -229,6 +229,22 @@ fn chart_assets(panes: &str) -> (String, String, Vec<&'static str>) {
     (css, elements, scripts)
 }
 
+/// Hide the other languages' blocks for a language `page.css` does not name. Its own rule covers `en`, `uk` and `ru`,
+/// so those pages keep their bytes.
+fn language_css(langs: &[Language]) -> String {
+    langs
+        .iter()
+        .filter(|l| !["en", "uk", "ru"].contains(&l.code.as_str()))
+        .fold(String::new(), |mut out, l| {
+            let _ = writeln!(
+                out,
+                r#":root[lang="{c}"] [data-l]:not([data-l="{c}"]){{display:none}}"#,
+                c = l.code
+            );
+            out
+        })
+}
+
 /// The tab buttons and the tab panels.
 fn tabs(input: &Input, report: &mut glossary::Report) -> Result<(String, String), RenderError> {
     let langs: &[Language] = &input.spec.languages;
@@ -387,7 +403,11 @@ fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
     let rules_css = if panes.contains(" data-rules>") { RULES_CSS } else { "" };
     let bundle = Bundle {
         theme_css: &input.theme_css,
-        styles: format!("{fragment_css}{}{CSS}{chart_css}{diagram_css}{rules_css}", kit::CSS),
+        styles: format!(
+            "{fragment_css}{}{CSS}{}{chart_css}{diagram_css}{rules_css}",
+            kit::CSS,
+            language_css(langs)
+        ),
         mark_json: mark.to_json(),
         js: &js,
         chart_scripts: &chart_scripts,
