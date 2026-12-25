@@ -112,6 +112,14 @@ fn import(dir: &Path) -> Result<ExitCode> {
     let blocks = i18n::md_blocks(&folio_load::read_source(dir, &en_name)?);
     let doc = folio_load::md_doc(&en_name);
     let spec_en = i18n::spec_sources(&spec, SOURCE_LANG);
+    // a features file is English only, and schema 1 shows it in every language: that is no translation to import
+    spec.features_mut(&mut |feat| {
+        for item in &mut feat.items {
+            item.name.retain(|k, _| k == SOURCE_LANG);
+            item.summary.retain(|k, _| k == SOURCE_LANG);
+        }
+        Ok::<(), folio_load::LoadError>(())
+    })?;
     let mut out = std::io::stdout();
     for lang in targets(&spec) {
         let units = i18n::import(&spec_en, &i18n::spec_sources(&spec, &lang));

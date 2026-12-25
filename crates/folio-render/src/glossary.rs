@@ -196,6 +196,17 @@ struct Hit {
     term: usize,
 }
 
+/// How a pattern stands in the page: escaped by folio, and with its quotes left literal as in rendered Markdown.
+fn written_forms(pattern: &str) -> Vec<String> {
+    let escaped = esc(pattern.trim());
+    let literal = escaped.replace("&#x27;", "'").replace("&quot;", "\"");
+    if literal == escaped {
+        vec![escaped]
+    } else {
+        vec![escaped, literal]
+    }
+}
+
 /// The linker of one page.
 pub(crate) struct Linker<'a> {
     terms: &'a [Term],
@@ -216,7 +227,8 @@ impl<'a> Linker<'a> {
                     .flat_map(|(k, t)| {
                         t.patterns(&l.code)
                             .into_iter()
-                            .map(move |p| (k, esc(p.trim()).chars().map(fold).collect::<Vec<char>>()))
+                            .flat_map(written_forms)
+                            .map(move |p| (k, p.chars().map(fold).collect::<Vec<char>>()))
                     })
                     .collect();
                 (l.code.clone(), list)
@@ -598,6 +610,20 @@ mod tests {
         let html = r"<p>gate</p><script>if (a<b) {gate}</script>";
         let (out, _) = run(html);
         assert_eq!(out, html);
+    }
+
+    #[test]
+    fn a_term_with_an_apostrophe_links_in_markdown_and_in_escaped_text() {
+        let terms = [term("o", "O'Auth", "Об'єкт", &[])];
+        let linker = Linker::new(&terms, &[lang("en"), lang("uk")]);
+        for html in [
+            r#"<p lang="en">Use O'Auth.</p>"#,
+            r#"<p lang="en">Use O&#x27;Auth.</p>"#,
+            r#"<p lang="uk">Це об'єкт.</p>"#,
+        ] {
+            let out = linker.link(html, &mut Report::default());
+            assert_eq!(out.matches("class=\"gl\"").count(), 1, "{out}");
+        }
     }
 
     #[test]
