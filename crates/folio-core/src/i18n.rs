@@ -785,4 +785,20 @@ mod tests {
         assert_eq!(done[1].text, "uk Two");
         assert!(set(&sources, &units, &[("zz".to_owned(), "x".to_owned())]).is_err());
     }
+
+    #[test]
+    fn a_section_heading_starts_a_block_without_a_blank_line() {
+        let ids: Vec<String> = md_blocks("# T\n\n## 1. One\nFirst.\n## 2. Two\nSecond.\n")
+            .into_iter()
+            .map(|b| b.id)
+            .collect();
+        assert_eq!(ids, ["top.b1", "s1.h", "s1.b1", "s2.h", "s2.b1"]);
+    }
+
+    #[test]
+    fn update_keeps_a_top_level_text_another_section_now_holds() {
+        let sources = [src("title", "Acme Overview"), src("tabs.summary.label", "Overview")];
+        let units = [unit("title", "Overview", "Огляд")];
+        assert_eq!(update(&sources, &units), (units.to_vec(), 0));
+    }
 }

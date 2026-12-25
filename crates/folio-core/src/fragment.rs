@@ -707,4 +707,16 @@ mod tests {
         assert_eq!(section_html(html, "c"), Some(r#"<section id="c">C</section>"#));
         assert_eq!(section_html(html, "z"), None);
     }
+
+    #[test]
+    fn section_html_counts_only_real_section_tags() {
+        for html in [
+            r#"<section id="a"><section-card>X</section-card><p>Y</p></section>"#,
+            r#"<section id="a"><section-head>H</section-head><section id="b">B</section><p>Y</p></section>"#,
+            r#"<section id="a"><!-- </section> --><p>Y</p></section>"#,
+        ] {
+            assert_eq!(section_html(html, "a"), Some(html));
+        }
+        assert_eq!(section_html(r#"<section id="a"><p>x</p></section"#, "a"), None);
+    }
 }

@@ -895,4 +895,12 @@ mod tests {
             Err(LoadError::BadFragmentId(_))
         ));
     }
+
+    #[test]
+    fn a_source_named_spec_has_its_own_unit_file() {
+        for name in ["spec.md", "docs/spec.md", "Spec.md"] {
+            assert!(!md_doc(name).eq_ignore_ascii_case(i18n::SPEC_DOC), "{name}");
+        }
+        assert_eq!(md_doc("docs/overview.md"), "overview");
+    }
 }

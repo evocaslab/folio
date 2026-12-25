@@ -455,4 +455,13 @@ mod tests {
         let b = vec!["one".to_owned(), "three".to_owned()];
         assert_eq!(line_diff(&a, &b), vec!["  - two", "  + three"]);
     }
+
+    #[test]
+    fn view_text_keeps_lines_in_brackets() {
+        let lines = ["Intro", "[dependencies]", "\\[x]", "[[bin]]"]
+            .map(str::to_owned)
+            .to_vec();
+        let view = ReaderView::from([("en".to_owned(), lines)]);
+        assert_eq!(parse_view(&render_view(&view)), view);
+    }
 }

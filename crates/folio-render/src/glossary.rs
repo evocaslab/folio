@@ -635,4 +635,14 @@ mod tests {
         assert!(out.contains(">gate keeper</a>"), "{out}");
         assert_eq!(out.matches("class=\"gl\"").count(), 1);
     }
+
+    #[test]
+    fn markers_in_code_stay_as_written() {
+        let terms = [term("bin", "Binary", "Двійковий", &[])];
+        let linker = Linker::new(&terms, &[lang("en")]);
+        let mut report = Report::default();
+        let html = r#"<div lang="en"><pre><code>[[bin]] [[nope]]</code></pre><h2><kbd>[[bin]]</kbd></h2></div>"#;
+        assert_eq!(linker.link(html, &mut report), html);
+        assert!(report.unknown.is_empty() && report.used.is_empty());
+    }
 }

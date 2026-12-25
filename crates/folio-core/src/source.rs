@@ -165,4 +165,12 @@ mod tests {
         let s = split_sections("# Т\n\nВступ\n\n## 1. Що це\nтекст\n").unwrap();
         assert_eq!(s.sections[&1].heading, "Що це");
     }
+
+    #[test]
+    fn only_the_title_line_leaves_the_introduction() {
+        let intro = |text: &str| split_sections(text).unwrap().intro;
+        assert_eq!(intro("Intro line.\n\n## 1. One\nBody.\n"), "Intro line.");
+        assert_eq!(intro("\n# Title\n\nIntro.\n\n## 1. One\nBody.\n"), "Intro.");
+        assert_eq!(intro("# Title\n\n## 1. One\nBody.\n"), "");
+    }
 }
