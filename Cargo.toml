@@ -79,3 +79,5 @@ lto = true
 codegen-units = 1
 strip = true
 overflow-checks = true
+# Nothing catches a panic; without the unwind tables the binary is about 0.7 MB smaller (budget 8 MB).
+panic = "abort"
