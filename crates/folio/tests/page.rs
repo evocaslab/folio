@@ -59,6 +59,8 @@ fn a_fourth_language_is_hidden_while_another_is_chosen() {
     let mut extra = input.spec.languages[0].clone();
     "de".clone_into(&mut extra.code);
     input.spec.languages.push(extra);
+    let english = input.sources["en"].clone();
+    input.sources.insert("de".to_owned(), english);
     let html = folio_render::render(&input).unwrap();
     assert!(html.contains(r#":root[lang="de"] [data-l]:not([data-l="de"])"#));
 }
