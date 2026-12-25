@@ -43,7 +43,7 @@ pub(crate) fn block(input: &Input, b: &Block, lang: Option<&str>) -> Result<Stri
                 // h3: the lead card sits right under the panel's h2 (axe heading-order).
                 r#"<div class="card lead"><h3>{}</h3>{}</div>"#,
                 one(heading, l),
-                to_html_noted(&src.intro, l, &note(input, l, &src.intro)?)
+                to_html_noted(&src.intro, l, &note(input, l, &src.intro)?)?
             ))
         }
         Block::Section { n, level, start, icon } => section(input, lang, *n, *level, *start, icon.as_deref()),
@@ -141,7 +141,7 @@ fn section(
             lang: l.to_owned(),
             number: n,
         })?;
-    let body = to_html_noted(&sec.body, l, &note(input, l, &sec.body)?);
+    let body = to_html_noted(&sec.body, l, &note(input, l, &sec.body)?)?;
     // The markup is always open (readable without script); the script closes the folds that start closed.
     let closed = if start.is_open() { "" } else { r#" data-start="closed""# };
     let id = fold_id(n, l);

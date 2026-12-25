@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Harden builds of pages from other authors. Folio rejects unsafe links, identifiers, CSS and symlinked sources,
+  skips Git status when filters are configured, and bounds reader and theme processing
+  (B-261225-folio-untrusted-page-content).
 - The release binary is about 0.7 MB smaller. An internal crash (a panic) now aborts the process (exit 134 on Linux)
   instead of exiting 101 (B-261225-folio-binary-budget-full).
 - A logo (a letter mark in the family colours), favicon and icon files, built from `brand/brand.yaml`.

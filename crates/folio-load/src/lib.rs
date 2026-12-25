@@ -181,7 +181,7 @@ pub fn load(dir: &Path) -> Result<Input, LoadError> {
 ///
 /// A [`LoadError`] for a missing, oversized or malformed spec.
 pub fn read_spec(dir: &Path) -> Result<Spec, LoadError> {
-    let spec_path = dir.join(SPEC_FILE);
+    let spec_path = inside(dir, SPEC_FILE)?;
     let spec_text = read_text(&spec_path)?;
     // the typed parse stops at its first error; name every missing and unknown key first. A file that is not even
     // YAML falls through to the typed parse, which reports it.
@@ -312,7 +312,7 @@ fn read_features(dir: &Path, name: &str, langs: &[String]) -> Result<Vec<Feature
 ///
 /// A [`LoadError`] when the spec cannot be serialized or written.
 pub fn write_spec(dir: &Path, spec: &Spec) -> Result<(), LoadError> {
-    let path = dir.join(SPEC_FILE);
+    let path = inside(dir, SPEC_FILE)?;
     let text = serde_saphyr::to_string(spec).map_err(|e| LoadError::Parse {
         path: path.clone(),
         message: e.to_string(),
@@ -537,7 +537,7 @@ pub fn load_fragment(dir: &Path, id: &str) -> Result<Fragment, LoadError> {
     if !plain {
         return Err(LoadError::BadFragmentId(id.to_owned()));
     }
-    let json_path = dir.join(format!("{id}.fragment.json"));
+    let json_path = inside(dir, &format!("{id}.fragment.json"))?;
     let manifest: Manifest = serde_json::from_str(&read_text(&json_path)?).map_err(|e| LoadError::Parse {
         path: json_path.clone(),
         message: e.to_string(),
@@ -566,7 +566,7 @@ pub fn load_fragment(dir: &Path, id: &str) -> Result<Fragment, LoadError> {
         Some(name) => read_text(&inside(dir, name)?)?,
         None => String::new(),
     };
-    let html = read_text(&dir.join(format!("{id}.fragment.html")))?;
+    let html = read_text(&inside(dir, &format!("{id}.fragment.html"))?)?;
     Ok(Fragment {
         manifest,
         html,
@@ -648,7 +648,7 @@ pub fn read_page(path: &Path) -> Result<Option<String>, LoadError> {
 /// work tree, the origin repository and the last commit of the folder's sources. The built page is not a source, so
 /// committing it does not change the answer. Reads the local repository only.
 fn provenance(dir: &Path) -> Result<Mark, LoadError> {
-    let spec_sha256 = sha256_hex(&read_bytes(&dir.join(SPEC_FILE))?);
+    let spec_sha256 = sha256_hex(&read_bytes(&inside(dir, SPEC_FILE)?)?);
     let mut mark = Mark {
         // relative to the page folder: a published page does not show the source's folder layout
         spec: SPEC_FILE.to_owned(),
@@ -662,8 +662,35 @@ fn provenance(dir: &Path) -> Result<Mark, LoadError> {
     let not_output = format!(":(exclude){OUTPUT_FILE}");
     let paths = ["--", ".", not_output.as_str()];
     mark.commit = last_commit(dir, &paths);
-    mark.dirty = git(dir, &[&["status", "--porcelain"][..], &paths].concat()).is_some_and(|s| !s.is_empty());
+    // Status can run clean/process commands while comparing tracked files. Inspect names only
+    // (including config includes) and fail closed if git cannot enumerate them.
+    if let Some(keys) = git(
+        dir,
+        &[
+            "config",
+            "--null",
+            "--show-scope",
+            "--name-only",
+            "--list",
+            "--includes",
+        ],
+    ) && !repo_sets_filter(&keys)
+    {
+        let args = [&["status", "--porcelain", "--ignore-submodules=all"][..], &paths].concat();
+        mark.dirty = git(dir, &args).is_some_and(|s| !s.is_empty());
+    }
     Ok(mark)
+}
+
+/// Whether the repository's own configuration names a filter, in the `scope NUL name NUL` pairs of
+/// `git config --show-scope`. The reader's global and system filters (git-lfs, say) are their own.
+fn repo_sets_filter(pairs: &str) -> bool {
+    let fields: Vec<&str> = pairs.split('\0').collect();
+    fields
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .any(|[scope, name]| matches!(*scope, "local" | "worktree") && name.starts_with("filter."))
 }
 
 /// The last commit that changed `paths`, or `None` when there is none or the history cannot tell. A shallow clone
@@ -687,8 +714,8 @@ fn git(dir: &Path, args: &[&str]) -> Option<String> {
         dir
     };
     let out = Command::new("git")
-        // `status` would otherwise run the program a page folder's own git config names
-        .args(["-c", "core.fsmonitor=false", "-C"])
+        // `status` and `log` would otherwise run the programs a page folder's own git config names
+        .args(["-c", "core.fsmonitor=false", "-c", "log.showSignature=false", "-C"])
         .arg(dir)
         .args(args)
         // a caller's git hook must not point these commands at its own repository
@@ -716,9 +743,15 @@ fn repo_name(url: &str) -> Option<String> {
     } else {
         // scp form, `user@host:path`
         let (authority, path) = url.split_once(':')?;
+        if authority.contains(['/', '\\']) || authority.starts_with('.') {
+            return None;
+        }
         let (_, host) = authority.split_once('@')?;
         (host, path)
     };
+    if path.contains('@') || host.contains('@') {
+        return None;
+    }
     let path = path.split(['?', '#']).next()?.trim_matches('/');
     let path = path.strip_suffix(".git").unwrap_or(path);
     (!host.is_empty() && !path.is_empty()).then(|| format!("{host}/{path}"))
@@ -736,12 +769,40 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
     out
 }
 
-/// Join `name` to `dir`, refusing absolute paths and `..`.
-fn inside(dir: &Path, name: &str) -> Result<PathBuf, LoadError> {
+/// Resolve a page-relative path without accepting symlinks, even dangling ones.
+/// Missing components are allowed for new files and translation directories.
+///
+/// # Errors
+///
+/// Returns a path or I/O error if the existing prefix cannot be verified.
+pub fn inside(dir: &Path, name: &str) -> Result<PathBuf, LoadError> {
     let rel = Path::new(name);
-    let clean = rel.components().all(|c| matches!(c, Component::Normal(_)));
-    if rel.is_absolute() || !clean {
-        return Err(LoadError::PathEscapes(name.to_owned()));
+    let escape = || LoadError::PathEscapes(name.to_owned());
+    if !rel.components().all(|c| matches!(c, Component::Normal(_))) {
+        return Err(escape());
+    }
+    let mut path = if dir.as_os_str().is_empty() {
+        PathBuf::from(".")
+    } else {
+        dir.to_path_buf()
+    };
+    let io = |path: &Path, source| LoadError::Read {
+        path: path.to_path_buf(),
+        source,
+    };
+    let root = path.canonicalize().map_err(|e| io(&path, e))?;
+    for component in rel.components() {
+        path.push(component);
+        match path.symlink_metadata() {
+            Ok(meta) if meta.is_symlink() => return Err(escape()),
+            Ok(_) => {
+                if !path.canonicalize().map_err(|e| io(&path, e))?.starts_with(&root) {
+                    return Err(escape());
+                }
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => break,
+            Err(e) => return Err(io(&path, e)),
+        }
     }
     Ok(dir.join(rel))
 }
@@ -776,10 +837,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn only_the_repositorys_own_filters_count() {
+        assert!(repo_sets_filter("global\0user.name\0local\0filter.x.clean\0"));
+        assert!(repo_sets_filter("worktree\0filter.x.process\0"));
+        assert!(!repo_sets_filter(
+            "global\0filter.lfs.clean\0system\0filter.lfs.smudge\0local\0core.bare\0"
+        ));
+    }
+
+    #[test]
     fn rejects_parent_and_absolute_paths() {
         assert!(inside(Path::new("/x"), "../a").is_err());
         assert!(inside(Path::new("/x"), "/etc/passwd").is_err());
-        assert!(inside(Path::new("/x"), "a/b.md").is_ok());
+        assert!(inside(Path::new("."), "a/b.md").is_ok());
     }
 
     #[test]
@@ -798,6 +868,10 @@ mod tests {
             ("https://user:secret@host:8443/o/r", Some("host/o/r")),
             ("git@github.com:o/r.git", Some("github.com/o/r")),
             ("ssh://git@github.com:22/o/r.git", Some("github.com/o/r")),
+            ("https://user:part/rest@host/repo", None),
+            ("/srv/user@host:private", None),
+            (".user@host:private", None),
+            ("git@host:private@path", None),
             ("/srv/repos/r.git", None),
             ("../r", None),
             ("file:///srv/r.git", None),
