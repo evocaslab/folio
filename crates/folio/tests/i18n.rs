@@ -344,7 +344,7 @@ fn import_does_not_take_the_english_of_a_features_file_as_a_translation() {
         ("OVERVIEW.uk.md", "# P\n\nВступ.\n"),
         (
             "features.json",
-            r#"{"schema": 1, "features": [{"id": "f.one", "name": "One", "summary": "First.", "status": "done"}]}"#,
+            r#"{"schema": 1, "features": [{"id": "f.one", "name": "One", "summary": "First.", "status": "built"}]}"#,
         ),
     ];
     for (name, text) in files {
