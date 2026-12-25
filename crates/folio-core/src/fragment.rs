@@ -570,9 +570,9 @@ mod tests {
     fn fragment_styles_and_links_cannot_inject_markup_or_script() {
         let mut f = frag(GOOD);
         f.style_css = "/* </STYLE> */".into();
-        assert!(!fragment_problems("brand", &f, &["en"]).is_empty());
+        assert_ne!(fragment_problems("brand", &f, &["en"]).len(), 0);
         let html = GOOD.replace("#brand-colours", "java&#x73;cript:run()");
-        assert!(!fragment_problems("brand", &frag(&html), &["en"]).is_empty());
+        assert_ne!(fragment_problems("brand", &frag(&html), &["en"]).len(), 0);
     }
 
     #[test]

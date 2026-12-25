@@ -606,7 +606,7 @@ mod tests {
             "../a?b:c",
             "#",
         ] {
-            assert!(page_findings("p", &format!("<a href='{url}'>"), &spec).is_empty());
+            assert_eq!(page_findings("p", &format!("<a href='{url}'>"), &spec).len(), 0);
         }
     }
 

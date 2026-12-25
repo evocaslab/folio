@@ -664,13 +664,33 @@ fn provenance(dir: &Path) -> Result<Mark, LoadError> {
     mark.commit = last_commit(dir, &paths);
     // Status can run clean/process commands while comparing tracked files. Inspect names only
     // (including config includes) and fail closed if git cannot enumerate them.
-    if let Some(keys) = git(dir, &["config", "--null", "--name-only", "--list", "--includes"])
-        && !keys.split('\0').any(|key| key.starts_with("filter."))
+    if let Some(keys) = git(
+        dir,
+        &[
+            "config",
+            "--null",
+            "--show-scope",
+            "--name-only",
+            "--list",
+            "--includes",
+        ],
+    ) && !repo_sets_filter(&keys)
     {
         let args = [&["status", "--porcelain", "--ignore-submodules=all"][..], &paths].concat();
         mark.dirty = git(dir, &args).is_some_and(|s| !s.is_empty());
     }
     Ok(mark)
+}
+
+/// Whether the repository's own configuration names a filter, in the `scope NUL name NUL` pairs of
+/// `git config --show-scope`. The reader's global and system filters (git-lfs, say) are their own.
+fn repo_sets_filter(pairs: &str) -> bool {
+    let fields: Vec<&str> = pairs.split('\0').collect();
+    fields
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .any(|[scope, name]| matches!(*scope, "local" | "worktree") && name.starts_with("filter."))
 }
 
 /// The last commit that changed `paths`, or `None` when there is none or the history cannot tell. A shallow clone
@@ -694,8 +714,8 @@ fn git(dir: &Path, args: &[&str]) -> Option<String> {
         dir
     };
     let out = Command::new("git")
-        // `status` would otherwise run the program a page folder's own git config names
-        .args(["-c", "core.fsmonitor=false", "-C"])
+        // `status` and `log` would otherwise run the programs a page folder's own git config names
+        .args(["-c", "core.fsmonitor=false", "-c", "log.showSignature=false", "-C"])
         .arg(dir)
         .args(args)
         // a caller's git hook must not point these commands at its own repository
@@ -815,6 +835,15 @@ fn read_bytes(path: &Path) -> Result<Vec<u8>, LoadError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_repositorys_own_filters_count() {
+        assert!(repo_sets_filter("global\0user.name\0local\0filter.x.clean\0"));
+        assert!(repo_sets_filter("worktree\0filter.x.process\0"));
+        assert!(!repo_sets_filter(
+            "global\0filter.lfs.clean\0system\0filter.lfs.smudge\0local\0core.bare\0"
+        ));
+    }
 
     #[test]
     fn rejects_parent_and_absolute_paths() {
