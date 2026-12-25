@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Reader view: a link in several languages keeps its address in each, and an icon-only link no longer gives its
+  address to the text before it. Write a baseline again for a page with such links (the skip link of every page is
+  one) (B-261225-apps-fix-reviewed-bugs).
+- `folio check` also finds a network address in another attribute of a link or behind `<code>` written in a stylesheet
+  or script, reads features files for `deny_patterns`, no longer reads `D-1`/`Q-1` in chart data and diagram drawings
+  as item references, and refuses a lone chart `min` or `max` that lies beyond the data (the axis came out as `NaN`)
+  (B-261225-apps-fix-reviewed-bugs).
+- Fixed: a chip written as a text per language was refused; `site.home.label` was left out of the translation units;
+  `i18n import` took the English of a features file as a translation; inline triple backticks or a longer fence split
+  Markdown units wrongly; a language other than `en`, `uk` or `ru` showed beside the chosen one; a glossary term with
+  an apostrophe was never linked in Markdown (B-261225-apps-fix-reviewed-bugs).
+
 - Harden builds of pages from other authors. Folio rejects unsafe links, identifiers, CSS and symlinked sources,
   skips Git status when filters are configured, and bounds reader and theme processing
   (B-261225-folio-untrusted-page-content).

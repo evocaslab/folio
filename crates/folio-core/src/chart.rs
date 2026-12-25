@@ -332,6 +332,53 @@ pub(crate) fn chart_findings(chart: &Chart, langs: &[&str], at: &str, out: &mut 
     if !rows.is_empty() && usable == 0 {
         say("rows", "no row has both an x and a y value".to_owned());
     }
+    for (axis, message) in crossing_bounds(chart) {
+        say(axis, message);
+    }
+}
+
+/// A lone `min` above the data, or a lone `max` below it: the axis would end before it starts. A bar chart's y axis
+/// also reaches zero. Rows outside fixed x bounds do not count for y.
+fn crossing_bounds(chart: &Chart) -> Vec<(&'static str, String)> {
+    let bound = |n: &Option<Number>| n.as_ref().and_then(Number::as_f64);
+    let number_x = chart.x_type() == AxisType::Number;
+    let (x_min, x_max) = (bound(&chart.x.min), bound(&chart.x.max));
+    let value = |row: &Row, field: &str| row.get(field).filter(|v| !v.is_null()).and_then(number_value);
+    let rows = chart.data_rows();
+    let xs: Vec<f64> = if number_x {
+        rows.iter().filter_map(|r| value(r, &chart.x.field)).collect()
+    } else {
+        Vec::new()
+    };
+    let mut ys: Vec<f64> = rows
+        .iter()
+        .filter(|r| {
+            !number_x
+                || value(r, &chart.x.field).is_none_or(|x| x_min.is_none_or(|m| x >= m) && x_max.is_none_or(|m| x <= m))
+        })
+        .filter_map(|r| value(r, &chart.y.field))
+        .collect();
+    if matches!(chart.kind, ChartKind::Bar | ChartKind::GroupedBar) && !ys.is_empty() {
+        ys.push(0.0);
+    }
+    let mut out = Vec::new();
+    for (name, min, max, values) in [
+        ("x", x_min, x_max, &xs),
+        ("y", bound(&chart.y.min), bound(&chart.y.max), &ys),
+    ] {
+        let lowest = values.iter().copied().reduce(f64::min);
+        let highest = values.iter().copied().reduce(f64::max);
+        match (min, max) {
+            (Some(min), None) if highest.is_some_and(|h| min > h) => {
+                out.push((name, format!("min {min} is beyond the data")));
+            }
+            (None, Some(max)) if lowest.is_some_and(|l| max < l) => {
+                out.push((name, format!("max {max} is beyond the data")));
+            }
+            _ => {}
+        }
+    }
+    out
 }
 
 #[cfg(test)]

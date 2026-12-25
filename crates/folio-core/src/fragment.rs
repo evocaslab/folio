@@ -206,7 +206,7 @@ pub fn start_tags(html: &str) -> Vec<Tag> {
             i = start + 1;
             continue;
         }
-        let (tag, end) = parse_tag(html, start);
+        let (tag, end) = parse_tag(html, start, &mut Vec::new());
         i = match tag.name.as_str() {
             "textarea" | "title" | "style" | "script" | "xmp" | "noembed" | "noframes" => {
                 raw_text_end(html, end, &tag.name)
@@ -237,8 +237,16 @@ fn raw_text_end(html: &str, start: usize, name: &str) -> usize {
     html.len()
 }
 
+/// Byte offset of each attribute value of the start tag at `start`, in the order of [`Tag::attrs`]; an attribute
+/// with no `=` has `usize::MAX`.
+pub(crate) fn value_starts(html: &str, start: usize) -> Vec<usize> {
+    let mut starts = Vec::new();
+    parse_tag(html, start, &mut starts);
+    starts
+}
+
 /// Parse the start tag at `start` (which is a `<` followed by a letter).
-fn parse_tag(html: &str, start: usize) -> (Tag, usize) {
+fn parse_tag(html: &str, start: usize, starts: &mut Vec<usize>) -> (Tag, usize) {
     let bytes = html.as_bytes();
     let at = |k: usize| bytes.get(k).copied();
     let mut k = start + 1;
@@ -272,6 +280,7 @@ fn parse_tag(html: &str, start: usize) -> (Tag, usize) {
             k += 1;
         }
         let mut value = String::new();
+        let mut value_start = usize::MAX;
         if at(k) == Some(b'=') {
             k += 1;
             while at(k).is_some_and(|c| c.is_ascii_whitespace()) {
@@ -279,6 +288,7 @@ fn parse_tag(html: &str, start: usize) -> (Tag, usize) {
             }
             if let Some(q @ (b'"' | b'\'')) = at(k) {
                 let v0 = k + 1;
+                value_start = v0;
                 let close = html
                     .get(v0..)
                     .and_then(|s| s.find(char::from(q)))
@@ -287,6 +297,7 @@ fn parse_tag(html: &str, start: usize) -> (Tag, usize) {
                 k = close + 1;
             } else {
                 let v0 = k;
+                value_start = v0;
                 while at(k).is_some_and(|c| !c.is_ascii_whitespace() && c != b'>') {
                     k += 1;
                 }
@@ -294,6 +305,7 @@ fn parse_tag(html: &str, start: usize) -> (Tag, usize) {
             }
         }
         attrs.push((attr, value));
+        starts.push(value_start);
     }
     let end = k.min(html.len());
     (

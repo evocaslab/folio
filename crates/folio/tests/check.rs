@@ -101,6 +101,81 @@ fn assert_passes(name: &str) {
     assert!(String::from_utf8_lossy(&text.stdout).starts_with("ok: "));
 }
 
+/// A copy of the fixture `from` with `edit` applied to the text of `file`.
+fn edited(name: &str, from: &str, file: &str, edit: impl FnOnce(String) -> String) -> PathBuf {
+    let dst = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("check-{name}"));
+    let _ = fs::remove_dir_all(&dst);
+    copy_dir(&fixtures().join(from), &dst);
+    let path = dst.join(file);
+    let text = fs::read_to_string(&path).unwrap();
+    let new = edit(text.clone());
+    assert_ne!(new, text, "{file} was not edited");
+    fs::write(&path, new).unwrap();
+    dst
+}
+
+#[test]
+fn a_deny_pattern_reads_the_features_file() {
+    let dir = edited("deny-features", "zorblat", "docs/features.json", |t| {
+        t.replacen("not streaks", "not secretword streaks", 1)
+    });
+    let spec = dir.join("overview.yaml");
+    let text = fs::read_to_string(&spec).unwrap();
+    fs::write(
+        &spec,
+        format!("{text}check:\n  deny_patterns:\n    - {{pattern: secretword, why: private}}\n"),
+    )
+    .unwrap();
+    let found = findings(&dir);
+    assert!(
+        found
+            .iter()
+            .any(|f| f["code"] == "deny-pattern" && f["path"].as_str().unwrap().starts_with("docs/features.json:")),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn chart_data_and_diagram_drawings_hold_no_item_references() {
+    let data = edited("refs-data", "charts", "data/recall.csv", |t| {
+        t.replacen("v5,paths,72", "Q-1,paths,72", 1)
+    });
+    let svg = edited("refs-svg", "diagrams", "diagrams/pickup.svg", |t| {
+        t.replacen("</svg>", "<path d=\"M 10 20 Q-5 15 30 40\"/></svg>", 1)
+    });
+    for dir in [data, svg] {
+        let found = codes(&dir);
+        assert!(!found.contains(&"text-ref-unresolved".to_owned()), "{found:?}");
+    }
+}
+
+#[test]
+fn a_single_axis_bound_beyond_the_data_is_refused() {
+    for (name, from, to) in [
+        ("y-max", "unit: ms}", "unit: ms, max: 2}"),
+        ("y-min", "unit: ms}", "unit: ms, min: 60}"),
+        (
+            "x-max",
+            "label: {en: Input size, uk: Розмір входу}, unit: KB}",
+            "label: {en: Input size, uk: Розмір входу}, unit: KB, max: 1}",
+        ),
+        (
+            "x-min",
+            "label: {en: Input size, uk: Розмір входу}, unit: KB}",
+            "label: {en: Input size, uk: Розмір входу}, unit: KB, min: 500}",
+        ),
+    ] {
+        let dir = edited(name, "charts", "overview.yaml", |t| t.replacen(from, to, 1));
+        let found = findings(&dir);
+        assert!(
+            found
+                .iter()
+                .any(|f| f["code"] == "contract" && f["message"].as_str().unwrap().contains("beyond the data")),
+            "{name}: {found:?}"
+        );
+    }
+}
+
 #[test]
 fn a_level_block_cannot_hold_another() {
     let dir = variant(

@@ -76,18 +76,31 @@ fn walk_object(root: &Value, schema: &Value, map: &Map<String, Value>, at: &str,
     }
 }
 
+/// The alternatives themselves, `$ref`s resolved and alternatives of alternatives opened.
+fn flatten<'a>(root: &'a Value, alternatives: &'a [Value], out: &mut Vec<&'a Value>) {
+    for a in alternatives {
+        let a = a
+            .get("$ref")
+            .and_then(Value::as_str)
+            .and_then(|t| t.strip_prefix('#'))
+            .and_then(|p| root.pointer(p))
+            .unwrap_or(a);
+        match a.get("anyOf").or_else(|| a.get("oneOf")).and_then(Value::as_array) {
+            Some(inner) => flatten(root, inner, out),
+            None => out.push(a),
+        }
+    }
+}
+
+/// An object schema with no named keys that accepts others.
+fn is_open_map(schema: &Value) -> bool {
+    schema.get("properties").is_none() && schema.get("additionalProperties") != Some(&Value::Bool(false))
+}
+
 /// Follow the alternative that fits the value: for a map, the object schema sharing the most keys with it.
 fn walk_alternatives(root: &Value, alternatives: &[Value], doc: &Value, at: &str, out: &mut Vec<Finding>) {
-    let resolved: Vec<&Value> = alternatives
-        .iter()
-        .map(|a| {
-            a.get("$ref")
-                .and_then(Value::as_str)
-                .and_then(|t| t.strip_prefix('#'))
-                .and_then(|p| root.pointer(p))
-                .unwrap_or(a)
-        })
-        .collect();
+    let mut resolved = Vec::new();
+    flatten(root, alternatives, &mut resolved);
     match doc {
         Value::Object(map) => {
             let objects: Vec<&Value> = resolved
@@ -104,9 +117,12 @@ fn walk_alternatives(root: &Value, alternatives: &[Value], doc: &Value, at: &str
             let best = objects.iter().copied().rev().max_by_key(|a| shared(a));
             match best {
                 // a one-key block with a misspelt kind: name the key, not the fields of a kind it never asked for
+                // unless one takes any key (a text per language)
                 Some(_) if objects.len() > 1 && objects.iter().all(|a| shared(a) == 0) => {
-                    for key in map.keys() {
-                        out.push(Finding::new(CONTRACT, format!("{at}.{key}"), "unknown field"));
+                    if !objects.iter().any(|a| is_open_map(a)) {
+                        for key in map.keys() {
+                            out.push(Finding::new(CONTRACT, format!("{at}.{key}"), "unknown field"));
+                        }
                     }
                 }
                 Some(schema) => walk(root, schema, doc, at, out),
@@ -153,6 +169,19 @@ mod tests {
     #[test]
     fn a_complete_page_has_no_findings() {
         assert_eq!(paths(&page()), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_chip_may_be_a_text_per_language() {
+        let mut doc = page();
+        doc["tabs"][0]["blocks"][0] = json!({"cards": [[{"heading": "H", "chips": [{"en": "a", "uk": "b"}]}]]});
+        assert_eq!(paths(&doc), Vec::<String>::new());
+        // a status chip keeps its own checks
+        doc["tabs"][0]["blocks"][0] = json!({"cards": [[{"heading": "H", "chips": [{"state": "ok"}]}]]});
+        assert_eq!(
+            paths(&doc),
+            ["tabs[0].blocks[0].cards[0][0].chips[0].text missing required field"]
+        );
     }
 
     #[test]
