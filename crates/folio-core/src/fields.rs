@@ -156,6 +156,19 @@ mod tests {
     }
 
     #[test]
+    fn a_chip_may_be_a_text_per_language() {
+        let mut doc = page();
+        doc["tabs"][0]["blocks"][0] = json!({"cards": [[{"heading": "H", "chips": [{"en": "a", "uk": "b"}]}]]});
+        assert_eq!(paths(&doc), Vec::<String>::new());
+        // a status chip keeps its own checks
+        doc["tabs"][0]["blocks"][0] = json!({"cards": [[{"heading": "H", "chips": [{"state": "ok"}]}]]});
+        assert_eq!(
+            paths(&doc),
+            ["tabs[0].blocks[0].cards[0][0].chips[0].text missing required field"]
+        );
+    }
+
+    #[test]
     fn every_missing_and_unknown_field_is_named_at_once() {
         let mut doc = page();
         let map = doc.as_object_mut().unwrap();

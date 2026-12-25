@@ -415,6 +415,16 @@ mod tests {
     }
 
     #[test]
+    fn a_link_keeps_its_address_with_its_own_text_only() {
+        let view = reader_view(r##"<p><a href="#m"><span lang="en">Skip</span><span lang="uk">Далі</span></a></p>"##);
+        assert_eq!(view["en"], vec!["Skip <#m>"]);
+        assert_eq!(view["uk"], vec!["Далі <#m>"]);
+        // an icon-only link gives its address to no other text
+        let view = reader_view(r##"<h3>Title <a href="#t"><svg></svg></a></h3>"##);
+        assert_eq!(view[COMMON], vec!["### Title"]);
+    }
+
+    #[test]
     fn view_text_round_trips() {
         let view = reader_view(PAGE);
         assert_eq!(parse_view(&render_view(&view)), view);

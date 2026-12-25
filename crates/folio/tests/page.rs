@@ -54,6 +54,16 @@ fn lines(html: &str) -> String {
 }
 
 #[test]
+fn a_fourth_language_is_hidden_while_another_is_chosen() {
+    let mut input = folio_load::load(&fixture()).unwrap();
+    let mut extra = input.spec.languages[0].clone();
+    "de".clone_into(&mut extra.code);
+    input.spec.languages.push(extra);
+    let html = folio_render::render(&input).unwrap();
+    assert!(html.contains(r#":root[lang="de"] [data-l]:not([data-l="de"]){display:none}"#));
+}
+
+#[test]
 fn page_body_matches_snapshot() {
     let html = page();
     insta::assert_snapshot!("zorblat_body", lines(&between(&html, "<body>", "<script>")));

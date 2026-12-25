@@ -645,6 +645,22 @@ mod tests {
     }
 
     #[test]
+    fn a_link_href_or_a_code_word_does_not_excuse_another_address() {
+        for html in [
+            // the style value starts like the href, but it is another attribute
+            "<a style=\"background:url(https://example.org/t.png)\" href=\"https://example.org/t.png\">x</a>",
+            "<a href=\"https://example.org\" title=\"https://example.org/more\">x</a>",
+            // `<code>` in a stylesheet or script is not an element
+            "<style>/* <code> */ a{background:url(https://example.org/a.png)} /* </code> */</style>",
+            "<script>/* <code> */ fetch(\"https://example.org\") /* </code> */</script>",
+            "<code><style>a{background:url(https://example.org/a.png)}</style></code>",
+        ] {
+            let f = page_findings("p.html", html, &spec(CheckConfig::default()));
+            assert_eq!(codes(&f), [NETWORK_REF], "{html}");
+        }
+    }
+
+    #[test]
     fn only_the_svg_namespace_name_is_allowed_in_a_script() {
         let ok = "<script>a(`<svg xmlns=\"http://www.w3.org/2000/svg\">`);\
             d.createElementNS(\"http://www.w3.org/2000/svg\", \"svg\")</script>";

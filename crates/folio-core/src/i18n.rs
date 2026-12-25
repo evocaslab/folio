@@ -674,6 +674,34 @@ mod tests {
     }
 
     #[test]
+    fn the_breadcrumb_label_of_a_site_is_translated() {
+        let mut spec: Spec = serde_json::from_value(serde_json::json!({
+            "name": "T", "languages": [{"code": "en", "label": "En", "name": "English"}],
+            "title": "T", "sources": "OVERVIEW.md", "tabs": [],
+            "site": {"url": "https://example.org/", "description": "D",
+                "home": {"label": "Up", "href": "https://example.org/"}}
+        }))
+        .unwrap();
+        let ids: Vec<String> = spec_sources(&spec, "en").into_iter().map(|s| s.id).collect();
+        assert!(ids.contains(&"site.home.label".to_owned()), "{ids:?}");
+        fill_spec(&mut spec, "uk", &BTreeMap::new());
+        let home = spec.site.and_then(|s| s.home).unwrap();
+        assert_eq!(home.label.get("uk").map(String::as_str), Some("Up"));
+    }
+
+    #[test]
+    fn fences_open_and_close_as_commonmark_reads_them() {
+        let ids = |md: &str| md_blocks(md).into_iter().map(|b| b.id).collect::<Vec<_>>();
+        // inline backticks open no fence
+        assert_eq!(ids("```x``` is inline\n\n## 1. One\n"), ["top.b1", "s1.h"]);
+        // a shorter fence does not close a longer one
+        assert_eq!(ids("````md\n```\n\nstill code\n````\n\nafter\n"), ["top.b1", "top.b2"]);
+        // headings that only start with digits keep apart
+        let found = ids("## 2026 Q1\n\n## 2026 Q2\n");
+        assert_ne!(found[0], found[1], "{found:?}");
+    }
+
+    #[test]
     fn blocks_follow_section_numbers_and_keep_fences_whole() {
         let md = "# T\n\nIntro.\n\n## 1. One\n\nPara.\n\n```\na\n\nb\n```\n\n## 2. Two\nBody.\n";
         let ids: Vec<String> = md_blocks(md).into_iter().map(|b| b.id).collect();

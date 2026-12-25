@@ -601,6 +601,20 @@ mod tests {
     }
 
     #[test]
+    fn a_term_with_an_apostrophe_links_in_markdown_and_in_escaped_text() {
+        let terms = [term("o", "O'Auth", "Об'єкт", &[])];
+        let linker = Linker::new(&terms, &[lang("en"), lang("uk")]);
+        for html in [
+            r#"<p lang="en">Use O'Auth.</p>"#,
+            r#"<p lang="en">Use O&#x27;Auth.</p>"#,
+            r#"<p lang="uk">Це об'єкт.</p>"#,
+        ] {
+            let out = linker.link(html, &mut Report::default());
+            assert_eq!(out.matches("class=\"gl\"").count(), 1, "{out}");
+        }
+    }
+
+    #[test]
     fn the_earliest_then_longest_pattern_wins() {
         let terms = [term("a", "Gate", "Шлюз", &[]), term("b", "Gate keeper", "Х", &[])];
         let linker = Linker::new(&terms, &[lang("en")]);
