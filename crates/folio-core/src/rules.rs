@@ -11,7 +11,7 @@
 use serde_json::Value;
 
 use crate::check::{CONTRACT, Finding};
-use crate::fragment::{Tag, start_tags};
+use crate::fragment::{Tag, start_tags, value_starts};
 use crate::items;
 use crate::model::{DEFAULT_MAX_BYTES, Spec};
 use crate::urls::{Destination, problem};
@@ -314,7 +314,7 @@ fn is_svg_namespace(html: &str, p: usize) -> bool {
 /// fetched), also the SVG namespace name inside a script (the chart script draws SVG).
 fn network_refs(file: &str, html: &str, tags: &[Tag], site: bool, out: &mut Vec<Finding>) {
     let lower = html.to_ascii_lowercase();
-    let code_spans = code_spans(&lower);
+    let code_spans = code_spans(&lower, tags);
     let mut rejected = std::collections::BTreeSet::new();
     for tag in tags {
         if problem(tag, site && site_address_tag(tag)).is_some() {
@@ -342,14 +342,14 @@ fn network_refs(file: &str, html: &str, tags: &[Tag], site: bool, out: &mut Vec<
         let allowed = tag.is_some_and(|t| {
             rejected.contains(&t.start)
                 || (site && site_address_tag(t))
-                || t.attrs.iter().any(|(name, value)| {
-                    let link = name == "href" && t.name == "a";
-                    let ns = name == "xmlns" || name.starts_with("xmlns:");
-                    (link || ns)
-                        && html
-                            .get(p..)
-                            .is_some_and(|s| !value.is_empty() && s.starts_with(value.as_str()))
-                })
+                || t.attrs
+                    .iter()
+                    .zip(value_starts(html, t.start))
+                    .any(|((name, _), start)| {
+                        let link = name == "href" && t.name == "a";
+                        let ns = name == "xmlns" || name.starts_with("xmlns:");
+                        (link || ns) && start == p
+                    })
         });
         if !allowed {
             let shown: String = html.get(p..).unwrap_or_default().chars().take(60).collect();
@@ -381,22 +381,22 @@ fn site_address_tag(t: &Tag) -> bool {
 }
 
 /// Byte ranges of `<code>...</code>` text (also `<pre><code>`): a URL written there is example text, never fetched.
+/// Only a `<code>` element counts, and the text of a `<style>` or `<script>` inside it is cut out: the browser runs it.
 /// `lower` is the page in ASCII lower case.
-fn code_spans(lower: &str) -> Vec<std::ops::Range<usize>> {
-    let mut out = Vec::new();
-    let mut from = 0;
-    while let Some(off) = lower.get(from..).and_then(|s| s.find("<code")) {
-        let open = from + off;
-        let after = lower.get(open + 5..).unwrap_or_default();
-        // `<code>` or `<code class=...>`, not `<codex>`.
-        let named = after.starts_with('>') || after.starts_with(' ');
-        let Some(end) = lower.get(open..).and_then(|s| s.find("</code>")) else {
-            break;
-        };
-        if named {
-            out.push(open..open + end);
-        }
-        from = open + end + 7;
+fn code_spans(lower: &str, tags: &[Tag]) -> Vec<std::ops::Range<usize>> {
+    let upto = |from: usize, close: &str| lower.get(from..).and_then(|s| s.find(close)).map(|n| from + n);
+    let mut out: Vec<std::ops::Range<usize>> = tags
+        .iter()
+        .filter(|t| t.name == "code")
+        .filter_map(|t| Some(t.end..upto(t.end, "</code>")?))
+        .collect();
+    for tag in tags.iter().filter(|t| t.name == "style" || t.name == "script") {
+        let end = upto(tag.end, &format!("</{}", tag.name)).unwrap_or(lower.len());
+        out = out
+            .into_iter()
+            .flat_map(|r| [r.start..r.end.min(tag.end), r.start.max(end)..r.end])
+            .filter(|r| !r.is_empty())
+            .collect();
     }
     out
 }

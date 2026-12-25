@@ -93,13 +93,28 @@ struct Walk {
     buffer: String,
     lang: String,
     heading: Option<usize>,
+    /// The address of the link being read.
+    href: Option<String>,
+    /// Where that link's own text starts in `buffer`.
+    link_start: usize,
 }
 
 impl Walk {
+    /// Writes the address after the text the open link has put on this line, when it has put any.
+    fn mark_link(&mut self) {
+        if let Some(href) = &self.href
+            && self.buffer.get(self.link_start..).is_some_and(|s| !s.trim().is_empty())
+        {
+            let _ = write!(self.buffer, " <{href}>");
+        }
+    }
+
     /// Ends the current line under the language it was read in.
     fn flush(&mut self) {
+        self.mark_link();
         let text = self.buffer.split_whitespace().collect::<Vec<_>>().join(" ");
         self.buffer.clear();
+        self.link_start = 0;
         if text.is_empty() {
             return;
         }
@@ -118,7 +133,7 @@ impl Walk {
                 boundary: bool,
                 lang: Option<String>,
                 heading: Option<usize>,
-                href: Option<String>,
+                link: bool,
             },
         }
 
@@ -130,12 +145,11 @@ impl Walk {
                     boundary,
                     lang,
                     heading,
-                    href,
+                    link,
                 } => {
-                    if let Some(href) = href
-                        && !self.buffer.trim().is_empty()
-                    {
-                        let _ = write!(self.buffer, " <{href}>");
+                    if link {
+                        self.mark_link();
+                        self.href = None;
                     }
                     if boundary {
                         self.flush();
@@ -174,12 +188,17 @@ impl Walk {
             if boundary {
                 self.flush();
             }
+            let href = if name == "a" { attr("href") } else { None };
             stack.push(Step::Close {
                 boundary,
                 lang: own.map(|lang| std::mem::replace(&mut self.lang, lang)),
                 heading: self.heading,
-                href: if name == "a" { attr("href") } else { None },
+                link: href.is_some(),
             });
+            if href.is_some() {
+                self.href = href;
+                self.link_start = self.buffer.len();
+            }
             if let Some(level) = name
                 .strip_prefix('h')
                 .and_then(|n| n.parse::<usize>().ok())

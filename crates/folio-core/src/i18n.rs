@@ -24,6 +24,7 @@ use sha2::{Digest as _, Sha256};
 
 use crate::check::Finding;
 use crate::model::{Block, LangStatus, SOURCE_LANG, Spec, Text};
+use crate::source::step_fence;
 
 /// A unit is stale (its English changed) or missing: an error for a `required` language, a warning for `draft`.
 pub const I18N_STALE: &str = "i18n-stale";
@@ -106,23 +107,14 @@ pub fn is_src_hash(s: &str) -> bool {
 pub fn md_blocks(md: &str) -> Vec<Source> {
     let mut chunks: Vec<String> = Vec::new();
     let mut cur: Vec<&str> = Vec::new();
-    let mut fence: Option<&str> = None;
+    let mut fence = None;
     for line in md.lines() {
-        let t = line.trim_start();
-        match fence {
-            Some(mark) => {
-                if t.starts_with(mark) {
-                    fence = None;
-                }
-                cur.push(line);
-                continue;
-            }
-            None if t.starts_with("```") || t.starts_with("~~~") => {
-                fence = Some(t.get(..3).unwrap_or("```"));
-                cur.push(line);
-                continue;
-            }
-            None => {}
+        let was_fenced = fence.is_some();
+        step_fence(&mut fence, line);
+        // the opening and closing lines belong to the block too
+        if was_fenced || fence.is_some() {
+            cur.push(line);
+            continue;
         }
         if line.trim().is_empty() {
             if !cur.is_empty() {
@@ -143,11 +135,9 @@ pub fn md_blocks(md: &str) -> Vec<Source> {
     for (i, chunk) in chunks.into_iter().enumerate() {
         if let Some(head) = chunk.strip_prefix("## ") {
             let num: String = head.chars().take_while(char::is_ascii_digit).collect();
-            section = if num.is_empty() {
-                format!("x{i}")
-            } else {
-                format!("s{num}")
-            };
+            // only `12.` is a section number; `2026 Q1` is a heading that starts with digits
+            let numbered = !num.is_empty() && head.trim_start_matches(&num).trim_start().starts_with('.');
+            section = if numbered { format!("s{num}") } else { format!("x{i}") };
             k = 0;
             // a heading with text right under it (no blank line) is two units
             let (line, rest) = chunk.split_once('\n').unwrap_or((&chunk, ""));
@@ -204,6 +194,9 @@ pub fn spec_texts_mut(spec: &mut Spec, f: &mut dyn FnMut(&str, &mut Text)) {
     }
     if let Some(site) = &mut spec.site {
         f("site.description", &mut site.description);
+        if let Some(home) = &mut site.home {
+            f("site.home.label", &mut home.label);
+        }
         for (key, links) in [("menu", &mut site.menu), ("footer", &mut site.footer)] {
             for (i, link) in links.iter_mut().enumerate() {
                 f(&format!("site.{key}.{i}"), &mut link.label);
