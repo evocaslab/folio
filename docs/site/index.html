@@ -86,6 +86,10 @@ default:</p>
 <p>A <code>theme</code> file replaces the built-in tokens as a whole, so it must define every variable the page reads; start from
 <a href="https://github.com/evocaslab/folio/blob/main/crates/folio-core/assets/tokens.css"><code>tokens.css</code></a>. Missing and unknown keys of <code>overview.yaml</code> are all reported in
 one run, one <code>contract</code> finding each.</p>
+<p>Language codes and tab IDs must contain only ASCII letters, digits and dashes. Page files must stay under the
+page folder, with no symlinks along their relative paths. Folio rejects <code>&lt;/style</code> in theme and fragment CSS.
+Markdown links can use relative paths, fragments, <code>http:</code>, <code>https:</code> or <code>mailto:</code>. Other schemes and URLs starting
+with <code>//</code> fail the build. The offline check also rejects external resources such as remote images.</p>
 <h3 id="h-theme-variables">Theme variables<a class="anchor" href="#h-theme-variables" aria-label="Link to this section" title="Link to this section"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></a></h3>
 <p><code>--paper</code>, <code>--surface</code>, <code>--ink</code>, <code>--muted</code>, <code>--primary</code>, <code>--on-primary</code>, <code>--accent</code>, <code>--error</code>, <code>--focus</code>, <code>--line</code>.</p>
 <p>Light values go in <code>:root</code>; dark values in <code>@media (prefers-color-scheme:dark){:root:not([data-theme="light"])}</code> and
@@ -112,6 +116,8 @@ folder apart from <code>overview.html</code>, so committing the built page does 
 <code>folio build --reproducible</code> (or <code>SOURCE_DATE_EPOCH</code> in the environment) records none, so the same sources give the
 same bytes. Commit pages built that way. <code>build --check</code> and <code>check</code> keep the committed page's origin fields and
 compare the folio version, kit tag and spec hash; <code>check</code> prints the mark on the line after <code>ok</code>.</p>
+<p>Folio skips Git status when a filter is configured or Git cannot list the configuration. In that case <code>dirty</code>
+stays false even if local sources have changed.</p>
 <p>The footer has an About button (the mark, the language, the theme and "copy diagnostics"), the header a Light / Dark /
 System choice that the browser remembers. Both come from the shared UI kit's framework-free layer, vendored in
 <code>crates/folio-render/assets/ui/</code> with a <code>MANIFEST</code> of hashes that a test checks. Without script the theme follows the
@@ -129,7 +135,8 @@ loses chart colours and table alignment.</p>
 prints the headings, text and links in reading order per language (<code>[en]</code>, <code>[uk]</code>; <code>[-]</code> is text outside a language
 section) and saves a baseline (a SHA-256 and a length per language) with the lines next to it as <code>reader.json.txt</code>.
 After the change, <code>folio check --reader reader.json overview.html</code> exits 0 when only markup or style changed, and
-exits 1 with a <code>-</code>/<code>+</code> line diff when the text changed.</p>
+exits 1 with a <code>-</code>/<code>+</code> line diff when the text changed. Each input file has a 4 MiB limit. For large comparisons
+Folio shows the middle between the matching first and last lines as a single replacement.</p>
 </details><a class="anchor" href="#sec-8-en" aria-label="Link to this section" title="Link to this section"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></a><details class="fold" id="sec-8-en" open><summary><h3>Docs</h3></summary>
 <ul>
 <li><a href="https://github.com/evocaslab/folio/blob/main/docs/usage.md">docs/usage.md</a>: <code>folio check</code> and its rules; translations (schema 2).</li>
