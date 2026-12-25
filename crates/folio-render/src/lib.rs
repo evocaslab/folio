@@ -37,6 +37,9 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Why a page could not be rendered.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum RenderError {
+    /// A Markdown link or image has a disallowed destination.
+    #[error("unsafe Markdown destination: use a relative path, fragment, http, https or mailto link")]
+    UnsafeDestination,
     /// A diagram's SVG cannot go into the page.
     #[error("{0}")]
     Diagram(String),
@@ -152,7 +155,7 @@ struct Parts {
 impl Bundle<'_> {
     /// The text of a page's `<style>` element, which the policy lists by hash.
     fn sheet(&self) -> String {
-        format!("\n{}\n{}\n", self.theme_css, self.styles)
+        format!("\n{}\n{}\n", self.theme_css, self.styles).replace("</", r"<\/")
     }
 
     /// A page: everything inline, nothing in separate files.
@@ -550,10 +553,23 @@ fn script(spec: &Spec, langs: &[Language], labels: Option<&[Text; 6]>) -> String
             })
             .collect()
     });
-    JS.replace("%TABS%", &list(spec.tabs.iter().map(|t| quoted(&t.id)).collect()))
-        .replace("%LANGS%", &list(langs.iter().map(|l| quoted(&l.code)).collect()))
-        .replace("%KEY%", &quoted(&format!("{}-overview", spec.name.to_lowercase())))
-        .replace("%TEXT%", &format!("{{{}}}", by_lang.join(",")))
+    // Consume only the template, in placeholder order. Inserted strings are never scanned.
+    let mut rest = JS;
+    let mut out = String::with_capacity(JS.len());
+    for (key, value) in [
+        ("%LANGS%", list(langs.iter().map(|l| quoted(&l.code)).collect())),
+        ("%KEY%", quoted(&format!("{}-overview", spec.name.to_lowercase()))),
+        ("%TABS%", list(spec.tabs.iter().map(|t| quoted(&t.id)).collect())),
+        ("%TEXT%", format!("{{{}}}", by_lang.join(","))),
+    ] {
+        if let Some((before, after)) = rest.split_once(key) {
+            out.push_str(before);
+            out.push_str(&value);
+            rest = after;
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 fn text_of(t: &Text, lang: &str) -> String {
@@ -568,6 +584,9 @@ fn js_str(s: &str) -> String {
             '\\' => vec!['\\', '\\'],
             '<' => "\\u003c".chars().collect(),
             '\n' => vec!['\\', 'n'],
+            '\r' => vec!['\\', 'r'],
+            '\u{2028}' => "\\u2028".chars().collect(),
+            '\u{2029}' => "\\u2029".chars().collect(),
             _ => vec![c],
         })
         .collect()
@@ -575,6 +594,11 @@ fn js_str(s: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn script_strings_escape_every_line_terminator() {
+        assert_eq!(super::js_str("\r\n\u{2028}\u{2029}"), r"\r\n\u2028\u2029");
+    }
+
     #[test]
     fn the_default_theme_defines_every_variable_the_page_css_reads() {
         let read: std::collections::BTreeSet<&str> = super::CSS

@@ -63,3 +63,20 @@ fn golden_text_change_fails_with_a_diff() {
     );
     assert!(stdout.starts_with("reader [en]: changed"), "{stdout}");
 }
+
+#[test]
+fn reader_limits_html_baseline_and_saved_lines() {
+    let base = baseline("large");
+    let html = page("base.html");
+    let lines = base.with_extension("json.txt");
+    for file in [&lines, &base] {
+        fs::File::create(file)
+            .unwrap()
+            .set_len(folio_load::MAX_FILE_BYTES + 1)
+            .unwrap();
+        let out = folio(&[Path::new("check"), &html, Path::new("--reader"), &base]);
+        assert!(String::from_utf8_lossy(&out.stderr).contains("larger than"));
+    }
+    let out = folio(&[Path::new("reader"), &lines]);
+    assert!(String::from_utf8_lossy(&out.stderr).contains("larger than"));
+}

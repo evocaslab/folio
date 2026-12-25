@@ -29,7 +29,7 @@ fn on_disk(dir: &Path) -> (Vec<(String, String)>, Vec<Finding>) {
     let mut files = Vec::new();
     let mut found = Vec::new();
     for name in SITE_FILES {
-        match folio_load::read_page(&dir.join(name)) {
+        match folio_load::inside(dir, name).and_then(|path| folio_load::read_page(&path)) {
             Ok(Some(text)) => files.push((name.to_owned(), text)),
             Ok(None) => {}
             Err(e) => found.push(Finding::new(rules::LOAD, name, format!("{:#}", anyhow::Error::from(e)))),
@@ -103,7 +103,7 @@ pub fn build(dir: &Path, input: &Input, out: &Path, check: bool) -> Result<ExitC
     }
     std::fs::create_dir_all(out).with_context(|| format!("creating {}", out.display()))?;
     for (name, text) in &fresh {
-        let path = out.join(name);
+        let path = folio_load::inside(out, name)?;
         std::fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
     }
     let _ = writeln!(stdout, "wrote {} files to {}", fresh.len(), out.display());

@@ -75,7 +75,11 @@ pub fn validate(input: &Input) -> Result<(), Vec<Finding>> {
         out.push(finding("languages", "at least one language is required"));
     }
     let mut seen = BTreeSet::new();
-    for l in &langs {
+    if input.theme_css.to_ascii_lowercase().contains("</style") {
+        out.push(finding("theme", "CSS must not contain </style"));
+    }
+    for (i, l) in langs.iter().enumerate() {
+        check_identifier(l, &format!("languages[{i}].code"), &mut out);
         if !seen.insert(*l) {
             out.push(finding("languages", format!("language {l} is listed twice")));
         }
@@ -86,6 +90,7 @@ pub fn validate(input: &Input) -> Result<(), Vec<Finding>> {
     let mut tab_ids = BTreeSet::new();
     for (i, tab) in spec.tabs.iter().enumerate() {
         let at = format!("tabs[{i}] (id {})", tab.id);
+        check_identifier(&tab.id, &format!("tabs[{i}].id"), &mut out);
         if !tab_ids.insert(tab.id.as_str()) {
             out.push(finding(&at, format!("tab id {} is used twice", tab.id)));
         }
@@ -137,6 +142,12 @@ fn rules_blocks<'a>(blocks: impl Iterator<Item = &'a Block>) -> usize {
             _ => rules_blocks(b.children().unwrap_or_default().iter()),
         })
         .sum()
+}
+
+fn check_identifier(value: &str, path: &str, out: &mut Vec<Finding>) {
+    if value.is_empty() || !value.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+        out.push(finding(path, "expected one or more ASCII letters, digits or dashes"));
+    }
 }
 
 fn check_header(spec: &Spec, langs: &[&str], out: &mut Vec<Finding>) {
@@ -358,10 +369,19 @@ fn icon_ok(icon: Option<&str>, at: &str, out: &mut Vec<Finding>) {
 /// page or go to an `https://` address.
 fn check_site(spec: &Spec, langs: &[&str], out: &mut Vec<Finding>) {
     let Some(site) = &spec.site else { return };
-    if !(site.url.starts_with("https://") && site.url.ends_with('/')) {
+    let valid_base = |url: &str| {
+        url.starts_with("https://")
+            && url.ends_with('/')
+            && !url.contains(['"', '\'', '<', '>'])
+            && !url.contains(char::is_whitespace)
+    };
+    if !valid_base(&site.url) {
         out.push(finding(
             "site.url",
-            format!("{:?} must start with https:// and end with /", site.url),
+            format!(
+                "{:?} must start with https:// and end with / without whitespace, quotes or angle brackets",
+                site.url
+            ),
         ));
     }
     text(langs, &site.description, "site.description", out);
@@ -383,11 +403,11 @@ fn check_site(spec: &Spec, langs: &[&str], out: &mut Vec<Finding>) {
         }
     }
     if let Some(source) = &site.source
-        && !(source.starts_with("https://") && source.ends_with('/'))
+        && !valid_base(source)
     {
         out.push(finding(
             "site.source",
-            format!("{source:?} must start with https:// and end with /"),
+            format!("{source:?} must start with https:// and end with / without whitespace, quotes or angle brackets"),
         ));
     }
     for (key, links) in [("menu", &site.menu), ("footer", &site.footer)] {

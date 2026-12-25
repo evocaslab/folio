@@ -159,3 +159,120 @@ fn a_page_of_another_version_is_stale_and_check_says_why() {
         "{stdout}"
     );
 }
+
+#[test]
+fn configured_filters_prevent_status_from_running() {
+    let dir = page_dir("filter");
+    git(&dir, &["init", "--quiet"]);
+    fs::write(dir.join(".gitattributes"), "overview.yaml filter=sample\n").unwrap();
+    git(&dir, &["add", "overview.yaml"]);
+    git(&dir, &["config", "filter.sample.clean", "echo ran > filter-ran && cat"]);
+    // Keep the size but force a stat mismatch so status must compare content.
+    let path = dir.join("overview.yaml");
+    let yaml = fs::read_to_string(&path).unwrap();
+    fs::write(&path, yaml.replace("Minimal", "Changed")).unwrap();
+    fs::File::open(path)
+        .unwrap()
+        .set_modified(std::time::SystemTime::UNIX_EPOCH)
+        .unwrap();
+    assert!(folio(&["build"], &dir, true).0);
+    assert!(!dir.join("filter-ran").exists());
+    assert!(!read(&dir).1.dirty);
+}
+
+#[cfg(unix)]
+#[test]
+fn page_paths_reject_symlinks_including_missing_write_targets() {
+    use std::os::unix::fs::symlink;
+
+    let dir = page_dir("links");
+    let other = page_dir("links-other");
+    symlink(&other, dir.join("i18n")).unwrap();
+    symlink(other.join("overview.yaml"), dir.join("brand.fragment.json")).unwrap();
+    symlink(other.join("missing"), dir.join("dangling")).unwrap();
+    assert!(folio_load::write_units(&dir, "uk", "doc", &[]).is_err());
+    assert!(folio_load::read_source(&dir, "i18n/overview.yaml").is_err());
+    assert!(matches!(
+        folio_load::load_fragment(&dir, "brand"),
+        Err(folio_load::LoadError::PathEscapes(_))
+    ));
+    assert!(matches!(
+        folio_load::read_source(&dir, "dangling"),
+        Err(folio_load::LoadError::PathEscapes(_))
+    ));
+    fs::remove_file(dir.join("overview.yaml")).unwrap();
+    symlink(other.join("overview.yaml"), dir.join("overview.yaml")).unwrap();
+    assert!(folio_load::read_spec(&dir).is_err());
+}
+
+#[test]
+fn page_contract_rejects_unsafe_identifiers_styles_and_site_bases() {
+    let dir = page_dir("contract");
+    let mut input = folio_load::load(&dir).unwrap();
+    input.spec.tabs[0].id = "%LANGS%".into();
+    input.spec.languages[0].code = "en\"]".into();
+    input.theme_css = "/* </StYle> */".into();
+    input.spec.site = Some(
+        serde_json::from_value(serde_json::json!({
+            "url": "https://example.org/a b/", "source": "https://example.org/\"x/",
+            "description": {"en": "Test"}
+        }))
+        .unwrap(),
+    );
+    let findings = folio_core::validate(&input).unwrap_err();
+    for path in ["tabs[0].id", "languages[0].code", "theme", "site.url", "site.source"] {
+        assert!(findings.iter().any(|f| f.path == path), "{path}: {findings:?}");
+    }
+}
+
+#[test]
+fn render_keeps_substitutions_literal_and_styles_inside_the_sheet() {
+    let mut input = folio_load::load(&page_dir("literal")).unwrap();
+    input.spec.tabs[0].id = "%LANGS%".into();
+    input.theme_css = "/* </StYle> */".into();
+    let html = folio_render::render(&input).unwrap();
+    assert!(html.contains(r#"TABS=["%LANGS%"]"#));
+    assert!(!html.contains("</StYle>"));
+}
+
+#[test]
+fn build_refuses_unsafe_markdown_before_writing() {
+    let dir = page_dir("bad-link");
+    let source = dir.join("OVERVIEW.md");
+    let md = fs::read_to_string(&source).unwrap();
+    fs::write(source, format!("{md}\n[go](javascript:run)\n")).unwrap();
+    let output = dir.join("overview.html");
+    fs::write(&output, "keep").unwrap();
+    assert!(!folio(&["build"], &dir, true).0);
+    assert_eq!(fs::read_to_string(output).unwrap(), "keep");
+}
+
+#[test]
+fn build_check_limits_the_committed_page() {
+    let dir = page_dir("large-output");
+    fs::File::create(dir.join("overview.html"))
+        .unwrap()
+        .set_len(folio_load::MAX_FILE_BYTES + 1)
+        .unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_folio"))
+        .args(["build", "--check"])
+        .arg(dir)
+        .output()
+        .unwrap();
+    assert!(String::from_utf8_lossy(&out.stderr).contains("larger than"));
+}
+
+#[cfg(unix)]
+#[test]
+fn build_leaves_a_symlinked_output_alone() {
+    let dir = page_dir("output-link");
+    let out = dir.join("overview.html");
+    let other = page_dir("output-target").join("target");
+    fs::write(&other, "keep").unwrap();
+    if out.exists() {
+        fs::remove_file(&out).unwrap();
+    }
+    std::os::unix::fs::symlink(&other, out).unwrap();
+    assert!(!folio(&["build"], &dir, true).0);
+    assert_eq!(fs::read_to_string(other).unwrap(), "keep");
+}

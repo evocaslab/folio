@@ -13,20 +13,20 @@ use pulldown_cmark::{Alignment, CowStr, Event, Options, Parser, Tag, TagEnd, htm
 
 use folio_core::i18n::{FALLBACK_CLOSE, FALLBACK_OPEN};
 
+use crate::RenderError;
 use crate::html::esc;
 
 /// Render a Markdown string to an HTML fragment.
 #[cfg(test)]
 #[must_use]
 pub fn to_html(md: &str) -> String {
-    to_html_noted(md, "en", "")
+    to_html_noted(md, "en", "").unwrap_or_default()
 }
 
 /// Render a Markdown string to an HTML fragment. A block between the i18n fallback marks
 /// ([`folio_core::i18n::FALLBACK_OPEN`]) becomes a `div class="fallback" lang="en"` that starts with `note`, the
 /// "not yet translated" of the page language `lang`; every other raw HTML is escaped.
-#[must_use]
-pub fn to_html_noted(md: &str, lang: &str, note: &str) -> String {
+pub fn to_html_noted(md: &str, lang: &str, note: &str) -> Result<String, RenderError> {
     let open = fallback_open(lang, note);
     let events = Parser::new_ext(md, Options::ENABLE_TABLES).map(|event| match event {
         Event::Html(raw) if raw.trim() == FALLBACK_OPEN => Event::Html(CowStr::from(open.clone())),
@@ -34,9 +34,17 @@ pub fn to_html_noted(md: &str, lang: &str, note: &str) -> String {
         Event::Html(raw) | Event::InlineHtml(raw) => Event::Text(raw),
         other => other,
     });
+    let events = mark_blocks(events);
+    for event in &events {
+        if let Event::Start(Tag::Link { dest_url, .. } | Tag::Image { dest_url, .. }) = event
+            && !folio_core::urls::allowed_link(dest_url)
+        {
+            return Err(RenderError::UnsafeDestination);
+        }
+    }
     let mut out = String::with_capacity(md.len() * 2);
-    html::push_html(&mut out, label_cells(mark_blocks(events).into_iter()).into_iter());
-    out
+    html::push_html(&mut out, label_cells(events.into_iter()).into_iter());
+    Ok(out)
 }
 
 /// The wrapper attributes a marker paragraph asks for, `None` when `text` is not a marker.
@@ -182,6 +190,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn unsafe_markdown_destinations_fail_rendering() {
+        for md in [
+            "[read](JaVaScRiPt:run)",
+            "![alt](data:text/html,x)",
+            "[go](java&#115;cript:run)",
+        ] {
+            assert_eq!(to_html_noted(md, "en", ""), Err(RenderError::UnsafeDestination));
+        }
+        assert!(to_html("[safe](../docs)").contains("../docs"));
+    }
+
+    #[test]
     fn renders_paragraph_and_table() {
         let html = to_html("Hello *you*\n\n| A | B |\n| - | - |\n| 1 | 2 |\n");
         assert!(html.contains("<p>Hello <em>you</em></p>"));
@@ -197,7 +217,7 @@ mod tests {
     #[test]
     fn a_fallback_block_is_wrapped_in_english_with_a_note() {
         let md = format!("Ціль.\n\n{FALLBACK_OPEN}\n\nStill *English*.\n\n{FALLBACK_CLOSE}\n\nКінець.\n");
-        let html = to_html_noted(&md, "uk", "Ще не перекладено");
+        let html = to_html_noted(&md, "uk", "Ще не перекладено").unwrap_or_default();
         assert!(
             html.contains(concat!(
                 r#"<div class="fallback" lang="en"><p class="fallback-note" lang="uk">Ще не перекладено</p>"#,

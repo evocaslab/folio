@@ -178,3 +178,18 @@ fn one_table_of_contents_and_no_iframe() {
 fn renders_the_same_bytes_twice() {
     assert_eq!(page(), page());
 }
+
+#[cfg(unix)]
+#[test]
+fn a_fragment_html_symlink_is_refused_even_when_the_bytes_match() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("composite-html-link");
+    let _ = fs::remove_dir_all(&dir);
+    copy_dir(&fixture(), &dir);
+    let path = dir.join("brand.fragment.html");
+    fs::remove_file(&path).unwrap();
+    std::os::unix::fs::symlink(fixture().join("brand.fragment.html"), path).unwrap();
+    assert!(matches!(
+        folio_load::load_fragment(&dir, "brand"),
+        Err(folio_load::LoadError::PathEscapes(_))
+    ));
+}

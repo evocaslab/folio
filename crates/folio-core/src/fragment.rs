@@ -207,10 +207,34 @@ pub fn start_tags(html: &str) -> Vec<Tag> {
             continue;
         }
         let (tag, end) = parse_tag(html, start);
+        i = match tag.name.as_str() {
+            "textarea" | "title" | "style" | "script" | "xmp" | "noembed" | "noframes" => {
+                raw_text_end(html, end, &tag.name)
+            }
+            _ => end,
+        };
         out.push(tag);
-        i = end;
     }
     out
+}
+
+/// In raw text and RCDATA, a comment opener is text. Only the matching end tag
+/// resumes normal scanning, and its name must end at an HTML delimiter.
+fn raw_text_end(html: &str, start: usize, name: &str) -> usize {
+    let rest = html.get(start..).unwrap_or_default();
+    for (offset, _) in rest.match_indices("</") {
+        let from = offset + 2;
+        let end = from + name.len();
+        if rest.get(from..end).is_some_and(|s| s.eq_ignore_ascii_case(name))
+            && rest
+                .as_bytes()
+                .get(end)
+                .is_some_and(|b| b.is_ascii_whitespace() || matches!(b, b'/' | b'>'))
+        {
+            return start + end;
+        }
+    }
+    html.len()
 }
 
 /// Parse the start tag at `start` (which is a `<` followed by a letter).
@@ -218,7 +242,7 @@ fn parse_tag(html: &str, start: usize) -> (Tag, usize) {
     let bytes = html.as_bytes();
     let at = |k: usize| bytes.get(k).copied();
     let mut k = start + 1;
-    while at(k).is_some_and(|c| c.is_ascii_alphanumeric() || c == b'-') {
+    while at(k).is_some_and(|c| !c.is_ascii_whitespace() && !matches!(c, b'/' | b'>')) {
         k += 1;
     }
     let name = html.get(start + 1..k).unwrap_or_default().to_ascii_lowercase();
@@ -287,6 +311,9 @@ fn parse_tag(html: &str, start: usize) -> (Tag, usize) {
 #[must_use]
 pub fn fragment_problems(include_id: &str, frag: &Fragment, page_langs: &[&str]) -> Vec<String> {
     let mut out = Vec::new();
+    if frag.style_css.to_ascii_lowercase().contains("</style") {
+        out.push("fragment CSS must not contain </style".to_owned());
+    }
     manifest_problems(include_id, &frag.manifest, page_langs, &mut out);
     let tags = start_tags(&frag.html);
     html_problems(&frag.manifest, &tags, &mut out);
@@ -346,6 +373,9 @@ fn html_problems(m: &Manifest, tags: &[Tag], out: &mut Vec<String>) {
             "script" | "iframe" | "object" | "embed" | "base" | "meta" | "link"
         ) {
             out.push(format!("a <{}> element is not allowed in a fragment", tag.name));
+        }
+        if crate::urls::problem(tag, false).is_some() {
+            out.push(format!("unsafe or external URL on <{}>", tag.name));
         }
         if let Some((name, _)) = tag.attrs.iter().find(|(n, _)| n.starts_with("on")) {
             out.push(format!(
@@ -523,6 +553,27 @@ mod tests {
     }
 
     const GOOD: &str = r##"<section class="bk-book" id="brand-book"><section id="brand-colours"><h3>Colours</h3><a href="#brand-colours">x</a></section></section>"##;
+
+    #[test]
+    fn raw_text_cannot_hide_the_following_markup() {
+        for name in ["textarea", "title", "style", "script", "xmp", "noembed", "noframes"] {
+            let html = format!("<{name}><!-- <i></{name}x></{name} ><img onerror=x>-->");
+            let tags = start_tags(&html);
+            assert_eq!(tags.len(), 2, "{name}");
+            assert_eq!(tags[1].name, "img");
+            let problems = fragment_problems("brand", &frag(&html), &["en"]);
+            assert!(problems.iter().any(|p| p.contains("onerror")));
+        }
+    }
+
+    #[test]
+    fn fragment_styles_and_links_cannot_inject_markup_or_script() {
+        let mut f = frag(GOOD);
+        f.style_css = "/* </STYLE> */".into();
+        assert_ne!(fragment_problems("brand", &f, &["en"]).len(), 0);
+        let html = GOOD.replace("#brand-colours", "java&#x73;cript:run()");
+        assert_ne!(fragment_problems("brand", &frag(&html), &["en"]).len(), 0);
+    }
 
     #[test]
     fn a_good_fragment_has_no_problems() {

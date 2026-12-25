@@ -705,6 +705,7 @@ fn reference(m: &Model<'_>, l: &Layout, out: &mut Vec<String>) {
 pub(crate) fn svg(spec: &Spec, rows: &[Row], prefix: &str, with_reference: bool) -> String {
     let m = Model::new(spec, rows);
     let l = Layout::new(&m);
+    let prefix = esc(prefix);
     let title = format!("{prefix}-title");
     let desc = format!("{prefix}-desc");
     let described = if spec.summary.is_empty() {
@@ -855,6 +856,9 @@ mod tests {
             "y":{"field":"y","label":"Y","min":0,"max":1}},"rows":[{"x":0.2,"y":0.9}]}"#,
         )
         .unwrap();
+        let escaped = svg(&f.spec, &f.rows, "s\"&", true);
+        assert!(escaped.contains("s&quot;&amp;-title"));
+        assert!(escaped.contains("s&quot;&amp;-clip"));
         let drawn = svg(&f.spec, &f.rows, "s", true);
         assert!(drawn.contains(r#"<line x1="59" y1="266" x2="624" y2="12""#), "{drawn}");
     }

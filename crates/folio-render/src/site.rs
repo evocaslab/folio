@@ -76,6 +76,7 @@ pub(crate) fn source_links(panes: &str, source: Option<&str>) -> String {
     let Some(source) = source else {
         return panes.to_owned();
     };
+    let source = esc(source);
     let mut parts = panes.split(OPEN);
     let mut out = parts.next().unwrap_or_default().to_owned();
     for part in parts {
@@ -85,7 +86,7 @@ pub(crate) fn source_links(panes: &str, source: Option<&str>) -> String {
         if target.is_empty() || target.starts_with(['#', '/']) || scheme.contains(':') {
             out.push_str(part);
         } else {
-            out.push_str(source);
+            out.push_str(&source);
             out.push_str(part.strip_prefix("./").unwrap_or(part));
         }
     }
@@ -344,6 +345,12 @@ mod tests {
             copied: t("Copied"),
             section_link: t("Link"),
         }
+    }
+
+    #[test]
+    fn source_base_is_escaped_as_an_attribute() {
+        let html = source_links(r#"<a href="doc">"#, Some("https://example.org/\"&/"));
+        assert!(html.contains("&quot;&amp;/doc"));
     }
 
     #[test]
