@@ -227,15 +227,22 @@ fn tags(html: &str) -> Vec<(bool, Tag)> {
             continue;
         }
         let (tag, end) = parse_tag(html, start, &mut Vec::new());
-        i = match tag.name.as_str() {
-            "textarea" | "title" | "style" | "script" | "xmp" | "noembed" | "noframes" => {
-                raw_text_end(html, end, &tag.name)
-            }
-            _ => end,
+        i = if is_raw_text(&tag.name) {
+            raw_text_end(html, end, &tag.name)
+        } else {
+            end
         };
         out.push((false, tag));
     }
     out
+}
+
+/// The elements whose content a browser reads as text, outside `<svg>` and `<math>`.
+fn is_raw_text(name: &str) -> bool {
+    matches!(
+        name,
+        "textarea" | "title" | "style" | "script" | "xmp" | "noembed" | "noframes"
+    )
 }
 
 /// The length of the comment that `rest` starts with (`<!--`), as a browser ends it: at `-->` (also `<!-->` and
@@ -357,6 +364,7 @@ pub fn fragment_problems(include_id: &str, frag: &Fragment, page_langs: &[&str])
     manifest_problems(include_id, &frag.manifest, page_langs, &mut out);
     let tags = start_tags(&frag.html);
     html_problems(&frag.manifest, &tags, &mut out);
+    foreign_content_problems(&frag.html, &tags, &mut out);
     section_problems(&frag.manifest, &tags, page_langs, &mut out);
     font_problems(&frag.manifest, &mut out);
     out
@@ -410,7 +418,8 @@ fn html_problems(m: &Manifest, tags: &[Tag], out: &mut Vec<String>) {
     for tag in tags {
         if matches!(
             tag.name.as_str(),
-            "script" | "iframe" | "object" | "embed" | "base" | "meta" | "link"
+            // noscript: a browser with scripting reads its content as text, one without reads it as markup
+            "script" | "iframe" | "object" | "embed" | "base" | "meta" | "link" | "noscript"
         ) {
             out.push(format!("a <{}> element is not allowed in a fragment", tag.name));
         }
@@ -438,6 +447,39 @@ fn html_problems(m: &Manifest, tags: &[Tag], out: &mut Vec<String>) {
             && !ids.contains(target)
         {
             out.push(format!("link #{target} points to no id in the fragment"));
+        }
+    }
+}
+
+/// Inside `<svg>` and `<math>` a browser reads `<style>`, `<title>` and the other raw text elements as markup, and
+/// ends `<![CDATA[` at `]]>`, not at the first `>`. The scanner does neither, so with such an element on the page
+/// only content that reads the same both ways passes: no CDATA, and no `<` in raw text.
+fn foreign_content_problems(html: &str, tags: &[Tag], out: &mut Vec<String>) {
+    if !tags.iter().any(|t| matches!(t.name.as_str(), "svg" | "math")) {
+        return;
+    }
+    if html.contains("<![CDATA[") {
+        out.push("<![CDATA[ is not allowed in a fragment with <svg> or <math>".to_owned());
+    }
+    for tag in tags.iter().filter(|t| is_raw_text(&t.name)) {
+        let end = raw_text_end(html, tag.end, &tag.name);
+        let content = html.get(tag.end..end).unwrap_or_default();
+        // when the element is closed, `content` ends with its `</name`
+        let closer = content.len().saturating_sub(tag.name.len() + 2);
+        let closed = content
+            .get(closer..)
+            .and_then(|s| s.strip_prefix("</"))
+            .is_some_and(|s| s.eq_ignore_ascii_case(&tag.name));
+        let text = if closed {
+            content.get(..closer).unwrap_or_default()
+        } else {
+            content
+        };
+        if text.contains('<') {
+            out.push(format!(
+                "\"<\" inside <{}> is not allowed in a fragment with <svg> or <math>",
+                tag.name
+            ));
         }
     }
 }
