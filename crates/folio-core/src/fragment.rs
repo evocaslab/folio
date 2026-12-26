@@ -465,13 +465,13 @@ fn foreign_content_problems(html: &str, tags: &[Tag], out: &mut Vec<String>) {
         let end = raw_text_end(html, tag.end, &tag.name);
         let content = html.get(tag.end..end).unwrap_or_default();
         // when the element is closed, `content` ends with its `</name`
-        let closer = content.len().saturating_sub(tag.name.len() + 2);
+        let name_at = content.len().saturating_sub(tag.name.len() + 2);
         let closed = content
-            .get(closer..)
+            .get(name_at..)
             .and_then(|s| s.strip_prefix("</"))
             .is_some_and(|s| s.eq_ignore_ascii_case(&tag.name));
         let text = if closed {
-            content.get(..closer).unwrap_or_default()
+            content.get(..name_at).unwrap_or_default()
         } else {
             content
         };
@@ -750,7 +750,7 @@ mod tests {
             assert_ne!(fragment_problems("brand", &frag(&html), &["en"]).len(), 0, "{hidden}");
         }
         for fine in [
-            r#"<svg><title>a &lt; b</title><style>.x{fill:red}</style><path d="M0"/></svg>"#,
+            r#"<svg><title>a &lt; b</title><style>.x { fill: red }</style><path d="M0"/></svg>"#,
             r#"<style>a::after{content:"<"}</style>"#,
         ] {
             let html = GOOD.replace("<h3>", &format!("{fine}<h3>"));
