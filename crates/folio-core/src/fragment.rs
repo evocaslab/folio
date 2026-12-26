@@ -695,6 +695,32 @@ mod tests {
     }
 
     #[test]
+    fn markup_the_scanner_would_read_differently_than_a_browser_fails() {
+        for hidden in [
+            "<svg><style><img src=x onerror=x></style></svg>",
+            "<math><style><img src=x onerror=x></style></math>",
+            "<svg><title><img src=x onerror=x></title></svg>",
+            "<svg></svg><svg><textarea><img src=x onerror=x></textarea></svg>",
+            "<svg><![CDATA[><textarea>]]></svg><img src=x onerror=x>",
+            "<noscript><!--</noscript><img src=x onerror=x>-->",
+        ] {
+            let html = GOOD.replace("<h3>", &format!("{hidden}<h3>"));
+            assert_ne!(fragment_problems("brand", &frag(&html), &["en"]).len(), 0, "{hidden}");
+        }
+        for fine in [
+            r#"<svg><title>a &lt; b</title><style>.x{fill:red}</style><path d="M0"/></svg>"#,
+            r#"<style>a::after{content:"<"}</style>"#,
+        ] {
+            let html = GOOD.replace("<h3>", &format!("{fine}<h3>"));
+            assert_eq!(
+                fragment_problems("brand", &frag(&html), &["en"]),
+                Vec::<String>::new(),
+                "{fine}"
+            );
+        }
+    }
+
+    #[test]
     fn section_html_takes_nested_sections_whole() {
         let html = r#"<section id="a"><section id="b">B</section><p>x</p></section><section id="c">C</section>"#;
         assert_eq!(
