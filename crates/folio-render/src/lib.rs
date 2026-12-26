@@ -351,10 +351,13 @@ fn policy(site: Option<&folio_core::Site>, bundle: &Bundle<'_>, panes: &str) -> 
     )
 }
 
-/// The panes of a site and the rules that replace their styles: its policy allows no `style=` and no inline data,
-/// so what the drawings held moves to the stylesheet.
-fn site_panes(spec: &Spec, panes: &str) -> Result<(String, String), RenderError> {
-    let panes = site::static_charts(&site::align_classes(panes));
+/// The panes and the style rules they need. A site's policy allows no `style=` and no inline data, so there what the
+/// drawings held moves to the stylesheet; a single file keeps its panes.
+fn drawn_panes(spec: &Spec, panes: String, site: bool) -> Result<(String, String), RenderError> {
+    if !site {
+        return Ok((panes, String::new()));
+    }
+    let panes = site::static_charts(&site::align_classes(&panes));
     let mut styles = site::chart_styles(&panes);
     styles.extend(diagram::styles(spec)?);
     Ok(site::style_rules(&panes, &styles))
@@ -369,11 +372,8 @@ fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
     let chrome = |key: &str, over: Option<&Text>| ui.text(key, over, langs);
 
     let mut linked = glossary::Report::default();
-    let (tablist, mut panes) = tabs(input, &mut linked)?;
-    let mut drawing_css = String::new();
-    if site.is_some() {
-        (panes, drawing_css) = site_panes(spec, &panes)?;
-    }
+    let (tablist, panes) = tabs(input, &mut linked)?;
+    let (mut panes, drawing_css) = drawn_panes(spec, panes, site.is_some())?;
     let codes: Vec<&str> = langs.iter().map(|l| l.code.as_str()).collect();
     let findings = folio_core::glossary::usage_findings(spec.glossary_terms(), &codes, &linked.used, &linked.unknown);
 
