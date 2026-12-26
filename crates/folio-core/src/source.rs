@@ -52,8 +52,13 @@ pub fn split_sections(text: &str) -> Result<MdSource, SourceError> {
     }
     parts.push(text.get(start..).unwrap_or_default());
 
-    let first = parts.first().copied().unwrap_or_default();
-    let intro = first.split_once('\n').map_or("", |(_, rest)| rest).trim().to_owned();
+    let first = parts.first().copied().unwrap_or_default().trim_start();
+    let intro = if first.starts_with("# ") {
+        first.split_once('\n').map_or("", |(_, rest)| rest)
+    } else {
+        first
+    };
+    let intro = intro.trim().to_owned();
     let head_of = |part: &str| {
         part.split_once('\n')
             .map_or_else(|| part.to_owned(), |(h, _)| h.to_owned())
@@ -164,5 +169,13 @@ mod tests {
     fn cyrillic_text_is_split_on_char_boundaries() {
         let s = split_sections("# Т\n\nВступ\n\n## 1. Що це\nтекст\n").unwrap();
         assert_eq!(s.sections[&1].heading, "Що це");
+    }
+
+    #[test]
+    fn only_the_title_line_leaves_the_introduction() {
+        let intro = |text: &str| split_sections(text).unwrap().intro;
+        assert_eq!(intro("Intro line.\n\n## 1. One\nBody.\n"), "Intro line.");
+        assert_eq!(intro("\n# Title\n\nIntro.\n\n## 1. One\nBody.\n"), "Intro.");
+        assert_eq!(intro("# Title\n\n## 1. One\nBody.\n"), "");
     }
 }

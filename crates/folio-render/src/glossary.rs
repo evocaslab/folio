@@ -107,8 +107,10 @@ fn list(ui: &Interface, langs: &[Language], terms: &[Term], lang: &str) -> Strin
 enum Mode {
     /// Plain text: terms and markers link on first use.
     Normal,
-    /// Heading, link, code, fragment, ...: markers show as plain words, nothing links.
+    /// Heading, link, fragment, ...: markers show as plain words, nothing links.
     Skip,
+    /// Code: the text stays as written, `[[...]]` included.
+    Literal,
     /// The glossary itself: markers link, patterns do not.
     Glossary,
 }
@@ -125,6 +127,9 @@ const SKIP: [&str; 20] = [
     "h1", "h2", "h3", "h4", "h5", "h6", "a", "code", "pre", "kbd", "samp", "var", "button", "svg", "label", "select",
     "option", "textarea", "nav", "summary",
 ];
+
+/// Of those, the elements that hold code: markers are not read there.
+const LITERAL: [&str; 4] = ["code", "pre", "kbd", "samp"];
 
 /// Elements with no end tag.
 const VOID: [&str; 14] = [
@@ -324,7 +329,9 @@ impl<'a> Linker<'a> {
         }
         let parent = stack.last();
         let parent_mode = parent.map_or(Mode::Normal, |f| f.mode);
-        let mode = if parent_mode == Mode::Skip || SKIP.contains(&name)
+        let mode = if parent_mode == Mode::Literal || LITERAL.contains(&name) {
+            Mode::Literal
+        } else if parent_mode == Mode::Skip || SKIP.contains(&name)
             // a chart's texts also label its drawing and its data: no links inside
             || tag.attr("data-fragment").is_some()
             || tag.attr("data-chart").is_some()
@@ -363,6 +370,10 @@ impl<'a> Linker<'a> {
             out.push_str(s);
             return;
         };
+        if mode == Mode::Literal {
+            out.push_str(s);
+            return;
+        }
         let mut rest = s;
         loop {
             let marker = next_marker(rest);
@@ -423,7 +434,8 @@ impl<'a> Linker<'a> {
                 report.used.insert((m.id.to_owned(), lang.to_owned()));
                 seen.insert((k, lang.to_owned()))
             }
-            Mode::Skip => {
+            // `text` returns before any marker in code is read
+            Mode::Skip | Mode::Literal => {
                 report.used.insert((m.id.to_owned(), lang.to_owned()));
                 false
             }
@@ -634,5 +646,15 @@ mod tests {
         let out = linker.link(r#"<p lang="en">The gate keeper.</p>"#, &mut report);
         assert!(out.contains(">gate keeper</a>"), "{out}");
         assert_eq!(out.matches("class=\"gl\"").count(), 1);
+    }
+
+    #[test]
+    fn markers_in_code_stay_as_written() {
+        let terms = [term("bin", "Binary", "Двійковий", &[])];
+        let linker = Linker::new(&terms, &[lang("en")]);
+        let mut report = Report::default();
+        let html = r#"<div lang="en"><pre><code>[[bin]] [[nope]]</code></pre><h2><kbd>[[bin]]</kbd></h2></div>"#;
+        assert_eq!(linker.link(html, &mut report), html);
+        assert!(report.unknown.is_empty() && report.used.is_empty());
     }
 }

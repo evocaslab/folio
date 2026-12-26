@@ -273,7 +273,9 @@ pub fn render_view(view: &ReaderView) -> String {
     for (lang, lines) in view {
         let _ = writeln!(out, "[{lang}]");
         for line in lines {
-            let _ = writeln!(out, "{line}");
+            // a text line such as `[dependencies]` must not read back as a language header
+            let escape = if line.starts_with(['[', '\\']) { "\\" } else { "" };
+            let _ = writeln!(out, "{escape}{line}");
         }
     }
     out
@@ -289,6 +291,7 @@ pub fn parse_view(text: &str) -> ReaderView {
             view.entry(lang.to_owned()).or_default();
             current = Some(lang.to_owned());
         } else if let Some(lang) = &current {
+            let line = line.strip_prefix('\\').unwrap_or(line);
             view.entry(lang.clone()).or_default().push(line.to_owned());
         }
     }
@@ -454,5 +457,14 @@ mod tests {
         let a = vec!["one".to_owned(), "two".to_owned()];
         let b = vec!["one".to_owned(), "three".to_owned()];
         assert_eq!(line_diff(&a, &b), vec!["  - two", "  + three"]);
+    }
+
+    #[test]
+    fn view_text_keeps_lines_in_brackets() {
+        let lines = ["Intro", "[dependencies]", "\\[x]", "[[bin]]"]
+            .map(str::to_owned)
+            .to_vec();
+        let view = ReaderView::from([("en".to_owned(), lines)]);
+        assert_eq!(parse_view(&render_view(&view)), view);
     }
 }

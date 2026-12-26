@@ -2,6 +2,7 @@
 //! origin, the header gets a menu and the footer links, and the folder gets a `404.html`, a favicon, `llms.txt` and
 //! `sitemap.xml`. See `docs/decisions/` for why the page keeps one template.
 
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 use folio_core::rules::BEACON_SCRIPT;
@@ -169,6 +170,58 @@ pub(crate) fn align_classes(panes: &str) -> String {
         .replace(r#" style="text-align: left""#, r#" class="al-l""#)
         .replace(r#" style="text-align: center""#, r#" class="al-c""#)
         .replace(r#" style="text-align: right""#, r#" class="al-r""#)
+}
+
+/// The charts of a site stay the build's static drawing: the policy blocks the `style=` the chart script writes,
+/// and without its data block the script leaves a chart alone.
+pub(crate) fn static_charts(panes: &str) -> String {
+    let mut parts = panes.split(r#"</details><script type="application/json">"#);
+    let mut out = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        out.push_str("</details>");
+        out.push_str(part.split_once("</script>").map_or(part, |(_, rest)| rest));
+    }
+    out
+}
+
+/// The `style=` values of the chart drawings in `panes`; their characters cannot leave a CSS string or rule.
+pub(crate) fn chart_styles(panes: &str) -> BTreeSet<String> {
+    panes
+        .split(r#" style=""#)
+        .skip(1)
+        .filter_map(|rest| rest.split_once('"'))
+        .map(|(value, _)| value)
+        .filter(|value| {
+            value
+                .strip_prefix("fill:")
+                .or_else(|| value.strip_prefix("stroke:"))
+                .and_then(|v| v.strip_prefix("var(--ui-chart-"))
+                .and_then(|v| v.strip_suffix(')'))
+                .is_some_and(|v| v.chars().all(|c| c.is_ascii_alphanumeric() || ", #".contains(c)))
+        })
+        .map(str::to_owned)
+        .collect()
+}
+
+/// The `style=` of folio's own drawings (`values`) as `data-sx=`, and the stylesheet rules that do what they did.
+pub(crate) fn style_rules(panes: &str, values: &BTreeSet<String>) -> (String, String) {
+    let mut panes = panes.replace(r#" style="""#, "");
+    let mut css = String::new();
+    for value in values {
+        let style = format!(r#" style="{value}""#);
+        if !panes.contains(&style) {
+            continue;
+        }
+        panes = panes.replace(&style, &format!(r#" data-sx="{value}""#));
+        // `style=` wins over the drawing's own stylesheet, so its rule has to as well
+        let rule = value
+            .split(';')
+            .map(|d| format!("{} !important", d.trim_end_matches("!important").trim_end()))
+            .collect::<Vec<_>>()
+            .join(";");
+        let _ = writeln!(css, r#"[data-sx="{value}"]{{{rule}}}"#);
+    }
+    (panes, css)
 }
 
 /// The text of one language, raw (for the plain-text files), falling back to the first language that has it.

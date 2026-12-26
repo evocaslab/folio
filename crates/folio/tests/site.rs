@@ -249,3 +249,46 @@ fn the_same_sources_give_the_same_bytes_and_match_the_committed_output() {
         );
     }
 }
+
+#[test]
+fn a_site_with_a_chart_and_a_diagram_builds_and_passes_the_site_rules() {
+    let blocks = concat!(
+        "      - chart:\n",
+        "          kind: bar\n",
+        "          title: {en: Counts}\n",
+        "          summary: {en: One bar.}\n",
+        "          rows:\n",
+        "            - {name: a, n: 1}\n",
+        "          x: {field: name, label: {en: Name}}\n",
+        "          y: {field: n, label: {en: N}}\n",
+        "      - diagram:\n",
+        "          svg: pickup.svg\n",
+        "          title: {en: Pickup}\n",
+        "          summary: {en: How a parcel is picked up.}\n",
+        "      - heading: {level: 3, text: {en: Reference}, icon: list}\n",
+    );
+    let dir = scratch(
+        "drawings",
+        Some((
+            "      - heading: {level: 3, text: {en: Reference}, icon: list}\n",
+            blocks,
+        )),
+    );
+    let svg = fixture().join("../diagrams/diagrams/pickup.svg");
+    fs::copy(svg, dir.join("pickup.svg")).unwrap();
+    build(&dir);
+    assert_eq!(site_codes(&dir), Vec::<String>::new());
+    let index = read(&dir, "index.html");
+    let css = read(&dir, "site.css");
+    assert!(
+        !index.contains("application/json"),
+        "the static chart needs no data block"
+    );
+    for value in ["fill:var(--ui-chart-1, #0072b2)", "fill:none"] {
+        assert!(index.contains(&format!(r#"data-sx="{value}""#)), "{value}");
+        assert!(
+            css.contains(&format!(r#"[data-sx="{value}"]{{{value} !important}}"#)),
+            "{value}"
+        );
+    }
+}

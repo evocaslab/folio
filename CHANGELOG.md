@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Fixed: `folio build --site` refused a page with a chart or a diagram. On a site their styles now come from the
+  stylesheet, and a chart is the static drawing with its data table, without zoom or hover.
+- Fixed: `[[...]]` in code is left as written; a source named `spec.md` no longer shares a translation file with the
+  spec (its units are now `i18n/<lang>/spec-md.yaml`); `i18n update` keeps a translated `title` or `tagline` whose old
+  text another entry now has; a `## ` heading starts its own unit without a blank line before it; an introduction
+  without a `# ` title keeps its first line; an included section is no longer cut at a `<section-*>` tag or a
+  commented `</section>`; a reading-view line in brackets is no longer read back as a language.
+
 - A fragment is checked as a browser reads it: markup after a comment closed by `--!>`, after `<!x>` or `<?x>`, or after
   an end tag with `<` or `>` in an attribute is no longer skipped (B-261225-apps-review-leftovers).
 - Reader view: a link in several languages keeps its address in each, and an icon-only link no longer gives its
