@@ -116,12 +116,13 @@ pub fn md_blocks(md: &str) -> Vec<Source> {
             cur.push(line);
             continue;
         }
-        if line.trim().is_empty() {
-            if !cur.is_empty() {
-                chunks.push(cur.join("\n"));
-                cur.clear();
-            }
-        } else {
+        // a section heading starts a block even without a blank line before it, as the page's sections do
+        let blank = line.trim().is_empty();
+        if (blank || line.starts_with("## ")) && !cur.is_empty() {
+            chunks.push(cur.join("\n"));
+            cur.clear();
+        }
+        if !blank {
             cur.push(line);
         }
     }
@@ -464,8 +465,9 @@ fn section_moves(sources: &[Source], units: &[Unit]) -> BTreeMap<String, String>
         }
     }
     let mut pairs: Vec<(usize, bool, &str, &str)> = Vec::new();
-    for old in &olds {
-        for new in &news {
+    // the empty section is the keys without a dot (`title`): they are not a section and never move
+    for old in olds.iter().filter(|s| !s.is_empty()) {
+        for new in news.iter().filter(|s| !s.is_empty()) {
             let score = units
                 .iter()
                 .filter(|u| section_of(&u.id) == *old)
@@ -784,5 +786,21 @@ mod tests {
         assert_eq!(todo("overview", &sources, &done), []);
         assert_eq!(done[1].text, "uk Two");
         assert!(set(&sources, &units, &[("zz".to_owned(), "x".to_owned())]).is_err());
+    }
+
+    #[test]
+    fn a_section_heading_starts_a_block_without_a_blank_line() {
+        let ids: Vec<String> = md_blocks("# T\n\n## 1. One\nFirst.\n## 2. Two\nSecond.\n")
+            .into_iter()
+            .map(|b| b.id)
+            .collect();
+        assert_eq!(ids, ["top.b1", "s1.h", "s1.b1", "s2.h", "s2.b1"]);
+    }
+
+    #[test]
+    fn update_keeps_a_top_level_text_another_section_now_holds() {
+        let sources = [src("title", "Acme Overview"), src("tabs.summary.label", "Overview")];
+        let units = [unit("title", "Overview", "Огляд")];
+        assert_eq!(update(&sources, &units), (units.to_vec(), 0));
     }
 }

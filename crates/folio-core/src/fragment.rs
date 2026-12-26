@@ -191,6 +191,14 @@ impl Tag {
 /// fragments, not a general HTML parser.
 #[must_use]
 pub fn start_tags(html: &str) -> Vec<Tag> {
+    tags(html)
+        .into_iter()
+        .filter_map(|(closing, tag)| (!closing).then_some(tag))
+        .collect()
+}
+
+/// Every tag in `html`, in order, each with whether it is an end tag; comments and raw text hold none.
+fn tags(html: &str) -> Vec<(bool, Tag)> {
     let bytes = html.as_bytes();
     let mut out = Vec::new();
     let mut i = 0;
@@ -204,7 +212,9 @@ pub fn start_tags(html: &str) -> Vec<Tag> {
         let Some(&next) = bytes.get(start + 1) else { break };
         // An end tag's quoted attributes may hold `<` and `>`: step over the whole tag.
         if next == b'/' && bytes.get(start + 2).is_some_and(u8::is_ascii_alphabetic) {
-            i = parse_tag(html, start + 1, &mut Vec::new()).1;
+            let (tag, end) = parse_tag(html, start + 1, &mut Vec::new());
+            out.push((true, tag));
+            i = end;
             continue;
         }
         // `<!x`, `<?` and `</ ` open a comment that the first `>` ends.
@@ -223,7 +233,7 @@ pub fn start_tags(html: &str) -> Vec<Tag> {
             }
             _ => end,
         };
-        out.push(tag);
+        out.push((false, tag));
     }
     out
 }
@@ -510,34 +520,21 @@ pub fn is_sha256_hex(s: &str) -> bool {
 /// unclosed.
 #[must_use]
 pub fn section_html<'a>(html: &'a str, id: &str) -> Option<&'a str> {
-    let tags = start_tags(html);
-    let open = tags.iter().find(|t| t.name == "section" && t.attr("id") == Some(id))?;
+    let mut sections = tags(html).into_iter().filter(|(_, t)| t.name == "section");
+    let open = sections.find(|(closing, t)| !closing && t.attr("id") == Some(id))?.1;
     let mut depth = 1_usize;
-    let mut k = open.end;
-    let lower = html.to_ascii_lowercase();
-    loop {
-        let rest = lower.get(k..)?;
-        let next_open = rest.find("<section").filter(|&o| {
-            rest.as_bytes()
-                .get(o + 8)
-                .is_some_and(|c| c.is_ascii_whitespace() || *c == b'>')
-        });
-        let next_close = rest.find("</section")?;
-        match next_open {
-            Some(o) if o < next_close => {
-                depth += 1;
-                k += o + 8;
-            }
-            _ => {
-                depth -= 1;
-                let close_end = k + next_close + rest.get(next_close..)?.find('>')? + 1;
-                if depth == 0 {
-                    return html.get(open.start..close_end);
-                }
-                k = close_end;
-            }
+    for (closing, tag) in sections {
+        if !closing {
+            depth += 1;
+            continue;
+        }
+        depth -= 1;
+        if depth == 0 {
+            // an end tag the text stops inside is not closed
+            return html.get(open.start..tag.end).filter(|s| s.ends_with('>'));
         }
     }
+    None
 }
 
 #[cfg(test)]
@@ -706,5 +703,17 @@ mod tests {
         );
         assert_eq!(section_html(html, "c"), Some(r#"<section id="c">C</section>"#));
         assert_eq!(section_html(html, "z"), None);
+    }
+
+    #[test]
+    fn section_html_counts_only_real_section_tags() {
+        for html in [
+            r#"<section id="a"><section-card>X</section-card><p>Y</p></section>"#,
+            r#"<section id="a"><section-head>H</section-head><section id="b">B</section><p>Y</p></section>"#,
+            r#"<section id="a"><!-- </section> --><p>Y</p></section>"#,
+        ] {
+            assert_eq!(section_html(html, "a"), Some(html));
+        }
+        assert_eq!(section_html(r#"<section id="a"><p>x</p></section"#, "a"), None);
     }
 }
