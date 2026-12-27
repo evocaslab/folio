@@ -101,10 +101,10 @@ pub fn build(dir: &Path, input: &Input, out: &Path, check: bool) -> Result<ExitC
         );
         return Ok(ExitCode::FAILURE);
     }
-    std::fs::create_dir_all(out).with_context(|| format!("creating {}", out.display()))?;
+    folio_load::create_folder(out).with_context(|| format!("creating {}", out.display()))?;
     for (name, text) in &fresh {
         let path = folio_load::inside(out, name)?;
-        std::fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
+        folio_load::write_file(&path, text.as_bytes()).with_context(|| format!("writing {}", path.display()))?;
     }
     let _ = writeln!(stdout, "wrote {} files to {}", fresh.len(), out.display());
     Ok(ExitCode::SUCCESS)

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed: a write that was stopped or failed (a full disk) could leave `overview.yaml`, a translation file or a built
+  page half written. They are now written beside the old file and renamed into place.
+- A folder that is not writable is named in the error, with what to do.
 - Fixed: `folio build --site` refused a page with a chart or a diagram. On a site their styles now come from the
   stylesheet, and a chart is the static drawing with its data table, without zoom or hover.
 - Fixed: `[[...]]` in code is left as written; a source named `spec.md` no longer shares a translation file with the

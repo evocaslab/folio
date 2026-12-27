@@ -194,9 +194,10 @@ fn reader(page: &std::path::Path, write: Option<&std::path::Path>) -> Result<Exi
     let text = folio_core::reader::render_view(&view);
     if let Some(baseline) = write {
         let json = serde_json::to_string_pretty(&folio_core::reader::Baseline::of(&view))?;
-        std::fs::write(baseline, format!("{json}\n")).with_context(|| format!("writing {}", baseline.display()))?;
+        folio_load::write_file(baseline, format!("{json}\n").as_bytes())
+            .with_context(|| format!("writing {}", baseline.display()))?;
         let lines = lines_file(baseline);
-        std::fs::write(&lines, &text).with_context(|| format!("writing {}", lines.display()))?;
+        folio_load::write_file(&lines, text.as_bytes()).with_context(|| format!("writing {}", lines.display()))?;
         let _ = writeln!(
             std::io::stderr(),
             "wrote {} and {}",
@@ -468,7 +469,7 @@ fn build(dir: &std::path::Path, check: bool, reproducible: bool, site: Option<&s
         );
         return Ok(ExitCode::FAILURE);
     }
-    std::fs::write(&out, &html).with_context(|| format!("writing {}", out.display()))?;
+    folio_load::write_file(&out, html.as_bytes()).with_context(|| format!("writing {}", out.display()))?;
     let _ = writeln!(stdout, "wrote {} ({} KB)", out.display(), html.len() / 1024);
     Ok(ExitCode::SUCCESS)
 }

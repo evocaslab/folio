@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 use std::fs::File;
-use std::io::Read as _;
+use std::io::{Read as _, Write as _};
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 
@@ -317,7 +317,82 @@ pub fn write_spec(dir: &Path, spec: &Spec) -> Result<(), LoadError> {
         path: path.clone(),
         message: e.to_string(),
     })?;
-    std::fs::write(&path, text).map_err(|source| LoadError::Write { path, source })
+    write_file(&path, text.as_bytes()).map_err(|source| LoadError::Write { path, source })
+}
+
+/// Write `bytes` to `path` through a new file beside it and a rename, so a write that fails or is stopped leaves the
+/// old file whole. An existing file keeps its permissions; a read-only one is not replaced.
+///
+/// # Errors
+///
+/// The I/O error of the step that failed; the temporary file is removed then.
+pub fn write_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    // a link stays a link: the file it names is the one replaced
+    let real = match path.canonicalize() {
+        Ok(real) => real,
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+        // a link to a file that is not there yet is written through
+        Err(_) if path.is_symlink() => return std::fs::write(path, bytes),
+        Err(_) => path.to_path_buf(),
+    };
+    let path = real.as_path();
+    let Some(file_name) = path.file_name() else {
+        return Err(std::io::ErrorKind::InvalidInput.into());
+    };
+    let old = path.metadata().ok().as_ref().map(std::fs::Metadata::permissions);
+    if old.as_ref().is_some_and(std::fs::Permissions::readonly) {
+        let message = "the file is read-only: make it writable";
+        return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, message));
+    }
+    let mut name = std::ffi::OsString::from(".");
+    name.push(file_name);
+    name.push(format!(".{}.tmp", std::process::id()));
+    let tmp = path.with_file_name(name);
+    let file = File::options()
+        .write(true)
+        .create_new(true)
+        .open(&tmp)
+        .map_err(|e| refused_by_folder(&tmp, e))?;
+    let done = fill(file, bytes, old).and_then(|()| std::fs::rename(&tmp, path));
+    if done.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    done
+}
+
+/// Create `dir` and its parents.
+///
+/// # Errors
+///
+/// The I/O error; a refusal names the folder that refused and what to do.
+pub fn create_folder(dir: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir).map_err(|e| refused_by_folder(dir, e))
+}
+
+/// A permission error for the new entry `path`, said with the folder that refused it; other errors pass unchanged.
+fn refused_by_folder(path: &Path, error: std::io::Error) -> std::io::Error {
+    if error.kind() != std::io::ErrorKind::PermissionDenied {
+        return error;
+    }
+    let folder = path
+        .ancestors()
+        .skip(1)
+        .find(|p| p.is_dir())
+        .unwrap_or_else(|| Path::new("."));
+    let message = format!(
+        "cannot write in the folder {}: make it writable or choose another folder",
+        folder.display()
+    );
+    std::io::Error::new(error.kind(), message)
+}
+
+/// The content of [`write_file`]'s temporary file, on disk and closed before the rename.
+fn fill(mut file: File, bytes: &[u8], permissions: Option<std::fs::Permissions>) -> std::io::Result<()> {
+    file.write_all(bytes)?;
+    if let Some(permissions) = permissions {
+        file.set_permissions(permissions)?;
+    }
+    file.sync_all()
 }
 
 /// Write the files of a new page folder (`folio init`): `files` are `(relative path, content)`. The folder is created
@@ -339,15 +414,17 @@ pub fn write_new_folder(dir: &Path, files: &[(String, String)]) -> Result<Vec<Pa
             });
         }
     } else {
-        std::fs::create_dir_all(dir).map_err(io(dir))?;
+        create_folder(dir).map_err(io(dir))?;
     }
     let mut written = Vec::new();
     for (name, content) in files {
         let path = inside(dir, name)?;
         if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(io(parent))?;
+            create_folder(parent).map_err(io(parent))?;
         }
-        std::fs::write(&path, content).map_err(io(&path))?;
+        std::fs::write(&path, content)
+            .map_err(|e| refused_by_folder(&path, e))
+            .map_err(io(&path))?;
         written.push(path);
     }
     Ok(written)
@@ -496,9 +573,9 @@ pub fn write_units(dir: &Path, lang: &str, doc: &str, units: &[Unit]) -> Result<
         message: e.to_string(),
     })?;
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(io)?;
+        create_folder(parent).map_err(io)?;
     }
-    std::fs::write(&path, text).map_err(io)
+    write_file(&path, text.as_bytes()).map_err(io)
 }
 
 /// Fill every language but English from the units: the spec's texts in place, the Markdown rebuilt block by block.
@@ -865,6 +942,57 @@ mod tests {
         assert!(inside(Path::new("/x"), "../a").is_err());
         assert!(inside(Path::new("/x"), "/etc/passwd").is_err());
         assert!(inside(Path::new("."), "a/b.md").is_ok());
+    }
+
+    #[test]
+    fn write_file_replaces_the_file_and_leaves_no_temporary() {
+        let dir = std::env::temp_dir().join(format!("folio-write-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("overview.yaml");
+        std::fs::write(&path, "old").unwrap();
+        // a second name for the old content: a write in place would change it too
+        std::fs::hard_link(&path, dir.join("kept")).unwrap();
+        write_file(&path, b"new").unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "new");
+        assert_eq!(std::fs::read_to_string(dir.join("kept")).unwrap(), "old");
+        // a rename onto a folder fails after the temporary file was written
+        std::fs::create_dir(dir.join("folder")).unwrap();
+        assert!(write_file(&dir.join("folder"), b"x").is_err());
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 3);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn write_file_through_a_link_replaces_the_linked_file() {
+        let dir = std::env::temp_dir().join(format!("folio-link-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let (real, link) = (dir.join("real.yaml"), dir.join("overview.yaml"));
+        std::fs::write(&real, "old").unwrap();
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+        write_file(&link, b"new").unwrap();
+        assert!(link.symlink_metadata().unwrap().is_symlink());
+        assert_eq!(std::fs::read_to_string(&real).unwrap(), "new");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_that_is_not_writable_is_named() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let dir = std::env::temp_dir().join(format!("folio-readonly-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o500)).unwrap();
+        let said = write_file(&dir.join("overview.html"), b"x").unwrap_err().to_string();
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+        assert!(
+            said.contains("cannot write in the folder") && said.contains("folio-readonly"),
+            "{said}"
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
