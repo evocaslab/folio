@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: a fragment whose `<img>` holds its picture in the address (`data:image/…`, as brandforge writes logos) was
+  refused as an unsafe URL. Links and other elements still refuse `data:`.
 - Fixed: a write that was stopped or failed (a full disk) could leave `overview.yaml`, a translation file or a built
   page half written. They are now written beside the old file and renamed into place.
 - A folder that is not writable is named in the error, with what to do.

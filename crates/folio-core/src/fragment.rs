@@ -624,6 +624,35 @@ mod tests {
     const GOOD: &str = r##"<section class="bk-book" id="brand-book"><section id="brand-colours"><h3>Colours</h3><a href="#brand-colours">x</a></section></section>"##;
 
     #[test]
+    fn an_img_may_carry_an_embedded_image_and_nothing_else_may_use_data() {
+        for src in [
+            "data:image/svg+xml;base64,PHN2Zy8+",
+            "data:image/png;base64,AAAA",
+            "DATA:IMAGE/SVG+XML,%3Csvg%2F%3E",
+            "data&colon;image/webp;base64,AAAA",
+        ] {
+            let html = format!(r#"{GOOD}<img alt="" src="{src}">"#);
+            assert_eq!(
+                fragment_problems("brand", &frag(&html), &["en"]),
+                Vec::<String>::new(),
+                "{src}"
+            );
+        }
+        for bad in [
+            r#"<img src="data:text/html,x">"#,
+            r#"<img src="data:image/svg+xmlx,x">"#,
+            r#"<img srcset="data:image/png;base64,AAAA 1x">"#,
+            r#"<a href="data:image/svg+xml;base64,PHN2Zy8+">x</a>"#,
+            r#"<iframe src="data:image/svg+xml;base64,PHN2Zy8+"></iframe>"#,
+            r#"<video poster="data:image/png;base64,AAAA"></video>"#,
+        ] {
+            let html = format!("{GOOD}{bad}");
+            let problems = fragment_problems("brand", &frag(&html), &["en"]);
+            assert!(problems.iter().any(|p| p.contains("unsafe or external URL")), "{bad}");
+        }
+    }
+
+    #[test]
     fn raw_text_cannot_hide_the_following_markup() {
         for name in ["textarea", "title", "style", "script", "xmp", "noembed", "noframes"] {
             let html = format!("<{name}><!-- <i></{name}x></{name} ><img onerror=x>-->");

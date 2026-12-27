@@ -75,6 +75,17 @@ fn destinations(name: &str, raw: &str) -> Destination {
     result
 }
 
+/// Whether `raw` is an image held in the address itself. Behind `<img src>` it runs no script and fetches nothing,
+/// and the page policy allows it (`img-src data:`).
+fn embedded_image(raw: &str) -> bool {
+    let value = decoded(raw).trim().to_ascii_lowercase();
+    let Some(rest) = value.strip_prefix("data:image/") else {
+        return false;
+    };
+    let kind = rest.split([';', ',']).next().unwrap_or_default();
+    matches!(kind, "svg+xml" | "png" | "jpeg" | "gif" | "webp" | "avif")
+}
+
 /// External URLs are allowed only on ordinary links and the site's declared assets.
 pub(crate) fn problem(tag: &Tag, site_asset: bool) -> Option<Destination> {
     let mut problem = None;
@@ -84,6 +95,9 @@ pub(crate) fn problem(tag: &Tag, site_asset: bool) -> Option<Destination> {
             name,
             "href" | "xlink:href" | "src" | "srcset" | "ping" | "action" | "formaction" | "poster"
         ) {
+            continue;
+        }
+        if tag.name == "img" && name == "src" && embedded_image(value) {
             continue;
         }
         match destinations(name, value) {
