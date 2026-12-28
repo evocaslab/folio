@@ -1,0 +1,18 @@
+# gitleaks: the default rules plus one exemption for invented secrets in test fixtures.
+# gitleaks reads this file from the repo root (the commit hook and the nightly history scan).
+# A real secret is never allowlisted: rotate it and rewrite the history.
+# Changing this file loosens a scanner: the commit needs a `Gate-change:` line.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Invented secrets: under tests/ or fixtures/ AND a one-token secret that itself says FAKE or EXAMPLE"
+# Both must hold. Never drop this line: the default is OR, which would exempt every file under these folders.
+condition = "AND"
+paths = ['''(?:^|/)(?:tests|fixtures)/''']
+# The detected secret, not the line: a marker in a comment or a variable name does not count. Upper case only.
+# The whole secret must be one token without whitespace (no multiline flag, so ^ and $ are its two ends): a private-key
+# block is never exempt, wherever the marker sits in it. A reviewed invented key block keeps a .gitleaksignore line.
+regexTarget = "secret"
+regexes = ['''^\S*(?:FAKE|EXAMPLE)\S*$''']
