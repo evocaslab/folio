@@ -48,8 +48,14 @@ version mark (which added 15214 bytes to the largest fixture page: 105906 to 121
 The page size is also a test (`page_stays_within_its_size_budget`); CI enforces all four.
 
 A first clean build over 90 s is measured once more, clean again, and the better time counts: hosted runners differ
-in speed (evocaslab/folio#62). Both times are printed; two misses fail. `crates/folio/tests/budgets.rs` tests this
-with a fake `cargo` and clock.
+in speed (evocaslab/folio#62). Two misses do not fail yet, because they may measure the machine:
+
+- A branch that changes no build input (`crates/`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `.cargo/`) passes.
+- Otherwise the merge base with `origin/main` (on `main`: the previous commit) is built twice on the same machine,
+  into its own target folder. The budget fails only when the branch is more than 15 % slower. Both times are printed.
+- With no base to compare with (no history, or the base does not build), the 90 s limit fails as it is.
+
+A pass over 90 s prints `WARN`. `crates/folio/tests/budgets.rs` tests this with a fake `cargo` and clock.
 
 ## Tests
 
