@@ -6,7 +6,7 @@ YAML and Markdown sources. Design: HQ `docs/design/folio-engine.md` (private HQ 
 ## Dev flow
 
 Repo kind: **tooling** (a Rust CLI, installed from a tag with `cargo install --git`). Flow:
-[HQ dev-flow](https://hq.evocaslab.com/id/P-d3vf1/dev-flow); the model is `docs/architecture/dev-flow`
+[HQ practices/dev-flow.md](https://hq.evocaslab.com/id/P-d3vf1/dev-flow); the model is `docs/architecture/dev-flow`
 (Atlas; `atlas check docs/architecture/dev-flow --repo-root .`).
 
 | Tier | Where | What runs |
