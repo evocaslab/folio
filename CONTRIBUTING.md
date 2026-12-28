@@ -47,6 +47,10 @@ version mark (which added 15214 bytes to the largest fixture page: 105906 to 121
 
 The page size is also a test (`page_stays_within_its_size_budget`); CI enforces all four.
 
+A first clean build over 90 s is measured once more, clean again, and the better time counts: hosted runners differ
+in speed (evocaslab/folio#62). Both times are printed; two misses fail. `crates/folio/tests/budgets.rs` tests this
+with a fake `cargo` and clock.
+
 ## Tests
 
 - `outline_equals_the_python_generators_page`: the normalised outline (landmarks, tab and panel ids and order, heading
