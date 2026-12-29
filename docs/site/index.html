@@ -27,7 +27,7 @@
  <div class="tools">
 
   <div class="seg" role="group" aria-label="Language"><button type="button" class="tb" data-setlang="en" aria-pressed="false" lang="en" title="English">EN</button></div>
-  <ui-theme-switch><fieldset><legend><span data-l="en" lang="en">Theme</span></legend><label><input type="radio" name="ui-theme" value="light"><span data-l="en" lang="en">Light</span></label><label><input type="radio" name="ui-theme" value="dark"><span data-l="en" lang="en">Dark</span></label><label><input type="radio" name="ui-theme" value="system" checked><span data-l="en" lang="en">System</span></label></fieldset></ui-theme-switch>
+  <ui-theme-switch><fieldset><legend><span data-l="en" lang="en">Theme</span></legend><label><input type="radio" name="ui-theme" value="light"><span data-l="en" lang="en">Light</span></label><label><input type="radio" name="ui-theme" value="dark"><span data-l="en" lang="en">Dark</span></label><label><input type="radio" name="ui-theme" value="system" checked><span data-l="en" lang="en">System</span></label></fieldset></ui-theme-switch><details class="look"><summary class="tb solo"><span data-l="en" lang="en">Appearance</span></summary><ui-appearance><fieldset><legend><span data-l="en" lang="en">Contrast</span></legend><label><input type="radio" name="ui-contrast" value="default"><span data-l="en" lang="en">Default</span></label><label><input type="radio" name="ui-contrast" value="strong"><span data-l="en" lang="en">Strong</span></label><label><input type="radio" name="ui-contrast" value="system" checked><span data-l="en" lang="en">System</span></label></fieldset><label><span data-l="en" lang="en">Font size</span><select name="ui-font-size"><option value="0.875">87.5 %</option><option value="1" selected>100 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option></select></label><label><input type="checkbox" name="ui-motion"><span data-l="en" lang="en">Reduce motion</span></label><button type="button" data-reset><span data-l="en" lang="en">Reset</span></button></ui-appearance></details>
   <button type="button" class="tb solo" id="printBtn" aria-label="Print" title="Print"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg></button>
   <button type="button" class="tb solo" id="shareBtn" data-copied="Copied" aria-label="Share" title="Share" hidden><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg></button><span id="shareStatus" role="status"></span>
  </div>
@@ -50,7 +50,7 @@ wrote my-overview/OVERVIEW.md
 wrote my-overview/overview.html (48 KB)
 ok: my-overview/overview.html is current
 ok: my-overview passes every check
-built by folio 0.1.0, ui v0.68.0, no commit, time not recorded
+built by folio 0.1.0, ui v0.83.1, no commit, time not recorded
 </code></pre>
 <p><code>folio init</code> writes a starter folder, builds its page and checks it. The install above gives <code>folio</code> and
 <code>evocaslab-folio</code>; in a clone, <code>cargo run -- &lt;command&gt;</code> works without installing, with the toolchain pinned by
@@ -107,7 +107,7 @@ cargo run -- check --format json fixtures/minimal
 </details><a class="anchor" href="#sec-5-en" aria-label="Link to this section" title="Link to this section"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></a><details class="fold" id="sec-5-en" open><summary><h3>Version mark, theme and About</h3></summary>
 <p>Every page says what built it: <code>&lt;meta name="generator" content="folio X.Y.Z"&gt;</code> and a JSON block
 <code>&lt;script type="application/json" id="folio-page"&gt;</code>:</p>
-<pre><code class="language-json">{"schema":"folio.page/1","folio":"0.1.0","ui":"v0.68.0","spec":"docs/overview.yaml","spec_sha256":"…",
+<pre><code class="language-json">{"schema":"folio.page/1","folio":"0.1.0","ui":"v0.83.1","spec":"docs/overview.yaml","spec_sha256":"…",
  "repo":"github.com/owner/name","commit":"…","dirty":false,"built":"2026-12-16T09:00:00Z"}
 </code></pre>
 <p><code>repo</code>, <code>commit</code> and <code>dirty</code> are present only in a git checkout; <code>commit</code> is the last commit that changed the page
@@ -119,10 +119,11 @@ compare the folio version, kit tag and spec hash; <code>check</code> prints the 
 <p>Folio skips Git status when a filter is configured or Git cannot list the configuration. In that case <code>dirty</code>
 stays false even if local sources have changed.</p>
 <p>The footer has an About button (the mark, the language, the theme and "copy diagnostics"), the header a Light / Dark /
-System choice that the browser remembers. Both come from the shared UI kit's framework-free layer, vendored in
-<code>crates/folio-render/assets/ui/</code> with a <code>MANIFEST</code> of hashes that a test checks. Without script the theme follows the
-system and About shows as plain text. To move to another kit tag:</p>
-<pre><code class="language-bash">scripts/ui-vendor.sh v0.68.0
+System choice and an Appearance fold (contrast, font size, reduced motion, reset) that the browser remembers. All come
+from the shared UI kit's framework-free layer, vendored in <code>crates/folio-render/assets/ui/</code> with a <code>MANIFEST</code> of hashes
+that a test checks. Without script the theme follows the system and About shows as plain text. To move to another kit
+tag:</p>
+<pre><code class="language-bash">scripts/ui-vendor.sh v0.83.1
 </code></pre>
 <p>The content security policy lists one <code>sha256-…</code> per inline script and <code>&lt;style&gt;</code> element (<code>script-src</code> and
 <code>style-src</code> have no <code>'unsafe-inline'</code>), so a script or style element added by hand, or an <code>onclick</code> attribute, does
@@ -157,7 +158,7 @@ Folio shows the middle between the matching first and last lines as a single rep
 <nav class="site-links"><a href="https://github.com/evocaslab/folio/blob/main/LICENSE"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span><span data-l="en" lang="en">Licence</span></span></a><a href="https://github.com/evocaslab/folio/blob/main/SECURITY.md"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span><span data-l="en" lang="en">Security policy</span></span></a><a href="https://github.com/evocaslab/folio/blob/main/CHANGELOG.md"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span><span data-l="en" lang="en">Changelog</span></span></a><a href="https://docs.evocaslab.com/folio/schemas/overview.schema.json"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg><span><span data-l="en" lang="en">Spec JSON Schema</span></span></a><a href="https://docs.evocaslab.com/"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span><span data-l="en" lang="en">Back to all projects</span></span></a></nav>
 <p class="analytics"><span data-l="en" lang="en">No cookies. Anonymous page-view statistics without tracking individuals (Cloudflare Web Analytics).</span></p>
 <ui-about><button type="button" class="tb solo" data-open><span data-l="en" lang="en">About</span></button><dialog aria-labelledby="folio-about-h"><p class="about-h" id="folio-about-h"><span data-l="en" lang="en">About</span></p><pre id="folio-about-diag" data-wrap>folio: 0.1.0
-ui: v0.68.0
+ui: v0.83.1
 commit: none (not in git)
 repository: none
 spec: overview.yaml

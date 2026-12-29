@@ -11,6 +11,10 @@
   const AXIS_TITLE_H = 18;
   const TICK_LABEL_H = 16;
   const LEGEND_ROW_H = 20;
+  const PLOT_RIGHT = 16;
+  const LABEL_GAP = 6;
+  const LABEL_ROW_H = 14;
+  const LABEL_MARGIN_SHARE = 0.25;
   const PALETTE = ["#0072b2", "#c44e00", "#00875f", "#b5499c", "#6f55c0", "#8a6d00", "#1b7f9c", "#a33a3a"];
   const DASHES = ["", "6 3", "2 3", "8 3 2 3"];
   const HOUR = 3600000;
@@ -90,7 +94,7 @@
       return k === 1 ? items : items.filter((_, i) => i % k === 0);
   }
   function toNumber(value, time) {
-      if (value === null)
+      if (value === null || (typeof value === "string" && value.trim() === ""))
           return null;
       const n = typeof value === "number" || !time ? Number(value) : Date.parse(value);
       return Number.isFinite(n) ? n : null;
@@ -110,6 +114,11 @@
   function seriesColour(index) {
       var _a;
       return `var(${tokenOf(index)}, ${(_a = PALETTE[index % PALETTE.length]) !== null && _a !== void 0 ? _a : "#0072b2"})`;
+  }
+  function paint(property, index, classes) {
+      if (classes)
+          return ` class="ui-chart-${property}-${String((index % PALETTE.length) + 1)}"`;
+      return ` style="${property}:${seriesColour(index)}"`;
   }
   function marker(at, extra) {
       const { cx, cy, r } = at;
@@ -149,6 +158,12 @@
       });
       return { seriesNames, categories, data };
   }
+  function barStep(data, time) {
+      const xs = [...new Set(data.map((d) => d.x))].sort((a, b) => a - b);
+      const steps = xs.slice(1).map((x, i) => { var _a; return x - ((_a = xs[i]) !== null && _a !== void 0 ? _a : x); });
+      const alone = time ? DAY : 1;
+      return steps.length > 0 ? Math.min(...steps) : alone;
+  }
   function xScaleOf(model, spec, options) {
       var _a, _b, _c, _d;
       const xType = (_a = spec.x.type) !== null && _a !== void 0 ? _a : (spec.kind === "scatter" ? "number" : "category");
@@ -156,10 +171,13 @@
           return {};
       const xs = model.data.map((d) => d.x);
       const domain = [(_b = spec.x.min) !== null && _b !== void 0 ? _b : Math.min(...xs), (_c = spec.x.max) !== null && _c !== void 0 ? _c : Math.max(...xs)];
-      const [lo, hi] = (_d = options.xRange) !== null && _d !== void 0 ? _d : domain;
+      const zoomed = options.xRange !== undefined;
+      const pad = spec.kind === "bar" || spec.kind === "grouped-bar" ? barStep(model.data, xType === "time") / 2 : 0;
+      const [from, to] = (_d = options.xRange) !== null && _d !== void 0 ? _d : domain;
+      const lo = from <= domain[0] ? from - pad : from;
+      const hi = to >= domain[1] ? to + pad : to;
       if (xType === "time")
           return { domain, scale: timeScale(lo, hi) };
-      const zoomed = options.xRange !== undefined;
       return { domain, scale: niceScale(lo, hi, { lo: zoomed || spec.x.min !== undefined, hi: zoomed || spec.x.max !== undefined }) };
   }
   function buildModel(spec, rows, options) {
@@ -178,7 +196,7 @@
       if (isBar && spec.y.max === undefined)
           yHi = Math.max(yHi, 0);
       const yScale = niceScale(yLo, yHi, { lo: spec.y.min !== undefined, hi: spec.y.max !== undefined });
-      return { ...collected, spec, xType, categorical: xType === "category", isBar, hidden, xDomain: domain, xScale: scale, yScale, visible };
+      return { ...collected, spec, xType, categorical: xType === "category", isBar, hidden, xDomain: domain, xScale: scale, yScale, visible, classes: options.colours === "class" };
   }
   function legendLayout(names, width) {
       const items = [];
@@ -195,6 +213,16 @@
       }
       return { items, rows: row + 1 };
   }
+  function labelWidth(name) {
+      return name.length * LABEL_CHAR_PX;
+  }
+  function labelRoomOf(m, width) {
+      if (m.spec.kind !== "line" || m.seriesNames.length < 2)
+          return 0;
+      const cap = Math.floor(width * LABEL_MARGIN_SHARE);
+      const fits = m.seriesNames.map(labelWidth).filter((w) => w <= cap);
+      return fits.length === 0 ? 0 : Math.max(...fits) + LABEL_GAP;
+  }
   function buildLayout(m, options) {
       var _a, _b, _c, _d, _e, _f, _g;
       const width = (_b = (_a = options.width) !== null && _a !== void 0 ? _a : m.spec.width) !== null && _b !== void 0 ? _b : DEFAULT_WIDTH;
@@ -205,7 +233,8 @@
       const left = 8 + AXIS_TITLE_H + TICK_GAP + yLabelW + 6;
       const top = 12 + lay.rows * LEGEND_ROW_H;
       const bottom = 8 + AXIS_TITLE_H + TICK_GAP + TICK_LABEL_H + 6;
-      const plotW = Math.max(width - left - 16, 10);
+      const labelRoom = labelRoomOf(m, width);
+      const plotW = Math.max(width - left - PLOT_RIGHT - labelRoom, 10);
       const plotH = Math.max(height - top - bottom, 10);
       const xs = (_f = m.xScale) !== null && _f !== void 0 ? _f : { lo: 0, hi: 1, ticks: [] };
       const clock = xs.hi - xs.lo < 3 * DAY;
@@ -217,6 +246,7 @@
           top,
           plotW,
           plotH,
+          labelRoom,
           legend: lay.items,
           px: (v) => (m.categorical ? left + ((v + 0.5) / Math.max(m.categories.length, 1)) * plotW : left + ((v - xs.lo) / (xs.hi - xs.lo)) * plotW),
           py: (v) => top + plotH - ((v - m.yScale.lo) / (m.yScale.hi - m.yScale.lo)) * plotH,
@@ -235,13 +265,13 @@
           const dash = (_a = DASHES[i % 4]) !== null && _a !== void 0 ? _a : "";
           let swatch;
           if (m.isBar)
-              swatch = `<rect x="${r2(gx)}" y="${r2(cy - 5)}" width="14" height="10" style="fill:${seriesColour(i)}"/>`;
+              swatch = `<rect x="${r2(gx)}" y="${r2(cy - 5)}" width="14" height="10"${paint("fill", i, m.classes)}/>`;
           else if (m.spec.kind === "line") {
               const dashAttr = dash === "" ? "" : ` stroke-dasharray="${dash}"`;
-              swatch = `<line x1="${r2(gx)}" x2="${r2(gx + 16)}" y1="${r2(cy)}" y2="${r2(cy)}" stroke-width="2" style="stroke:${seriesColour(i)}"${dashAttr}/>`;
+              swatch = `<line x1="${r2(gx)}" x2="${r2(gx + 16)}" y1="${r2(cy)}" y2="${r2(cy)}" stroke-width="2"${paint("stroke", i, m.classes)}${dashAttr}/>`;
           }
           else
-              swatch = marker({ shape: i, cx: gx + 8, cy, r: 4 }, ` style="fill:${seriesColour(i)}"`);
+              swatch = marker({ shape: i, cx: gx + 8, cy, r: 4 }, paint("fill", i, m.classes));
           const off = m.hidden.has(item.name) ? ' opacity="0.4"' : "";
           out.push(`<g data-series="${esc(item.name)}"${off}>${swatch}<text x="${r2(gx + 22)}" y="${r2(cy + 4)}">${esc(item.name)}</text></g>`);
       }
@@ -306,16 +336,17 @@
       var _a;
       const out = [];
       const points = [];
-      const band = l.plotW / Math.max(m.categories.length, 1);
+      const scale = m.xScale;
+      const band = scale === undefined ? l.plotW / Math.max(m.categories.length, 1) : (barStep(m.data, m.xType === "time") / (scale.hi - scale.lo)) * l.plotW;
       const group = band * 0.8;
       const each = group / m.seriesNames.length;
       const zero = l.py(Math.min(Math.max(0, m.yScale.lo), m.yScale.hi));
       for (const d of m.visible) {
           const name = (_a = m.seriesNames[d.series]) !== null && _a !== void 0 ? _a : "";
-          const x0 = l.left + d.x * band + (band - group) / 2 + d.series * each;
+          const x0 = (scale === undefined ? l.left + d.x * band + (band - group) / 2 : l.px(d.x) - group / 2) + d.series * each;
           const y1 = l.py(d.y);
           const barY = Math.min(y1, zero);
-          out.push(`<rect data-series="${esc(name)}" x="${r2(x0)}" y="${r2(barY)}" width="${r2(Math.max(each - 1, 1))}" height="${r2(Math.abs(zero - y1))}" style="fill:${seriesColour(d.series)}"/>`);
+          out.push(`<rect data-series="${esc(name)}" x="${r2(x0)}" y="${r2(barY)}" width="${r2(Math.max(each - 1, 1))}" height="${r2(Math.abs(zero - y1))}"${paint("fill", d.series, m.classes)}/>`);
           points.push({ series: name, row: d.row, px: x0 + each / 2, py: barY, label: readout(m, l, d) });
       }
       return { out, points };
@@ -334,16 +365,37 @@
               const path = mine.map((d, k) => `${k === 0 ? "M" : "L"}${r2(l.px(d.x))} ${r2(l.py(d.y))}`).join("");
               const dash = (_a = DASHES[i % 4]) !== null && _a !== void 0 ? _a : "";
               const dashAttr = dash === "" ? "" : ` stroke-dasharray="${dash}"`;
-              out.push(`<path data-series="${esc(name)}" d="${path}" fill="none" stroke-width="2" stroke-linejoin="round"${dashAttr} style="stroke:${seriesColour(i)}"/>`);
+              out.push(`<path data-series="${esc(name)}" d="${path}" fill="none" stroke-width="2" stroke-linejoin="round"${dashAttr}${paint("stroke", i, m.classes)}/>`);
           });
       }
       for (const d of sorted) {
           const name = (_a = m.seriesNames[d.series]) !== null && _a !== void 0 ? _a : "";
           const at = { shape: d.series, cx: l.px(d.x), cy: l.py(d.y), r: m.spec.kind === "line" ? 3 : 4 };
-          out.push(marker(at, ` data-series="${esc(name)}" style="fill:${seriesColour(d.series)}"`));
+          out.push(marker(at, ` data-series="${esc(name)}"${paint("fill", d.series, m.classes)}`));
           points.push({ series: name, row: d.row, px: at.cx, py: at.cy, label: readout(m, l, d) });
       }
       return { out, points };
+  }
+  function drawLabels(m, l, points) {
+      if (l.labelRoom === 0)
+          return [];
+      const ends = new Map();
+      for (const p of points)
+          ends.set(p.series, p);
+      const placed = [];
+      const texts = [];
+      m.seriesNames.forEach((name) => {
+          const end = ends.get(name);
+          if (end === undefined || m.hidden.has(name))
+              return;
+          const x = end.px + LABEL_GAP;
+          const y = end.py + 4;
+          if (x + labelWidth(name) > l.width - 4 || placed.some((p) => Math.abs(p - y) < LABEL_ROW_H))
+              return;
+          placed.push(y);
+          texts.push(`<text data-series="${esc(name)}" x="${r2(x)}" y="${r2(y)}">${esc(name)}</text>`);
+      });
+      return texts.length === 0 ? [] : [`<g class="ui-chart-labels" fill="currentColor">`, ...texts, "</g>"];
   }
   function buildTable(spec, rows) {
       const head = [spec.series === undefined ? "" : `<th scope="col">${esc(spec.series)}</th>`, `<th scope="col">${esc(axisTitle(spec.x))}</th>`, `<th scope="col">${esc(axisTitle(spec.y))}</th>`].join("");
@@ -377,7 +429,9 @@
           out.push(`<clipPath id="${l.prefix}-clip"><rect x="${r2(l.left)}" y="${r2(l.top)}" width="${r2(l.plotW)}" height="${r2(l.plotH)}"/></clipPath>`);
       out.push(...drawLegend(m, l), ...drawAxes(m, l));
       const marks = m.isBar ? drawBars(m, l) : drawPoints(m, l);
-      out.push(`<g class="ui-chart-marks"${m.categorical ? "" : ` clip-path="url(#${l.prefix}-clip)"`}>`, ...marks.out, "</g></svg>");
+      out.push(`<g class="ui-chart-marks"${m.categorical ? "" : ` clip-path="url(#${l.prefix}-clip)"`}>`, ...marks.out);
+      const labels = drawLabels(m, l, marks.points);
+      out.push(...(labels.length === 0 ? ["</g></svg>"] : ["</g>", ...labels, "</svg>"]));
       const warnings = [];
       if (m.data.length > POINT_BUDGET) {
           warnings.push(`${String(m.data.length)} marks is over the budget of ${String(POINT_BUDGET)}: aggregate the data, or use a canvas chart library (ECharts, uPlot) for a dense chart.`);
@@ -408,6 +462,14 @@
     return node;
   }
 
+  /** Parse SVG markup (the root carries xmlns) into nodes of this document, without `innerHTML`. */
+  function svgNodes(markup) {
+    var parsed = new w.DOMParser().parseFromString(markup, "image/svg+xml");
+    return Array.prototype.map.call(parsed.documentElement.childNodes, function (n) {
+      return d.importNode(n, true);
+    });
+  }
+
   /** Make one `<ui-chart>` interactive: the server drew the SVG and the table; this redraws the SVG from the JSON. */
   function enhance(host) {
     var data = host.querySelector('script[type="application/json"]');
@@ -431,8 +493,18 @@
     var active = null;
     var hovered = false;
     var drag = null;
+    var dragged = false;
     var result = null;
+    var selected = null;
     var bySeries = new Map();
+    var rangeButtons = Array.prototype.slice.call(host.querySelectorAll("button[data-range]"));
+    var fold = host.querySelector("details.ui-chart-data");
+    if (host.getAttribute("data-table") === "sr" && fold && fold.querySelector("table")) {
+      /* A text table for screen readers only: it leaves the fold and is visually hidden, not display:none. */
+      var sr = el("div", "ui-chart-sr");
+      sr.appendChild(fold.querySelector("table"));
+      fold.parentNode.replaceChild(sr, fold);
+    }
     var text = {
       zoomIn: host.getAttribute("data-zoom-in") || "Zoom in",
       zoomOut: host.getAttribute("data-zoom-out") || "Zoom out",
@@ -484,7 +556,8 @@
 
     function buildTools() {
       tools.textContent = "";
-      result.legend.forEach(function (item) {
+      /* One series needs no toggle: hiding it would only empty the chart. */
+      (result.legend.length > 1 ? result.legend : []).forEach(function (item) {
         var b = el("button", "ui-chart__btn");
         var swatch = el("span", "ui-chart-swatch");
         swatch.style.background = item.colour;
@@ -511,11 +584,11 @@
     function draw(rebuildTools) {
       var width = Math.floor(plot.clientWidth);
       if (width <= 0) return;
-      var options = { width: width, height: height, hidden: hidden, legend: "none", idPrefix: id };
+      var options = { width: width, height: height, hidden: hidden, legend: "none", idPrefix: id, colours: "class" };
       if (xRange) options.xRange = xRange;
       result = renderChart(spec, rows, options);
-      // omma:ignore js-innerhtml the markup comes from renderChart, which escapes every title, label and cell
-      svgHost.innerHTML = result.svg;
+      var drawn = new w.DOMParser().parseFromString(result.svg, "image/svg+xml");
+      svgHost.replaceChildren(d.importNode(drawn.documentElement, true));
       bySeries = new Map();
       result.points.forEach(function (p) {
         if (!bySeries.has(p.series)) bySeries.set(p.series, []);
@@ -523,6 +596,7 @@
       });
       if (rebuildTools || !tools.firstChild) buildTools();
       zoomOut.disabled = !xRange;
+      markRanges();
       overlay.setAttribute("width", String(width));
       overlay.setAttribute("height", String(height));
       mark();
@@ -533,10 +607,70 @@
       return bySeries.get(active.series)[active.i];
     }
 
+    /** Time-range buttons (`<button data-range="30|all">` in the figure): the last N days of the data, or all of it. */
+    function markRanges() {
+      var whole = result.xDomain;
+      rangeButtons.forEach(function (b) {
+        var days = Number(b.getAttribute("data-range"));
+        var on = b.getAttribute("data-range") === "all";
+        if (xRange) on = days > 0 && !!whole && Math.abs(xRange[1] - whole[1]) < 1 && Math.abs(xRange[1] - xRange[0] - days * DAY) < 1000;
+        b.setAttribute("aria-pressed", String(on));
+      });
+    }
+
+    function rangeTo(value) {
+      var whole = result.xDomain;
+      if (!whole || !timeAxis) return;
+      var days = Number(value);
+      if (days > 0) setRange(whole[1] - days * DAY, whole[1]);
+      else setRange(whole[0], whole[1]);
+    }
+
+    /** The visible point under the pointer: the nearest bar by x for bars (a wide target), else the nearest mark. */
+    function pick(x, y) {
+      if (!spec.kind || spec.kind.indexOf("bar") < 0) return nearest(x, y);
+      var best = null;
+      var gap = Math.max(12, result.plot.width / (2 * Math.max(result.points.length, 1)));
+      bySeries.forEach(function (list, series) {
+        list.forEach(function (p, i) {
+          var dx = Math.abs(p.px - x);
+          if (dx <= gap && y >= p.py - 4 && (!best || dx < best.dx)) best = { series: series, i: i, dx: dx };
+        });
+      });
+      return best;
+    }
+
+    function selectedPoint() {
+      if (!selected || !bySeries.has(selected.series)) return undefined;
+      return bySeries.get(selected.series).filter(function (p) {
+        return p.row === selected.row;
+      })[0];
+    }
+
+    /** List the items of the `data-list` target whose `data-period` starts with the chosen x value; the same bar again clears it. */
+    function select(p) {
+      var again = selected && p && selected.series === p.series && selected.row === p.row;
+      selected = p && !again ? { series: p.series, row: p.row } : null;
+      var key = selected ? String(rows[selected.row][spec.x.field]) : "";
+      var target = host.getAttribute("data-list") ? d.querySelector(host.getAttribute("data-list")) : null;
+      var shown = 0;
+      if (target) {
+        Array.prototype.forEach.call(target.querySelectorAll("[data-period]"), function (item) {
+          var match = !selected || (item.getAttribute("data-period") || "").indexOf(key) === 0;
+          item.hidden = !match;
+          if (match) shown++;
+        });
+      }
+      host.dispatchEvent(new w.CustomEvent("ui-chart-select", { bubbles: true, detail: { period: key, row: selected ? rows[selected.row] : null, shown: shown } }));
+      mark();
+    }
+
     /** The focus ring, the zoom selection, the tooltip and the readout for the current state. */
     function mark() {
       var p = current();
       var parts = "";
+      var s = selectedPoint();
+      if (s) parts += '<circle cx="' + s.px + '" cy="' + s.py + '" r="6" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="2"/>';
       if (p) parts += '<circle cx="' + p.px + '" cy="' + p.py + '" r="9" fill="none" stroke="currentColor" stroke-width="2"/>';
       if (drag) {
         var x = Math.min(drag.from, drag.to);
@@ -544,8 +678,7 @@
           '<rect x="' + x + '" y="' + result.plot.top + '" width="' + Math.abs(drag.to - drag.from) + '" height="' + result.plot.height +
           '" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-dasharray="4 2"/>';
       }
-      // omma:ignore js-innerhtml the parts are built from numbers computed here, never from page text
-      overlay.innerHTML = parts;
+      overlay.replaceChildren.apply(overlay, svgNodes('<svg xmlns="http://www.w3.org/2000/svg">' + parts + "</svg>"));
       tip.hidden = !p;
       readout.textContent = p ? p.label : "";
       if (p) {
@@ -600,10 +733,9 @@
     }
 
     function pan(direction) {
-      var shown = result.xShown;
-      if (!shown || !xRange) return;
-      var move = (shown[1] - shown[0]) * 0.25 * direction;
-      setRange(shown[0] + move, shown[1] + move);
+      if (!xRange) return;
+      var move = (xRange[1] - xRange[0]) * 0.25 * direction;
+      setRange(xRange[0] + move, xRange[1] + move);
     }
 
     function step(dx, dy) {
@@ -644,6 +776,9 @@
       } else if (k === "Escape") {
         active = null;
         mark();
+      } else if (k === "Enter" || k === " ") {
+        if (!active) return false;
+        select(current());
       } else if (timeAxis && (k === "+" || k === "=")) zoomBy(0.5);
       else if (timeAxis && k === "-") zoomBy(2);
       else return false;
@@ -678,7 +813,7 @@
       hovered = true;
       var at = local(event);
       if (drag) drag.to = at.x;
-      else active = nearest(at.x, at.y);
+      else active = pick(at.x, at.y);
       mark();
     });
     area.addEventListener("pointerleave", function () {
@@ -704,10 +839,29 @@
       var span = drag;
       drag = null;
       if (!span || Math.abs(span.to - span.from) < 8) return mark();
+      dragged = true;
       setRange(xAt(Math.min(span.from, span.to)), xAt(Math.max(span.from, span.to)));
     }
     area.addEventListener("pointerup", release);
     area.addEventListener("pointercancel", release);
+    /* A click or a tap shows the value of the mark under it and selects it (the `data-list` items of its period). */
+    area.addEventListener("click", function (event) {
+      if (dragged) {
+        dragged = false;
+        return;
+      }
+      var at = local(event);
+      var hit = pick(at.x, at.y);
+      if (!hit) return;
+      active = hit;
+      select(bySeries.get(hit.series)[hit.i]);
+    });
+    rangeButtons.forEach(function (b) {
+      if (!timeAxis) b.hidden = true;
+      b.addEventListener("click", function () {
+        rangeTo(b.getAttribute("data-range"));
+      });
+    });
 
     var lastWidth = 0;
     draw(true);

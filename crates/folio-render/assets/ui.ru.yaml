@@ -9,6 +9,13 @@ theme: Тема
 theme-light: Светлая
 theme-dark: Тёмная
 theme-system: Системная
+appearance: Вид
+contrast: Контраст
+contrast-default: Обычный
+contrast-strong: Усиленный
+font-size: Размер шрифта
+reduce-motion: Меньше анимации
+reset: Сбросить
 about: О странице
 close: Закрыть
 copy-diagnostics: Скопировать диагностику

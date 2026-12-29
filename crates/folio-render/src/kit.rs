@@ -1,5 +1,5 @@
 //! The shared UI kit's framework-free layer (vendored in `assets/ui/`, see `scripts/ui-vendor.sh`) and the markup
-//! folio writes for its elements: `ui-theme-switch`, and `ui-about` with `ui-copy` for the diagnostics.
+//! folio writes for its elements: `ui-theme-switch`, `ui-appearance`, and `ui-about` with `ui-copy` for the diagnostics.
 
 use std::fmt::Write as _;
 
@@ -12,6 +12,12 @@ use crate::html::{esc, spans};
 pub const CSS: &str = include_str!("../assets/ui/ui.css");
 /// The kit's script.
 pub const JS: &str = include_str!("../assets/ui/ui.js");
+/// The kit's `ui-appearance` styles.
+pub const APPEARANCE_CSS: &str = include_str!("../assets/ui/appearance.css");
+/// The kit's `ui-appearance` script.
+pub const APPEARANCE_JS: &str = include_str!("../assets/ui/appearance.js");
+/// The kit's first-paint script; use [`theme_init`], which makes it safe to inline.
+const THEME_INIT: &str = include_str!("../assets/ui/theme-init.js");
 /// The kit's chart styles, only on pages with charts.
 pub const CHART_CSS: &str = include_str!("../assets/ui/chart.css");
 /// The kit's `ui-chart` script, only on pages with charts.
@@ -99,6 +105,62 @@ pub fn theme_switch(legend: &Text, choices: &[(&str, Text); 3], langs: &[Languag
     out
 }
 
+/// The first-paint script as the text of a `<script>` element: its header comment names the tag, which would close
+/// the element early, or read as the start of another one.
+pub fn theme_init() -> String {
+    THEME_INIT.replace("</", r"<\/").replace("<script", r"<\script")
+}
+
+/// The words of the appearance panel.
+pub struct AppearanceText {
+    /// The opener.
+    pub appearance: Text,
+    /// Legend of the contrast radios.
+    pub contrast: Text,
+    /// Contrast choices: default, strong, system.
+    pub contrasts: [Text; 3],
+    /// Name of the font size list.
+    pub font_size: Text,
+    /// Name of the reduced motion box.
+    pub motion: Text,
+    /// The reset button.
+    pub reset: Text,
+}
+
+/// A closed fold with contrast, font size, reduced motion and reset inside `<ui-appearance>`, as the kit's markup
+/// contract has them. The mode stays in [`theme_switch`].
+pub fn appearance(words: &AppearanceText, langs: &[Language]) -> String {
+    let mut out = format!(
+        r#"<details class="look"><summary class="tb solo">{}</summary><ui-appearance><fieldset><legend>{}</legend>"#,
+        spans(&words.appearance, langs),
+        spans(&words.contrast, langs)
+    );
+    for (value, label) in ["default", "strong", "system"].iter().zip(&words.contrasts) {
+        let checked = if *value == "system" { " checked" } else { "" };
+        let _ = write!(
+            out,
+            r#"<label><input type="radio" name="ui-contrast" value="{value}"{checked}>{}</label>"#,
+            spans(label, langs)
+        );
+    }
+    let _ = write!(
+        out,
+        r#"</fieldset><label>{}<select name="ui-font-size">"#,
+        spans(&words.font_size, langs)
+    );
+    for (value, label) in [("0.875", "87.5 %"), ("1", "100 %"), ("1.25", "125 %"), ("1.5", "150 %")] {
+        let selected = if value == "1" { " selected" } else { "" };
+        let _ = write!(out, r#"<option value="{value}"{selected}>{label}</option>"#);
+    }
+    let _ = write!(
+        out,
+        r#"</select></label><label><input type="checkbox" name="ui-motion">{}</label><button type="button" data-reset>{}</button></ui-appearance></details>"#,
+        spans(&words.motion, langs),
+        spans(&words.reset, langs)
+    );
+    out
+}
+
 /// The words of the About panel.
 pub struct AboutText {
     /// Name of the opener and heading of the panel.
@@ -181,10 +243,13 @@ mod tests {
     }
 
     /// The vendored files by the name the manifest gives them.
-    const VENDORED: [(&str, &str); 20] = [
+    const VENDORED: [(&str, &str); 29] = [
         ("LICENSE", include_str!("../assets/ui/LICENSE")),
+        ("appearance.css", super::APPEARANCE_CSS),
+        ("appearance.js", super::APPEARANCE_JS),
         ("chart.css", super::CHART_CSS),
         ("chart.js", super::CHART_JS),
+        ("theme-init.js", super::THEME_INIT),
         ("ui.css", super::CSS),
         ("ui.js", super::JS),
         fixture!("bar.json"),
@@ -202,6 +267,12 @@ mod tests {
         fixture!("time-series.json"),
         fixture!("time-series.svg"),
         fixture!("time-series.table.html"),
+        fixture!("labels-fit.json"),
+        fixture!("labels-fit.svg"),
+        fixture!("labels-fit.table.html"),
+        fixture!("labels-skip.json"),
+        fixture!("labels-skip.svg"),
+        fixture!("labels-skip.table.html"),
     ];
 
     #[test]

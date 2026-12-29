@@ -51,6 +51,11 @@ const TICK_GAP: f64 = 6.0;
 const AXIS_TITLE_H: f64 = 18.0;
 const TICK_LABEL_H: f64 = 16.0;
 const LEGEND_ROW_H: f64 = 20.0;
+const PLOT_RIGHT: f64 = 16.0;
+/// Direct labels: gap after the last point, vertical room one label needs, and the most of the width the margin may take.
+const LABEL_GAP: f64 = 6.0;
+const LABEL_ROW_H: f64 = 14.0;
+const LABEL_MARGIN_SHARE: f64 = 0.25;
 const PALETTE: [&str; 8] = [
     "#0072b2", "#c44e00", "#00875f", "#b5499c", "#6f55c0", "#8a6d00", "#1b7f9c", "#a33a3a",
 ];
@@ -420,8 +425,25 @@ struct Layout {
     top: f64,
     plot_w: f64,
     plot_h: f64,
+    /// Extra right margin that holds the direct labels of the line series (0 when none can be written).
+    label_room: f64,
     /// `(x, row)` of each series' legend entry; empty without a legend.
     legend: Vec<(f64, f64)>,
+}
+
+/// The right margin the direct labels need: the widest name that fits the cap; 0 unless several line series exist.
+fn label_room(m: &Model<'_>) -> f64 {
+    if m.spec.kind != ChartKind::Line || m.series.len() < 2 {
+        return 0.0;
+    }
+    let cap = (WIDTH * LABEL_MARGIN_SHARE).floor();
+    let widest = m
+        .series
+        .iter()
+        .map(|name| js_len(name) * LABEL_CHAR_PX)
+        .filter(|w| *w <= cap)
+        .fold(0.0, f64::max);
+    if widest > 0.0 { widest + LABEL_GAP } else { 0.0 }
 }
 
 impl Layout {
@@ -447,11 +469,13 @@ impl Layout {
         let left = 8.0 + AXIS_TITLE_H + TICK_GAP + label_w + 6.0;
         let top = 12.0 + rows * LEGEND_ROW_H;
         let bottom = 8.0 + AXIS_TITLE_H + TICK_GAP + TICK_LABEL_H + 6.0;
+        let label_room = label_room(m);
         Self {
             left,
             top,
-            plot_w: (WIDTH - left - 16.0).max(10.0),
+            plot_w: (WIDTH - left - PLOT_RIGHT - label_room).max(10.0),
             plot_h: (HEIGHT - top - bottom).max(10.0),
+            label_room,
             legend,
         }
     }
@@ -675,6 +699,41 @@ fn points(m: &Model<'_>, l: &Layout, out: &mut Vec<String>) {
     }
 }
 
+/// The series name right of the last point of each line series. A name is written only when it fits inside the chart
+/// and keeps a label row away from the ones already written (earlier series win); the legend names every series anyway.
+fn labels(m: &Model<'_>, l: &Layout, out: &mut Vec<String>) {
+    if l.label_room <= 0.0 {
+        return;
+    }
+    let mut placed: Vec<f64> = Vec::new();
+    let mut texts = Vec::new();
+    for (i, name) in m.series.iter().enumerate() {
+        // the last point in the order the line is drawn
+        let end = m
+            .visible
+            .iter()
+            .filter(|d| d.series == i)
+            .max_by(|a, b| a.x.total_cmp(&b.x).then_with(|| a.row.cmp(&b.row)));
+        let Some(end) = end else { continue };
+        let (x, y) = (l.px(m, end.x) + LABEL_GAP, l.py(m, end.y) + 4.0);
+        if x + js_len(name) * LABEL_CHAR_PX > WIDTH - 4.0 || placed.iter().any(|p| (p - y).abs() < LABEL_ROW_H) {
+            continue;
+        }
+        placed.push(y);
+        let name = esc_svg(name);
+        texts.push(format!(
+            r#"<text data-series="{name}" x="{}" y="{}">{name}</text>"#,
+            r2(x),
+            r2(y)
+        ));
+    }
+    if !texts.is_empty() {
+        out.push(r#"<g class="ui-chart-labels" fill="currentColor">"#.to_owned());
+        out.append(&mut texts);
+        out.push("</g>".to_owned());
+    }
+}
+
 /// The `y = x` line over the range both axes show, with its name; nothing when the ranges do not meet.
 fn reference(m: &Model<'_>, l: &Layout, out: &mut Vec<String>) {
     let (lo, hi) = (m.x.lo.max(m.y.lo), m.x.hi.min(m.y.hi));
@@ -749,9 +808,14 @@ pub(crate) fn svg(spec: &Spec, rows: &[Row], prefix: &str, with_reference: bool)
     } else {
         points(&m, &l, &mut out);
     }
+    let mut after = Vec::new();
     if with_reference {
+        reference(&m, &l, &mut after);
+    }
+    labels(&m, &l, &mut after);
+    if with_reference || !after.is_empty() {
         out.push("</g>".to_owned());
-        reference(&m, &l, &mut out);
+        out.append(&mut after);
         out.push("</svg>".to_owned());
     } else {
         out.push("</g></svg>".to_owned());
@@ -807,12 +871,14 @@ mod tests {
         };
     }
 
-    const FIXTURES: [(&str, &str, &str, &str); 5] = [
+    const FIXTURES: [(&str, &str, &str, &str); 7] = [
         fixture!("bar"),
         fixture!("grouped-bar"),
         fixture!("line"),
         fixture!("scatter"),
         fixture!("time-series"),
+        fixture!("labels-fit"),
+        fixture!("labels-skip"),
     ];
 
     #[test]

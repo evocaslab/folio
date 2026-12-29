@@ -111,7 +111,7 @@ fn the_policy_allows_exactly_the_inline_scripts() {
         .skip(1)
         .map(|s| format!("'sha256-{}'", of(s.split_once("</script>").unwrap().0)))
         .collect();
-    assert_eq!(want.len(), 2);
+    assert_eq!(want.len(), 4);
     assert_eq!(script_src, want.join(" "));
     // no event handler attribute, which the policy would block
     let doc = scraper::Html::parse_document(&html);

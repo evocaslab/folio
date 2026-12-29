@@ -198,9 +198,71 @@ ui-copy:not([data-state]) [data-when="idle"] {
     text-decoration: underline;
   }
 }
+/* `<ui-appearance>` and what it sets (docs/static-layer.md). Tokens fall back to system colours. */
+/* A control does nothing without script, so it stays hidden until the element is defined. */
+ui-appearance:not(:defined) {
+  display: none;
+}
+ui-appearance {
+  display: block;
+}
+ui-appearance fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+ui-appearance label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: 2.75rem;
+  margin-inline-end: 1rem;
+}
+ui-appearance input {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  accent-color: var(--ui-primary, auto);
+}
+ui-appearance select,
+ui-appearance button {
+  min-block-size: 2.75rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--ui-border-strong, GrayText);
+  border-radius: var(--ui-control-radius, 0.5rem);
+  background: Canvas;
+  color: CanvasText;
+  font: inherit;
+}
+ui-appearance :focus-visible {
+  outline: 2px solid var(--ui-primary, Highlight);
+  outline-offset: 2px;
+}
+@media print {
+  ui-appearance {
+    display: none;
+  }
+}
+/* The chosen font, font size and reduced motion (theme-init.js sets them before the first paint). */
+html[data-font],
+html[data-font] body {
+  font-family: var(--ui-font-user);
+}
+html[data-font-size] {
+  font-size: calc(var(--ui-font-scale, 1) * 100%);
+}
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,"Segoe UI",Roboto,"Noto Sans","DejaVu Sans",sans-serif;overflow-wrap:anywhere}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 Inter,system-ui,"Segoe UI",Roboto,"Noto Sans","DejaVu Sans",sans-serif;overflow-wrap:anywhere}
 :root[lang="uk"] [data-l]:not([data-l="uk"]),:root[lang="en"] [data-l]:not([data-l="en"]),:root[lang="ru"] [data-l]:not([data-l="ru"]){display:none}
 :root[data-level="plain"] [data-lv="scientific"],:root[data-level="scientific"] [data-lv="plain"]{display:none}
 a{color:var(--primary)}
@@ -229,7 +291,17 @@ h4{font-size:1rem;margin:0 0 .4em}
 /* the kit's elements take folio's tokens; without script the theme radios would do nothing */
 :root{--ui-primary:var(--primary);--ui-on-primary:var(--on-primary);--ui-border-strong:var(--line);--ui-control-radius:10px}
 .tools ui-theme-switch label{padding:0 .7rem;font-size:.95rem}
-.no-js ui-theme-switch{display:none}
+.no-js ui-theme-switch,.no-js .look{display:none}
+/* the open fold takes its own row of the tools, so nothing can leave a narrow screen */
+.look[open]{flex-basis:100%}
+.look summary{list-style:none}
+.look summary::-webkit-details-marker{display:none}
+.look ui-appearance{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 0}
+.look ui-appearance label{margin:0}
+.look ui-appearance select,.look ui-appearance button{background:var(--surface);color:var(--ink);border-color:var(--line)}
+/* strong contrast: quiet text and hairlines take the ink, in every theme and palette */
+:root[data-contrast="strong"][data-theme]{--muted:var(--ink);--line:var(--ink)}
+:root[data-contrast="strong"] svg.atlas-i.atlas-i{--atlas-line:var(--ink);--atlas-hint:var(--ink)}
 ui-about{display:block;margin:8px 0}
 ui-about dialog{background:var(--surface);color:var(--ink);padding:16px}
 ui-about dialog form{margin:8px 0 0}
@@ -382,7 +454,7 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 @media (prefers-reduced-motion:no-preference){.tb,.tablist [role="tab"]{transition:background-color .12s}}
 @media print{
  :root{color-scheme:light}
- .tools,.tablist,.tabtools,.foldbar,.skip,.search,.fbar,.cbar{display:none}
+ .look,.tools,.tablist,.tabtools,.foldbar,.skip,.search,.fbar,.cbar{display:none}
  .sortb::after{display:none}
  [role="tabpanel"]{display:block!important;content-visibility:visible!important}
  .print-one [role="tabpanel"][hidden]{display:none!important}

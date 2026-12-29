@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A page's header has an Appearance fold: strong contrast (quiet text and lines take the ink, in diagrams too), font
+  size, reduced motion and reset, remembered by the browser and shared with other pages of the UI kit (v0.83.1). The
+  page text now follows the browser's font size.
+- A line chart with several series names each line at its right end, where the name fits (from the kit, v0.83.1).
+- A blank cell in chart data is now a missing value, not a zero.
 - New library crate `evocaslab-folio-units`: read a translation unit file and tell which translations are stale,
   without the rest of folio. `folio_core::i18n` re-exports it.
 - Fixed: a fragment whose `<img>` holds its picture in the address (`data:image/…`, as brandforge writes logos) was

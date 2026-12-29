@@ -200,6 +200,11 @@
  var f=frame(); if(f){f.addEventListener('load',function(){syncBook();setTimeout(fit,100);setTimeout(fit,500)});}
  window.addEventListener('resize',fit);
  document.addEventListener('change',function(e){if(e.target.name==='ui-theme'){hashTheme=undefined; about();}});
+ /* the appearance panel painted the stored theme again (a reset forgets it): the switch follows, a link still wins */
+ document.addEventListener('ui-appearance',function(){
+  var v=null; try{v=localStorage.getItem('ui.theme.v1')}catch(e){}
+  var r=document.querySelector('input[name="ui-theme"][value="'+(v==='light'||v==='dark'?v:'system')+'"]'); if(r)r.checked=true;
+  linkTheme(); about();});
  if(window.MutationObserver)new MutationObserver(syncBook).observe(root,{attributes:true,attributeFilter:['data-theme']});
  /* paper is white: a page shown dark prints with the light tokens */
  var screenTheme;

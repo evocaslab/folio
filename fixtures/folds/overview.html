@@ -3,7 +3,7 @@
 <html lang="en" class="no-js">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-m+UeedcZaeq4Z4yoh27Maq1W1W9/rVaJlbnupRbM6nQ='; style-src-attr 'unsafe-inline'; script-src 'sha256-joJXf19vmH6ZF8vW0F6KDt47n448ltzHKK+W4QQnMY4=' 'sha256-qrCcIPI/jqE7d24F5uNE5zvBNe6H3jGHsVWJy75qltY='; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-+HG95owCKzVVj0VnAWOC/bdzZymbXd0MsijHb+CtZyA='; style-src-attr 'unsafe-inline'; script-src 'sha256-9VLPCRuttvP9+iWbD1smyu0/b4Z9HjiEl6Sid1pUVnk=' 'sha256-R2Pm87xlB4ppjotoSxpmS6Sv3sf/St2koMoxJ3HpvCY=' 'sha256-owuIFcdbNMjIFwaRBvs/jg8m91KOXI8p35IQ7Ysh2E0=' 'sha256-l1m6Wm4WBo75ti/t/d+/BF5MB6AyfVriBVsxzEoQmEw='; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="generator" content="folio 0.1.0">
@@ -209,9 +209,71 @@ ui-copy:not([data-state]) [data-when="idle"] {
     text-decoration: underline;
   }
 }
+/* `<ui-appearance>` and what it sets (docs/static-layer.md). Tokens fall back to system colours. */
+/* A control does nothing without script, so it stays hidden until the element is defined. */
+ui-appearance:not(:defined) {
+  display: none;
+}
+ui-appearance {
+  display: block;
+}
+ui-appearance fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+ui-appearance label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: 2.75rem;
+  margin-inline-end: 1rem;
+}
+ui-appearance input {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  accent-color: var(--ui-primary, auto);
+}
+ui-appearance select,
+ui-appearance button {
+  min-block-size: 2.75rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--ui-border-strong, GrayText);
+  border-radius: var(--ui-control-radius, 0.5rem);
+  background: Canvas;
+  color: CanvasText;
+  font: inherit;
+}
+ui-appearance :focus-visible {
+  outline: 2px solid var(--ui-primary, Highlight);
+  outline-offset: 2px;
+}
+@media print {
+  ui-appearance {
+    display: none;
+  }
+}
+/* The chosen font, font size and reduced motion (theme-init.js sets them before the first paint). */
+html[data-font],
+html[data-font] body {
+  font-family: var(--ui-font-user);
+}
+html[data-font-size] {
+  font-size: calc(var(--ui-font-scale, 1) * 100%);
+}
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,"Segoe UI",Roboto,"Noto Sans","DejaVu Sans",sans-serif;overflow-wrap:anywhere}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 Inter,system-ui,"Segoe UI",Roboto,"Noto Sans","DejaVu Sans",sans-serif;overflow-wrap:anywhere}
 :root[lang="uk"] [data-l]:not([data-l="uk"]),:root[lang="en"] [data-l]:not([data-l="en"]),:root[lang="ru"] [data-l]:not([data-l="ru"]){display:none}
 :root[data-level="plain"] [data-lv="scientific"],:root[data-level="scientific"] [data-lv="plain"]{display:none}
 a{color:var(--primary)}
@@ -240,7 +302,17 @@ h4{font-size:1rem;margin:0 0 .4em}
 /* the kit's elements take folio's tokens; without script the theme radios would do nothing */
 :root{--ui-primary:var(--primary);--ui-on-primary:var(--on-primary);--ui-border-strong:var(--line);--ui-control-radius:10px}
 .tools ui-theme-switch label{padding:0 .7rem;font-size:.95rem}
-.no-js ui-theme-switch{display:none}
+.no-js ui-theme-switch,.no-js .look{display:none}
+/* the open fold takes its own row of the tools, so nothing can leave a narrow screen */
+.look[open]{flex-basis:100%}
+.look summary{list-style:none}
+.look summary::-webkit-details-marker{display:none}
+.look ui-appearance{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 0}
+.look ui-appearance label{margin:0}
+.look ui-appearance select,.look ui-appearance button{background:var(--surface);color:var(--ink);border-color:var(--line)}
+/* strong contrast: quiet text and hairlines take the ink, in every theme and palette */
+:root[data-contrast="strong"][data-theme]{--muted:var(--ink);--line:var(--ink)}
+:root[data-contrast="strong"] svg.atlas-i.atlas-i{--atlas-line:var(--ink);--atlas-hint:var(--ink)}
 ui-about{display:block;margin:8px 0}
 ui-about dialog{background:var(--surface);color:var(--ink);padding:16px}
 ui-about dialog form{margin:8px 0 0}
@@ -393,7 +465,7 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 @media (prefers-reduced-motion:no-preference){.tb,.tablist [role="tab"]{transition:background-color .12s}}
 @media print{
  :root{color-scheme:light}
- .tools,.tablist,.tabtools,.foldbar,.skip,.search,.fbar,.cbar{display:none}
+ .look,.tools,.tablist,.tabtools,.foldbar,.skip,.search,.fbar,.cbar{display:none}
  .sortb::after{display:none}
  [role="tabpanel"]{display:block!important;content-visibility:visible!important}
  .print-one [role="tabpanel"][hidden]{display:none!important}
@@ -404,7 +476,205 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 }
 
 </style>
-<script type="application/json" id="folio-page">{"schema":"folio.page/1","folio":"0.1.0","ui":"v0.68.0","spec":"overview.yaml","spec_sha256":"ce619e95239f002d85d189e74ac0b971d482edadca7e8c5f2db4c4bb5b586adb","repo":"github.com/evocaslab/folio","commit":"a0ef5739162c513a17063b10bf5b99ea91b650f6","dirty":false,"built":null}</script>
+<script>/* The first-paint script of UiThemePanel and `<ui-appearance>` as a file, for a page whose content security policy
+ * forbids inline scripts (a browser extension page, or `script-src 'self'`):
+ * `<\script src="theme-init.js" data-key="my.key"><\/script>` in `<head>`. It paints the remembered choice before the first
+ * paint (theme, contrast, colour variables, font size, reduced motion), then keeps it right while the page lives: it
+ * follows the system scheme and contrast and another window's change. With nothing chosen it changes nothing.
+ * Optional attributes on the `<\script>` tag:
+ *   data-key, data-theme-key   panel storage key (default "ui.theme-panel.v2")
+ *   data-theme-mode-key        theme switch preference key (default "ui.theme.v1")
+ * Plain ES2019 with `var`, so it runs as a classic script. Keep it that way. */
+(function () {
+  /* BEGIN themeCore: generated from src/theme/themeCore.js by `just release-static-build`; do not edit here */
+  var THEME_KEY = "ui.theme.v1";
+
+  /** `light`, `dark` or `system`; anything else is `undefined`. */
+  function parsePreference(raw) {
+    return raw === "light" || raw === "dark" || raw === "system" ? raw : undefined;
+  }
+
+  /** `system` follows the OS; the other two are themselves. */
+  function resolveTheme(preference, prefersDark) {
+    if (preference === "system") return prefersDark ? "dark" : "light";
+    return preference;
+  }
+
+  /** The remembered preference, or `undefined` when nothing valid is stored or storage is blocked. */
+  function readPreference(storage, key) {
+    try {
+      return parsePreference(storage.getItem(key));
+    } catch (e) {
+      return undefined;
+    }
+  }
+
+  /** Sets `data-theme` (light|dark) and `color-scheme` on `root`; returns what was applied. */
+  function applyThemeTo(root, preference, prefersDark) {
+    var resolved = resolveTheme(preference, prefersDark);
+    root.setAttribute("data-theme", resolved);
+    root.style.colorScheme = resolved;
+    return resolved;
+  }
+  /* END themeCore */
+  /* BEGIN appearanceCore: generated from src/theme/appearanceCore.js by `just release-static-build`; do not edit here */
+  var PANEL_KEY = "ui.theme-panel.v2";
+  var APPEARANCE_KEY = "ui.appearance.v1";
+
+  /** `default`, `strong` or `system`; anything else is `undefined`. */
+  function parseContrast(raw) {
+    return raw === "default" || raw === "strong" || raw === "system" ? raw : undefined;
+  }
+
+  function resolveContrast(contrast, prefersMore) {
+    if (contrast === "system") return prefersMore ? "strong" : "default";
+    return contrast;
+  }
+
+  /** The stored object under `key + suffix` and where it sits; the panel's v1 key counts while v2 is absent. */
+  function readStored(storage, key, suffix) {
+    var keys = [key + suffix];
+    if (key === PANEL_KEY) keys.push("ui.theme-panel.v1" + suffix);
+    try {
+      for (var i = 0; i < keys.length; i++) {
+        var raw = storage.getItem(keys[i]);
+        if (raw) {
+          var value = JSON.parse(raw);
+          return value && typeof value === "object" ? { key: keys[i], value: value } : undefined;
+        }
+      }
+    } catch (e) {
+      /* Blocked or broken: as if nothing is stored. */
+    }
+    return undefined;
+  }
+
+  /** The stored appearance object made safe and, with a `root`, painted on it: font, font size, reduced motion, the
+   * context menu choice and the screen reader hint. A default removes its attribute, so the page's own look stays.
+   * Self-contained on purpose: `appearanceInitScript` puts this function's own source in an inline script. */
+  function paintAppearance(root, stored) {
+    var fonts = {
+      system: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+      sans: 'Arial, "Helvetica Neue", Helvetica, sans-serif',
+      serif: 'Georgia, "Times New Roman", serif',
+      mono: 'ui-monospace, "Cascadia Code", Menlo, Consolas, monospace',
+    };
+    var extra = stored && typeof stored === "object" ? stored : {};
+    var size = extra.fontSize;
+    var state = {
+      font: Object.prototype.hasOwnProperty.call(fonts, extra.font) ? extra.font : "default",
+      fontSize: typeof size === "number" && size >= 0.8 && size <= 2 ? size : 1,
+      motion: extra.motion === "reduce" ? "reduce" : "system",
+      customContextMenus: extra.customContextMenus !== false,
+      screenReaderMode: extra.screenReaderMode === true,
+    };
+    if (!root) return state;
+    var flag = function (name, value) {
+      if (value === null) root.removeAttribute(name);
+      else root.setAttribute(name, value);
+    };
+    var names = ["--ui-font-user", "--ui-font-body", "--ui-font-display"];
+    if (state.font !== "default") {
+      for (var i = 0; i < names.length; i++) root.style.setProperty(names[i], fonts[state.font]);
+    } else if (root.hasAttribute("data-font")) {
+      for (var j = 0; j < names.length; j++) root.style.removeProperty(names[j]);
+    }
+    flag("data-font", state.font === "default" ? null : state.font);
+    if (state.fontSize === 1) root.style.removeProperty("--ui-font-scale");
+    else root.style.setProperty("--ui-font-scale", String(state.fontSize));
+    flag("data-font-size", state.fontSize === 1 ? null : "");
+    flag("data-motion", state.motion === "reduce" ? "reduce" : null);
+    flag("data-context-menus", state.customContextMenus ? null : "native");
+    flag("data-sr-mode", state.screenReaderMode ? "" : null);
+    return state;
+  }
+
+  /** Paints what is stored on `root` and returns it with the colour variables set. `options`: `key` (panel), `modeKey`,
+   * `dark` and `strong` (what the OS asks for), `all` (also paint the defaults when nothing is chosen). */
+  function paintStored(root, storage, options) {
+    var cache = readStored(storage, options.key, ".paint");
+    var paint = cache && cache.value;
+    var panel = readStored(storage, options.key, "");
+    var value = panel ? panel.value : {};
+    var look = readStored(storage, APPEARANCE_KEY, "");
+    var extra = look ? look.value : {};
+    var mode = (paint && parsePreference(paint.m)) || readPreference(storage, options.modeKey) || parsePreference(value.mode);
+    var contrast = (paint && parseContrast(paint.c)) || parseContrast(value.contrast);
+    var own = paintAppearance(null, extra);
+    var state = {
+      mode: mode || "system",
+      contrast: contrast || "system",
+      fontSize: own.fontSize,
+      motion: own.motion,
+      vars: [],
+    };
+    var scheme = resolveTheme(state.mode, options.dark);
+    var dark = scheme === "dark";
+    var strong = resolveContrast(state.contrast, options.strong) === "strong";
+    var entry = paint && ((strong ? (dark ? paint.ds : paint.ls) : null) || (dark ? paint.d : paint.l));
+    // A cache written by an older release may hold one scheme only: never paint it over the other one.
+    if (entry && entry.v && entry.t === scheme) {
+      root.setAttribute("data-theme", entry.t);
+      if (entry.c) root.setAttribute("data-contrast", entry.c);
+      root.style.colorScheme = entry.t;
+      for (var name in entry.v) {
+        root.style.setProperty(name, entry.v[name]);
+        state.vars.push(name);
+      }
+    } else if (options.all || mode || contrast) {
+      if (options.all || mode) applyThemeTo(root, state.mode, options.dark);
+      root.setAttribute("data-contrast", resolveContrast(state.contrast, options.strong));
+    }
+    paintAppearance(root, extra);
+    return state;
+  }
+  /* END appearanceCore */
+
+  var script = document.currentScript;
+  var attribute = function (name) {
+    return script && script.getAttribute(name);
+  };
+  var key = attribute("data-key") || attribute("data-theme-key") || PANEL_KEY;
+  var modeKey = attribute("data-theme-mode-key") || THEME_KEY;
+  var painted = [];
+
+  function matches(query) {
+    try {
+      return matchMedia(query).matches;
+    } catch (e) {
+      return false;
+    }
+  }
+  function paint() {
+    try {
+      var root = document.documentElement;
+      painted.forEach(function (name) {
+        root.style.removeProperty(name);
+      });
+      painted = paintStored(root, localStorage, {
+        key: key,
+        modeKey: modeKey,
+        dark: matches("(prefers-color-scheme: dark)"),
+        strong: matches("(prefers-contrast: more)"),
+      }).vars;
+    } catch (e) {
+      /* Storage blocked: the page keeps its own look. */
+    }
+  }
+  paint();
+  ["(prefers-color-scheme: dark)", "(prefers-contrast: more)"].forEach(function (query) {
+    try {
+      matchMedia(query).addEventListener("change", paint);
+    } catch (e) {
+      /* No matchMedia: `system` stays light. */
+    }
+  });
+  addEventListener("storage", function (event) {
+    if (event.key === null || [key, key + ".paint", modeKey, APPEARANCE_KEY].indexOf(event.key) >= 0) paint();
+  });
+})();
+</script>
+<script type="application/json" id="folio-page">{"schema":"folio.page/1","folio":"0.1.0","ui":"v0.83.1","spec":"overview.yaml","spec_sha256":"ce619e95239f002d85d189e74ac0b971d482edadca7e8c5f2db4c4bb5b586adb","repo":"github.com/evocaslab/folio","commit":"a0ef5739162c513a17063b10bf5b99ea91b650f6","dirty":false,"built":null}</script>
 </head>
 <body>
 <a class="skip" href="#main"><span data-l="en" lang="en">Skip to content</span><span data-l="uk" lang="uk">Перейти до змісту</span></a>
@@ -414,7 +684,7 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
  <div class="tools">
 
   <div class="seg" role="group" aria-label="Language / Мова"><button type="button" class="tb" data-setlang="en" aria-pressed="false" lang="en" title="English">EN</button><button type="button" class="tb" data-setlang="uk" aria-pressed="false" lang="uk" title="Українська">UK</button></div>
-  <ui-theme-switch><fieldset><legend><span data-l="en" lang="en">Theme</span><span data-l="uk" lang="uk">Тема</span></legend><label><input type="radio" name="ui-theme" value="light"><span data-l="en" lang="en">Light</span><span data-l="uk" lang="uk">Світла</span></label><label><input type="radio" name="ui-theme" value="dark"><span data-l="en" lang="en">Dark</span><span data-l="uk" lang="uk">Темна</span></label><label><input type="radio" name="ui-theme" value="system" checked><span data-l="en" lang="en">System</span><span data-l="uk" lang="uk">Системна</span></label></fieldset></ui-theme-switch>
+  <ui-theme-switch><fieldset><legend><span data-l="en" lang="en">Theme</span><span data-l="uk" lang="uk">Тема</span></legend><label><input type="radio" name="ui-theme" value="light"><span data-l="en" lang="en">Light</span><span data-l="uk" lang="uk">Світла</span></label><label><input type="radio" name="ui-theme" value="dark"><span data-l="en" lang="en">Dark</span><span data-l="uk" lang="uk">Темна</span></label><label><input type="radio" name="ui-theme" value="system" checked><span data-l="en" lang="en">System</span><span data-l="uk" lang="uk">Системна</span></label></fieldset></ui-theme-switch><details class="look"><summary class="tb solo"><span data-l="en" lang="en">Appearance</span><span data-l="uk" lang="uk">Вигляд</span></summary><ui-appearance><fieldset><legend><span data-l="en" lang="en">Contrast</span><span data-l="uk" lang="uk">Контраст</span></legend><label><input type="radio" name="ui-contrast" value="default"><span data-l="en" lang="en">Default</span><span data-l="uk" lang="uk">Звичайний</span></label><label><input type="radio" name="ui-contrast" value="strong"><span data-l="en" lang="en">Strong</span><span data-l="uk" lang="uk">Підсилений</span></label><label><input type="radio" name="ui-contrast" value="system" checked><span data-l="en" lang="en">System</span><span data-l="uk" lang="uk">Системна</span></label></fieldset><label><span data-l="en" lang="en">Font size</span><span data-l="uk" lang="uk">Розмір шрифту</span><select name="ui-font-size"><option value="0.875">87.5 %</option><option value="1" selected>100 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option></select></label><label><input type="checkbox" name="ui-motion"><span data-l="en" lang="en">Reduce motion</span><span data-l="uk" lang="uk">Менше анімації</span></label><button type="button" data-reset><span data-l="en" lang="en">Reset</span><span data-l="uk" lang="uk">Скинути</span></button></ui-appearance></details>
   <button type="button" class="tb solo" id="printBtn" aria-label="Print / Друк" title="Print / Друк"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg></button>
  </div>
 </header>
@@ -449,7 +719,7 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 </main>
 <footer><p><span data-l="en" lang="en">Folds overview, built with</span><span data-l="uk" lang="uk">Огляд Folds, зібраний командою</span> <code>folio build</code>.</p>
 <ui-about><button type="button" class="tb solo" data-open><span data-l="en" lang="en">About</span><span data-l="uk" lang="uk">Про сторінку</span></button><dialog aria-labelledby="folio-about-h"><p class="about-h" id="folio-about-h"><span data-l="en" lang="en">About</span><span data-l="uk" lang="uk">Про сторінку</span></p><pre id="folio-about-diag" data-wrap>folio: 0.1.0
-ui: v0.68.0
+ui: v0.83.1
 commit: a0ef5739162c513a17063b10bf5b99ea91b650f6
 repository: github.com/evocaslab/folio
 spec: overview.yaml
@@ -621,6 +891,7 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
     for (var i = 0; i < pickers.length; i++)
       for (var list = items(pickers[i]), j = 0; j < list.length; j++) if (code(list[j]) === c) return list[j];
   };
+  var isLink = (el) => el.tagName === "A" && (el.getAttribute("href") || "#")[0] !== "#";
   function show(c) {
     pickers.forEach(function (p) {
       if (p.tagName === "SELECT") p.value = c;
@@ -650,18 +921,304 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
   } catch (e) {
     saved = null;
   }
-  if (saved && find(saved)) pick(saved, false);
+  var was = saved && find(saved);
+  if (was && !isLink(was)) pick(saved, false);
   else show(root.lang);
   pickers.forEach(function (p) {
     p.addEventListener(p.tagName === "SELECT" ? "change" : "click", function (e) {
       var t = p.tagName === "SELECT" ? p.selectedOptions[0] : e.target.closest("a,button");
       if (!t || !p.contains(t)) return;
-      var link = t.tagName === "A" && (t.getAttribute("href") || "#").charAt(0) !== "#";
-      if (!link) e.preventDefault();
+      if (!isLink(t)) e.preventDefault();
       pick(code(t), true);
     });
   });
 })(document);
+</script>
+<script>/* `<ui-appearance>` (docs/static-layer.md), opt-in beside appearance.css: mode, contrast, font size, reduced motion and
+ * reset, one choice with the Vue theme switch and panel. ES2019, no dependencies, no network, no eval. */
+(function (w, d) {
+  if (!w.customElements) return;
+  /* BEGIN themeCore: generated from src/theme/themeCore.js by `just release-static-build`; do not edit here */
+  var THEME_KEY = "ui.theme.v1";
+
+  /** `light`, `dark` or `system`; anything else is `undefined`. */
+  function parsePreference(raw) {
+    return raw === "light" || raw === "dark" || raw === "system" ? raw : undefined;
+  }
+
+  /** `system` follows the OS; the other two are themselves. */
+  function resolveTheme(preference, prefersDark) {
+    if (preference === "system") return prefersDark ? "dark" : "light";
+    return preference;
+  }
+
+  /** The remembered preference, or `undefined` when nothing valid is stored or storage is blocked. */
+  function readPreference(storage, key) {
+    try {
+      return parsePreference(storage.getItem(key));
+    } catch (e) {
+      return undefined;
+    }
+  }
+
+  /** Sets `data-theme` (light|dark) and `color-scheme` on `root`; returns what was applied. */
+  function applyThemeTo(root, preference, prefersDark) {
+    var resolved = resolveTheme(preference, prefersDark);
+    root.setAttribute("data-theme", resolved);
+    root.style.colorScheme = resolved;
+    return resolved;
+  }
+  /* END themeCore */
+  /* BEGIN appearanceCore: generated from src/theme/appearanceCore.js by `just release-static-build`; do not edit here */
+  var PANEL_KEY = "ui.theme-panel.v2";
+  var APPEARANCE_KEY = "ui.appearance.v1";
+
+  /** `default`, `strong` or `system`; anything else is `undefined`. */
+  function parseContrast(raw) {
+    return raw === "default" || raw === "strong" || raw === "system" ? raw : undefined;
+  }
+
+  function resolveContrast(contrast, prefersMore) {
+    if (contrast === "system") return prefersMore ? "strong" : "default";
+    return contrast;
+  }
+
+  /** The stored object under `key + suffix` and where it sits; the panel's v1 key counts while v2 is absent. */
+  function readStored(storage, key, suffix) {
+    var keys = [key + suffix];
+    if (key === PANEL_KEY) keys.push("ui.theme-panel.v1" + suffix);
+    try {
+      for (var i = 0; i < keys.length; i++) {
+        var raw = storage.getItem(keys[i]);
+        if (raw) {
+          var value = JSON.parse(raw);
+          return value && typeof value === "object" ? { key: keys[i], value: value } : undefined;
+        }
+      }
+    } catch (e) {
+      /* Blocked or broken: as if nothing is stored. */
+    }
+    return undefined;
+  }
+
+  /** The stored appearance object made safe and, with a `root`, painted on it: font, font size, reduced motion, the
+   * context menu choice and the screen reader hint. A default removes its attribute, so the page's own look stays.
+   * Self-contained on purpose: `appearanceInitScript` puts this function's own source in an inline script. */
+  function paintAppearance(root, stored) {
+    var fonts = {
+      system: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+      sans: 'Arial, "Helvetica Neue", Helvetica, sans-serif',
+      serif: 'Georgia, "Times New Roman", serif',
+      mono: 'ui-monospace, "Cascadia Code", Menlo, Consolas, monospace',
+    };
+    var extra = stored && typeof stored === "object" ? stored : {};
+    var size = extra.fontSize;
+    var state = {
+      font: Object.prototype.hasOwnProperty.call(fonts, extra.font) ? extra.font : "default",
+      fontSize: typeof size === "number" && size >= 0.8 && size <= 2 ? size : 1,
+      motion: extra.motion === "reduce" ? "reduce" : "system",
+      customContextMenus: extra.customContextMenus !== false,
+      screenReaderMode: extra.screenReaderMode === true,
+    };
+    if (!root) return state;
+    var flag = function (name, value) {
+      if (value === null) root.removeAttribute(name);
+      else root.setAttribute(name, value);
+    };
+    var names = ["--ui-font-user", "--ui-font-body", "--ui-font-display"];
+    if (state.font !== "default") {
+      for (var i = 0; i < names.length; i++) root.style.setProperty(names[i], fonts[state.font]);
+    } else if (root.hasAttribute("data-font")) {
+      for (var j = 0; j < names.length; j++) root.style.removeProperty(names[j]);
+    }
+    flag("data-font", state.font === "default" ? null : state.font);
+    if (state.fontSize === 1) root.style.removeProperty("--ui-font-scale");
+    else root.style.setProperty("--ui-font-scale", String(state.fontSize));
+    flag("data-font-size", state.fontSize === 1 ? null : "");
+    flag("data-motion", state.motion === "reduce" ? "reduce" : null);
+    flag("data-context-menus", state.customContextMenus ? null : "native");
+    flag("data-sr-mode", state.screenReaderMode ? "" : null);
+    return state;
+  }
+
+  /** Paints what is stored on `root` and returns it with the colour variables set. `options`: `key` (panel), `modeKey`,
+   * `dark` and `strong` (what the OS asks for), `all` (also paint the defaults when nothing is chosen). */
+  function paintStored(root, storage, options) {
+    var cache = readStored(storage, options.key, ".paint");
+    var paint = cache && cache.value;
+    var panel = readStored(storage, options.key, "");
+    var value = panel ? panel.value : {};
+    var look = readStored(storage, APPEARANCE_KEY, "");
+    var extra = look ? look.value : {};
+    var mode = (paint && parsePreference(paint.m)) || readPreference(storage, options.modeKey) || parsePreference(value.mode);
+    var contrast = (paint && parseContrast(paint.c)) || parseContrast(value.contrast);
+    var own = paintAppearance(null, extra);
+    var state = {
+      mode: mode || "system",
+      contrast: contrast || "system",
+      fontSize: own.fontSize,
+      motion: own.motion,
+      vars: [],
+    };
+    var scheme = resolveTheme(state.mode, options.dark);
+    var dark = scheme === "dark";
+    var strong = resolveContrast(state.contrast, options.strong) === "strong";
+    var entry = paint && ((strong ? (dark ? paint.ds : paint.ls) : null) || (dark ? paint.d : paint.l));
+    // A cache written by an older release may hold one scheme only: never paint it over the other one.
+    if (entry && entry.v && entry.t === scheme) {
+      root.setAttribute("data-theme", entry.t);
+      if (entry.c) root.setAttribute("data-contrast", entry.c);
+      root.style.colorScheme = entry.t;
+      for (var name in entry.v) {
+        root.style.setProperty(name, entry.v[name]);
+        state.vars.push(name);
+      }
+    } else if (options.all || mode || contrast) {
+      if (options.all || mode) applyThemeTo(root, state.mode, options.dark);
+      root.setAttribute("data-contrast", resolveContrast(state.contrast, options.strong));
+    }
+    paintAppearance(root, extra);
+    return state;
+  }
+  /* END appearanceCore */
+
+  var root = d.documentElement;
+  var QUERIES = ["(prefers-color-scheme: dark)", "(prefers-contrast: more)"];
+  var matches = function (query) {
+    try {
+      return w.matchMedia(query).matches;
+    } catch (e) {
+      return false;
+    }
+  };
+  /* localStorage; what it refuses (private mode, blocked) is kept for this page only. */
+  var memory = {};
+  var storage = {
+    getItem: function (k) {
+      if (k in memory) return memory[k];
+      try {
+        return w.localStorage.getItem(k);
+      } catch (e) {
+        return null;
+      }
+    },
+    setItem: function (k, v) {
+      try {
+        if (v === null) w.localStorage.removeItem(k);
+        else w.localStorage.setItem(k, v);
+        delete memory[k];
+      } catch (e) {
+        memory[k] = v;
+      }
+    },
+    removeItem: function (k) {
+      storage.setItem(k, null);
+    },
+  };
+  var painted = [];
+  var render = function (key) {
+    painted.forEach(function (name) {
+      root.style.removeProperty(name);
+    });
+    var state = paintStored(root, storage, { key: key, modeKey: THEME_KEY, dark: matches(QUERIES[0]), strong: matches(QUERIES[1]), all: true });
+    painted = state.vars;
+    return state;
+  };
+  /* Changes fields of a stored object (`undefined` drops one) and keeps the rest: the Vue panel's presets and colours
+   * stay. Returns the key removed because nothing was left. */
+  var patch = function (key, suffix, changes, create) {
+    var found = readStored(storage, key, suffix);
+    if (!found && !create) return undefined;
+    var value = found ? found.value : {};
+    var to = found ? found.key : key + suffix;
+    for (var name in changes) {
+      if (changes[name] === undefined) delete value[name];
+      else value[name] = changes[name];
+    }
+    if (Object.keys(value).length) {
+      storage.setItem(to, JSON.stringify(value));
+      return undefined;
+    }
+    storage.removeItem(to);
+    return to;
+  };
+  /* `mode` and `contrast` go where the Vue switch and panel read them, the panel's first-paint cache included. */
+  var choose = function (key, changes, create) {
+    var cache = {};
+    if ("mode" in changes) {
+      if (changes.mode && changes.mode !== "system") storage.setItem(THEME_KEY, changes.mode);
+      else storage.removeItem(THEME_KEY);
+      cache.m = changes.mode;
+    }
+    if ("contrast" in changes) cache.c = changes.contrast;
+    var gone = patch(key, "", changes, create);
+    if (gone) storage.removeItem(gone + ".paint");
+    else patch(key, ".paint", cache, false);
+  };
+  /* Every control on the page, and the page's own scripts, hear a choice as the `ui-appearance` event. */
+  var changed = function () {
+    d.dispatchEvent(new CustomEvent("ui-appearance"));
+  };
+
+  /* A `<ui-theme-switch>` of ui.js on the same page: its choice reaches a saved panel choice too. */
+  d.addEventListener("change", function (e) {
+    var el = e.target;
+    var box = el && el.closest && el.closest("ui-theme-switch");
+    var v = box && parsePreference(el.value);
+    if (!v) return;
+    choose(box.getAttribute("data-key") || PANEL_KEY, { mode: v }, false);
+    changed();
+  });
+
+  /* <ui-appearance> wraps controls named ui-mode, ui-contrast (radios), ui-font-size (select), ui-motion (checkbox) and
+   * a <button data-reset>; without script it is hidden (appearance.css). */
+  customElements.define(
+    "ui-appearance",
+    class extends HTMLElement {
+      connectedCallback() {
+        var self = this;
+        var key = self.getAttribute("data-key") || PANEL_KEY;
+        var sync = function () {
+          var state = render(key);
+          [].forEach.call(self.querySelectorAll("input,select"), function (el) {
+            if (el.name === "ui-mode") el.checked = el.value === state.mode;
+            else if (el.name === "ui-contrast") el.checked = el.value === state.contrast;
+            else if (el.name === "ui-font-size") el.value = String(state.fontSize);
+            else if (el.name === "ui-motion") el.checked = state.motion === "reduce";
+          });
+        };
+        sync();
+        /* A choice, a change of the OS settings or one in another window. */
+        d.addEventListener("ui-appearance", sync);
+        w.addEventListener("storage", sync);
+        QUERIES.forEach(function (query) {
+          try {
+            w.matchMedia(query).addEventListener("change", sync);
+          } catch (e) {
+            /* no matchMedia: system stays light */
+          }
+        });
+        self.addEventListener("change", function (e) {
+          var el = e.target;
+          var v = el.value;
+          if (el.name === "ui-mode" && parsePreference(v)) choose(key, { mode: v }, true);
+          else if (el.name === "ui-contrast" && parseContrast(v)) choose(key, { contrast: v }, true);
+          else if (el.name === "ui-font-size") patch(APPEARANCE_KEY, "", { fontSize: +v === 1 ? undefined : +v }, true);
+          else if (el.name === "ui-motion") patch(APPEARANCE_KEY, "", { motion: el.checked ? "reduce" : undefined }, true);
+          else return;
+          changed();
+        });
+        self.addEventListener("click", function (e) {
+          if (!e.target.closest("button[data-reset]")) return;
+          choose(key, { mode: undefined, contrast: undefined }, false);
+          var none = { font: undefined, fontSize: undefined, motion: undefined, customContextMenus: undefined, screenReaderMode: undefined };
+          patch(APPEARANCE_KEY, "", none, false);
+          changed();
+        });
+      }
+    },
+  );
+})(window, document);
 </script>
 <script>(function(){
  var root=document.documentElement, LANGS=["en","uk"], THEMES=['light','dark','system'], KEY="folds-overview";
@@ -865,6 +1422,11 @@ theme: <span id="folio-about-theme">system</span></pre><ui-copy data-target="#fo
  var f=frame(); if(f){f.addEventListener('load',function(){syncBook();setTimeout(fit,100);setTimeout(fit,500)});}
  window.addEventListener('resize',fit);
  document.addEventListener('change',function(e){if(e.target.name==='ui-theme'){hashTheme=undefined; about();}});
+ /* the appearance panel painted the stored theme again (a reset forgets it): the switch follows, a link still wins */
+ document.addEventListener('ui-appearance',function(){
+  var v=null; try{v=localStorage.getItem('ui.theme.v1')}catch(e){}
+  var r=document.querySelector('input[name="ui-theme"][value="'+(v==='light'||v==='dark'?v:'system')+'"]'); if(r)r.checked=true;
+  linkTheme(); about();});
  if(window.MutationObserver)new MutationObserver(syncBook).observe(root,{attributes:true,attributeFilter:['data-theme']});
  /* paper is white: a page shown dark prints with the light tokens */
  var screenTheme;

@@ -134,6 +134,7 @@ struct Bundle<'a> {
     styles: String,
     mark_json: String,
     js: &'a str,
+    init_js: &'a str,
     chart_scripts: &'a str,
     diagram_script: &'a str,
     /// Every script of the page, in order.
@@ -162,13 +163,15 @@ impl Bundle<'_> {
     fn page(&self) -> Parts {
         Parts {
             head_assets: format!(
-                "<style>{}</style>\n<script type=\"application/json\" id=\"folio-page\">{}</script>",
+                "<style>{}</style>\n<script>{}</script>\n<script type=\"application/json\" id=\"folio-page\">{}</script>",
                 self.sheet(),
+                self.init_js,
                 self.mark_json
             ),
             body_scripts: format!(
-                "<script>{}</script>\n<script>{}</script>{}{}",
+                "<script>{}</script>\n<script>{}</script>\n<script>{}</script>{}{}",
                 kit::JS,
+                kit::APPEARANCE_JS,
                 self.js,
                 self.chart_scripts,
                 self.diagram_script
@@ -377,8 +380,7 @@ fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
     let codes: Vec<&str> = langs.iter().map(|l| l.code.as_str()).collect();
     let findings = folio_core::glossary::usage_findings(spec.glossary_terms(), &codes, &linked.used, &linked.unknown);
 
-    let choices = ["light", "dark", "system"].map(|v| (v, chrome(&format!("theme-{v}"), None)));
-    let theme_switch = kit::theme_switch(&chrome("theme", spec.ui.theme.as_ref()), &choices, langs);
+    let theme_switch = header_controls(spec, &ui, langs);
     let mark = mark_of(input, site.is_some());
     let about = about_panel(&mark, &ui, default_lang, langs);
     // The script's own labels, only when a block of the page asks for filter or sort controls.
@@ -392,19 +394,20 @@ fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
         String::new()
     };
 
-    let footer = spec.ui.footer.clone().unwrap_or_else(|| {
-        let text = chrome("footer", None);
-        text.iter()
-            .map(|(lang, s)| (lang.clone(), s.replace("{name}", &spec.name)))
-            .collect()
-    });
+    let footer = footer_text(spec, &ui, langs);
     let (wordmark_lead, wordmark_tail) = spec
         .wordmark
         .as_ref()
         .map_or((spec.name.as_str(), ""), |w| (w.lead.as_str(), w.tail.as_str()));
 
     let (chart_css, chart_scripts, chart_js) = chart_assets(&panes);
-    let mut scripts = [&[kit::JS, js.as_str()], chart_js.as_slice()].concat();
+    let init_js = kit::theme_init();
+    // a site has no inline script: there the first-paint script is the start of `site.js`
+    let mut scripts = [
+        &[init_js.as_str(), kit::JS, kit::APPEARANCE_JS, js.as_str()],
+        chart_js.as_slice(),
+    ]
+    .concat();
     let (diagram_css, diagram_script, diagram_js) = diagram::assets(spec)?;
     scripts.extend(diagram_js);
     let title = text_of(&spec.title, default_lang);
@@ -414,12 +417,14 @@ fn render_inner(input: &Input, as_site: bool) -> Result<Rendered, RenderError> {
     let bundle = Bundle {
         theme_css: &input.theme_css,
         styles: format!(
-            "{fragment_css}{}{CSS}{}{chart_css}{diagram_css}{rules_css}{drawing_css}",
+            "{fragment_css}{}{}{CSS}{}{chart_css}{diagram_css}{rules_css}{drawing_css}",
             kit::CSS,
+            kit::APPEARANCE_CSS,
             language_css(langs)
         ),
         mark_json: mark.to_json(),
         js: &js,
+        init_js: &init_js,
         chart_scripts: &chart_scripts,
         diagram_script: &diagram_script,
         scripts: &scripts,
@@ -491,6 +496,38 @@ fn mark_of(input: &Input, as_site: bool) -> Mark {
     } else {
         mark
     }
+}
+
+/// The header's theme choice and, after it, the appearance fold.
+fn header_controls(spec: &Spec, ui: &ui::Interface, langs: &[Language]) -> String {
+    let choices = ["light", "dark", "system"].map(|v| (v, ui.text(&format!("theme-{v}"), None, langs)));
+    let mut out = kit::theme_switch(&ui.text("theme", spec.ui.theme.as_ref(), langs), &choices, langs);
+    out.push_str(&appearance_panel(ui, langs));
+    out
+}
+
+/// The footer line: the spec's own, else the built-in one with the project's name.
+fn footer_text(spec: &Spec, ui: &ui::Interface, langs: &[Language]) -> Text {
+    spec.ui.footer.clone().unwrap_or_else(|| {
+        let text = ui.text("footer", None, langs);
+        text.iter()
+            .map(|(lang, s)| (lang.clone(), s.replace("{name}", &spec.name)))
+            .collect()
+    })
+}
+
+/// The header's appearance fold, after the theme choice.
+fn appearance_panel(ui: &ui::Interface, langs: &[Language]) -> String {
+    let chrome = |key: &str| ui.text(key, None, langs);
+    let words = kit::AppearanceText {
+        appearance: chrome("appearance"),
+        contrast: chrome("contrast"),
+        contrasts: ["contrast-default", "contrast-strong", "theme-system"].map(chrome),
+        font_size: chrome("font-size"),
+        motion: chrome("reduce-motion"),
+        reset: chrome("reset"),
+    };
+    kit::appearance(&words, langs)
 }
 
 /// The About panel of the footer.
@@ -662,11 +699,17 @@ mod theme_token_tests {
             include_str!("../assets/rules-page.css"),
         ]
         .concat();
+        // the strong-contrast override replaces a theme's values, so it does not count as setting them
+        let sets: String = css
+            .lines()
+            .filter(|line| !line.starts_with(r#":root[data-contrast="strong"][data-theme]"#))
+            .collect::<Vec<_>>()
+            .join("\n");
         let read: BTreeSet<&str> = css
             .split("var(--")
             .skip(1)
             .map(|rest| rest.split([')', ',']).next().unwrap())
-            .filter(|name| !name.starts_with("ui-") && !css.contains(&format!("{{--{name}:")))
+            .filter(|name| !name.starts_with("ui-") && !sets.contains(&format!("{{--{name}:")))
             .collect();
         let listed: BTreeSet<&str> = folio_core::THEME_TOKENS.into_iter().collect();
         assert_eq!(read, listed);

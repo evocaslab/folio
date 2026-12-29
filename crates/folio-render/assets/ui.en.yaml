@@ -9,6 +9,13 @@ theme: Theme
 theme-light: Light
 theme-dark: Dark
 theme-system: System
+appearance: Appearance
+contrast: Contrast
+contrast-default: Default
+contrast-strong: Strong
+font-size: Font size
+reduce-motion: Reduce motion
+reset: Reset
 about: About
 close: Close
 copy-diagnostics: Copy diagnostics

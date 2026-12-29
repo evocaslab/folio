@@ -484,6 +484,50 @@ test.describe('theme choice and About', () => {
     });
   }
 
+  test('strong contrast, font size and reduced motion apply, survive a reload, and reset forgets them', async ({ page }) => {
+    await open(page, url(file, 'en'));
+    await page.locator('.look > summary').click();
+    await page.getByRole('radio', { name: 'Strong' }).check();
+    await page.getByRole('combobox', { name: 'Font size' }).selectOption('1.5');
+    await page.getByRole('checkbox', { name: 'Reduce motion' }).check();
+    await theme(page, 'dark').click();
+    await page.reload();
+    await expect(root(page)).toHaveAttribute('data-contrast', 'strong');
+    await expect(root(page)).toHaveAttribute('data-motion', 'reduce');
+    await expect(root(page)).toHaveAttribute('data-theme', 'dark');
+    expect(await page.evaluate(() => getComputedStyle(document.body).fontSize)).toBe('24px');
+    const token = (name: string) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
+    expect(await token('--muted')).toBe(await token('--ink'));
+    await page.locator('.look > summary').click();
+    await page.getByRole('button', { name: 'Reset' }).click();
+    await expect(root(page)).toHaveAttribute('data-contrast', 'default');
+    await expect(root(page)).not.toHaveAttribute('data-motion', 'reduce');
+    await expect(root(page)).toHaveAttribute('data-theme', 'light');
+    await expect(page.locator('ui-theme-switch [value="system"]')).toBeChecked();
+    expect(consoleErrors(page)).toEqual([]);
+  });
+
+  test('an appearance choice keeps the theme of the link', async ({ page }) => {
+    await open(page, url(file, 'en', 'dark'));
+    await page.locator('.look > summary').click();
+    await page.getByRole('radio', { name: 'Strong' }).check();
+    await expect(root(page)).toHaveAttribute('data-theme', 'dark');
+    expect(consoleErrors(page)).toEqual([]);
+  });
+
+  for (const th of THEMES) {
+    test(`the open appearance fold at 320 px: nothing overflows and axe is clean, ${th}`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await open(page, url(file, 'uk', th));
+      await page.locator('.look > summary').click();
+      await expect(page.locator('ui-appearance')).toBeVisible();
+      expect(await overflow(page)).toEqual([]);
+      const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+      expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join('; ')}`)).toEqual([]);
+      expect(consoleErrors(page)).toEqual([]);
+    });
+  }
+
   test.describe('script off', () => {
     test.use({ javaScriptEnabled: false });
     for (const th of THEMES) {
@@ -491,6 +535,7 @@ test.describe('theme choice and About', () => {
         await page.setViewportSize({ width: 320, height: 640 });
         await page.emulateMedia({ colorScheme: th });
         await open(page, url(file));
+        await expect(page.locator('.look')).toBeHidden();
         await expect(page.locator('ui-theme-switch')).toBeHidden();
         await expect(page.locator('ui-about pre')).toBeVisible();
         await expect(page.locator('ui-about pre')).toContainText('ui: v');

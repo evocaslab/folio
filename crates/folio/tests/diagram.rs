@@ -60,8 +60,12 @@ fn one_copy_of_the_script_and_its_hash_in_the_policy() {
     assert_eq!(html.matches("<svg data-atlas=").count(), 2);
     let script = folio_core::ATLAS_PAGE_SCRIPT.as_str();
     assert_eq!(html.matches(&format!("<script>{script}</script>")).count(), 1);
-    // no copy from a picture: the per-SVG form of the script is nowhere
-    assert_eq!(html.matches("document.currentScript").count(), 0);
+    // no copy from a picture: the per-SVG form of the script is nowhere (the kit's first-paint script reads its own tag)
+    let kit = include_str!("../../folio-render/assets/ui/theme-init.js");
+    assert_eq!(
+        html.matches("document.currentScript").count(),
+        kit.matches("document.currentScript").count()
+    );
     let (_, policy) = html.split_once("Content-Security-Policy\" content=\"").unwrap();
     let (policy, _) = policy.split_once('"').unwrap();
     let hash = format!("'sha256-{}'", STANDARD.encode(Sha256::digest(script.as_bytes())));

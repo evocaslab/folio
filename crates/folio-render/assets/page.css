@@ -1,6 +1,6 @@
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,"Segoe UI",Roboto,"Noto Sans","DejaVu Sans",sans-serif;overflow-wrap:anywhere}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 Inter,system-ui,"Segoe UI",Roboto,"Noto Sans","DejaVu Sans",sans-serif;overflow-wrap:anywhere}
 :root[lang="uk"] [data-l]:not([data-l="uk"]),:root[lang="en"] [data-l]:not([data-l="en"]),:root[lang="ru"] [data-l]:not([data-l="ru"]){display:none}
 :root[data-level="plain"] [data-lv="scientific"],:root[data-level="scientific"] [data-lv="plain"]{display:none}
 a{color:var(--primary)}
@@ -29,7 +29,17 @@ h4{font-size:1rem;margin:0 0 .4em}
 /* the kit's elements take folio's tokens; without script the theme radios would do nothing */
 :root{--ui-primary:var(--primary);--ui-on-primary:var(--on-primary);--ui-border-strong:var(--line);--ui-control-radius:10px}
 .tools ui-theme-switch label{padding:0 .7rem;font-size:.95rem}
-.no-js ui-theme-switch{display:none}
+.no-js ui-theme-switch,.no-js .look{display:none}
+/* the open fold takes its own row of the tools, so nothing can leave a narrow screen */
+.look[open]{flex-basis:100%}
+.look summary{list-style:none}
+.look summary::-webkit-details-marker{display:none}
+.look ui-appearance{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 0}
+.look ui-appearance label{margin:0}
+.look ui-appearance select,.look ui-appearance button{background:var(--surface);color:var(--ink);border-color:var(--line)}
+/* strong contrast: quiet text and hairlines take the ink, in every theme and palette */
+:root[data-contrast="strong"][data-theme]{--muted:var(--ink);--line:var(--ink)}
+:root[data-contrast="strong"] svg.atlas-i.atlas-i{--atlas-line:var(--ink);--atlas-hint:var(--ink)}
 ui-about{display:block;margin:8px 0}
 ui-about dialog{background:var(--surface);color:var(--ink);padding:16px}
 ui-about dialog form{margin:8px 0 0}
@@ -182,7 +192,7 @@ footer{max-width:60rem;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 @media (prefers-reduced-motion:no-preference){.tb,.tablist [role="tab"]{transition:background-color .12s}}
 @media print{
  :root{color-scheme:light}
- .tools,.tablist,.tabtools,.foldbar,.skip,.search,.fbar,.cbar{display:none}
+ .look,.tools,.tablist,.tabtools,.foldbar,.skip,.search,.fbar,.cbar{display:none}
  .sortb::after{display:none}
  [role="tabpanel"]{display:block!important;content-visibility:visible!important}
  .print-one [role="tabpanel"][hidden]{display:none!important}

@@ -1,0 +1,18 @@
+{
+  "spec": {
+    "kind": "line",
+    "title": "Recall by model, crowded ends",
+    "summary": "Two models end at the same value, and one has a name too long for the right margin.",
+    "x": { "field": "version", "label": "Version" },
+    "y": { "field": "recall", "label": "Recall", "unit": "%", "min": 0, "max": 100 },
+    "series": "model"
+  },
+  "rows": [
+    { "model": "Alpha", "version": "v1", "recall": 40 },
+    { "model": "Alpha", "version": "v2", "recall": 50 },
+    { "model": "Beta", "version": "v1", "recall": 45 },
+    { "model": "Beta", "version": "v2", "recall": 50 },
+    { "model": "A model name far too long for the right margin of this chart", "version": "v1", "recall": 10 },
+    { "model": "A model name far too long for the right margin of this chart", "version": "v2", "recall": 20 }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "spec": {
+    "kind": "line",
+    "title": "Recall by model",
+    "summary": "Alpha stays above Beta over three versions.",
+    "x": { "field": "version", "label": "Version" },
+    "y": { "field": "recall", "label": "Recall", "unit": "%", "min": 0, "max": 100 },
+    "series": "model"
+  },
+  "rows": [
+    { "model": "Alpha", "version": "v1", "recall": 61 },
+    { "model": "Alpha", "version": "v2", "recall": 66 },
+    { "model": "Alpha", "version": "v3", "recall": 78 },
+    { "model": "Beta", "version": "v1", "recall": 30 },
+    { "model": "Beta", "version": "v2", "recall": 35 },
+    { "model": "Beta", "version": "v3", "recall": 41 }
+  ]
+}

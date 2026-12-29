@@ -322,7 +322,7 @@ fn size_budget_fails_over_the_budget_and_passes_within_it() {
         "size-good",
         "overview.yaml",
         "schema: 1\n",
-        "schema: 1\ncheck: {max_bytes: 100000}\n",
+        "schema: 1\ncheck: {max_bytes: 200000}\n",
     );
     // the page records the spec's hash, so any edit of the spec asks for a new build
     assert_eq!(codes(&good), ["output-stale"]);

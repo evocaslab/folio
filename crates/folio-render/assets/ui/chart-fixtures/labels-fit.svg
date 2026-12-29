@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="ui-chart-svg" viewBox="0 0 640 320" width="640" height="320" role="img" font-size="12" font-family="inherit" aria-labelledby="labels-fit-title labels-fit-desc">
+<title id="labels-fit-title">Recall by model</title>
+<desc id="labels-fit-desc">Alpha stays above Beta over three versions.</desc>
+<g class="ui-chart-legend" fill="currentColor">
+<g data-series="Alpha"><line x1="51" x2="67" y1="10" y2="10" stroke-width="2" style="stroke:var(--ui-chart-1, #0072b2)"/><text x="73" y="14">Alpha</text></g>
+<g data-series="Beta"><line x1="130" x2="146" y1="10" y2="10" stroke-width="2" style="stroke:var(--ui-chart-2, #c44e00)" stroke-dasharray="6 3"/><text x="152" y="14">Beta</text></g>
+</g>
+<g class="ui-chart-grid" stroke="currentColor" stroke-opacity="0.2" fill="none">
+<line x1="59" x2="583" y1="266" y2="266"/>
+<line x1="59" x2="583" y1="149" y2="149"/>
+<line x1="59" x2="583" y1="32" y2="32"/>
+</g>
+<g class="ui-chart-axes" stroke="currentColor" stroke-opacity="0.6" fill="none">
+<line x1="59" x2="59" y1="32" y2="266"/>
+<line x1="59" x2="583" y1="266" y2="266"/>
+</g>
+<g class="ui-chart-ticks" fill="currentColor">
+<text x="53" y="270" text-anchor="end">0</text>
+<text x="53" y="153" text-anchor="end">50</text>
+<text x="53" y="36" text-anchor="end">100</text>
+<text x="146.33" y="282" text-anchor="middle">v1</text>
+<text x="321" y="282" text-anchor="middle">v2</text>
+<text x="495.67" y="282" text-anchor="middle">v3</text>
+</g>
+<g class="ui-chart-titles" fill="currentColor" font-weight="600"><text x="321" y="312" text-anchor="middle">Version</text><text transform="translate(22 149) rotate(-90)" text-anchor="middle">Recall (%)</text></g>
+<g class="ui-chart-marks">
+<path data-series="Alpha" d="M146.33 123.26L321 111.56L495.67 83.48" fill="none" stroke-width="2" stroke-linejoin="round" style="stroke:var(--ui-chart-1, #0072b2)"/>
+<path data-series="Beta" d="M146.33 195.8L321 184.1L495.67 170.06" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 3" style="stroke:var(--ui-chart-2, #c44e00)"/>
+<circle cx="146.33" cy="123.26" r="3" data-series="Alpha" style="fill:var(--ui-chart-1, #0072b2)"/>
+<circle cx="321" cy="111.56" r="3" data-series="Alpha" style="fill:var(--ui-chart-1, #0072b2)"/>
+<circle cx="495.67" cy="83.48" r="3" data-series="Alpha" style="fill:var(--ui-chart-1, #0072b2)"/>
+<rect x="143.33" y="192.8" width="6" height="6" data-series="Beta" style="fill:var(--ui-chart-2, #c44e00)"/>
+<rect x="318" y="181.1" width="6" height="6" data-series="Beta" style="fill:var(--ui-chart-2, #c44e00)"/>
+<rect x="492.67" y="167.06" width="6" height="6" data-series="Beta" style="fill:var(--ui-chart-2, #c44e00)"/>
+</g>
+<g class="ui-chart-labels" fill="currentColor">
+<text data-series="Alpha" x="501.67" y="87.48">Alpha</text>
+<text data-series="Beta" x="501.67" y="174.06">Beta</text>
+</g>
+</svg>

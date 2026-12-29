@@ -156,3 +156,20 @@ for (const [system, chosen, dark] of [
     }
   });
 }
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`strong contrast draws the pictures' lines in the ink, ${theme}`, async ({ page }) => {
+    await page.goto(`${FILE}#${theme}`);
+    const colours = () =>
+      picture(page, 'containers').evaluate((svg) => {
+        const css = getComputedStyle(svg);
+        return [css.getPropertyValue('--atlas-line').trim(), css.getPropertyValue('--ink').trim()];
+      });
+    const [line, ink] = await colours();
+    expect(line).not.toBe(ink);
+    await page.locator('.look > summary').click();
+    await page.getByRole('radio', { name: 'Strong' }).check();
+    await expect(page.locator('html')).toHaveAttribute('data-contrast', 'strong');
+    expect(await colours()).toEqual([ink, ink]);
+  });
+}

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="ui-chart-svg" viewBox="0 0 640 320" width="640" height="320" role="img" font-size="12" font-family="inherit" aria-labelledby="labels-skip-title labels-skip-desc">
+<title id="labels-skip-title">Recall by model, crowded ends</title>
+<desc id="labels-skip-desc">Two models end at the same value, and one has a name too long for the right margin.</desc>
+<g class="ui-chart-legend" fill="currentColor">
+<g data-series="Alpha"><line x1="51" x2="67" y1="10" y2="10" stroke-width="2" style="stroke:var(--ui-chart-1, #0072b2)"/><text x="73" y="14">Alpha</text></g>
+<g data-series="Beta"><line x1="130" x2="146" y1="10" y2="10" stroke-width="2" style="stroke:var(--ui-chart-2, #c44e00)" stroke-dasharray="6 3"/><text x="152" y="14">Beta</text></g>
+<g data-series="A model name far too long for the right margin of this chart"><line x1="202" x2="218" y1="10" y2="10" stroke-width="2" style="stroke:var(--ui-chart-3, #00875f)" stroke-dasharray="2 3"/><text x="224" y="14">A model name far too long for the right margin of this chart</text></g>
+</g>
+<g class="ui-chart-grid" stroke="currentColor" stroke-opacity="0.2" fill="none">
+<line x1="59" x2="583" y1="266" y2="266"/>
+<line x1="59" x2="583" y1="149" y2="149"/>
+<line x1="59" x2="583" y1="32" y2="32"/>
+</g>
+<g class="ui-chart-axes" stroke="currentColor" stroke-opacity="0.6" fill="none">
+<line x1="59" x2="59" y1="32" y2="266"/>
+<line x1="59" x2="583" y1="266" y2="266"/>
+</g>
+<g class="ui-chart-ticks" fill="currentColor">
+<text x="53" y="270" text-anchor="end">0</text>
+<text x="53" y="153" text-anchor="end">50</text>
+<text x="53" y="36" text-anchor="end">100</text>
+<text x="190" y="282" text-anchor="middle">v1</text>
+<text x="452" y="282" text-anchor="middle">v2</text>
+</g>
+<g class="ui-chart-titles" fill="currentColor" font-weight="600"><text x="321" y="312" text-anchor="middle">Version</text><text transform="translate(22 149) rotate(-90)" text-anchor="middle">Recall (%)</text></g>
+<g class="ui-chart-marks">
+<path data-series="Alpha" d="M190 172.4L452 149" fill="none" stroke-width="2" stroke-linejoin="round" style="stroke:var(--ui-chart-1, #0072b2)"/>
+<path data-series="Beta" d="M190 160.7L452 149" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 3" style="stroke:var(--ui-chart-2, #c44e00)"/>
+<path data-series="A model name far too long for the right margin of this chart" d="M190 242.6L452 219.2" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="2 3" style="stroke:var(--ui-chart-3, #00875f)"/>
+<circle cx="190" cy="172.4" r="3" data-series="Alpha" style="fill:var(--ui-chart-1, #0072b2)"/>
+<circle cx="452" cy="149" r="3" data-series="Alpha" style="fill:var(--ui-chart-1, #0072b2)"/>
+<rect x="187" y="157.7" width="6" height="6" data-series="Beta" style="fill:var(--ui-chart-2, #c44e00)"/>
+<rect x="449" y="146" width="6" height="6" data-series="Beta" style="fill:var(--ui-chart-2, #c44e00)"/>
+<polygon points="190,239 193.6,245.6 186.4,245.6" data-series="A model name far too long for the right margin of this chart" style="fill:var(--ui-chart-3, #00875f)"/>
+<polygon points="452,215.6 455.6,222.2 448.4,222.2" data-series="A model name far too long for the right margin of this chart" style="fill:var(--ui-chart-3, #00875f)"/>
+</g>
+<g class="ui-chart-labels" fill="currentColor">
+<text data-series="Alpha" x="458" y="153">Alpha</text>
+</g>
+</svg>

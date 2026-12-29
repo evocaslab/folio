@@ -141,13 +141,8 @@ impl Chart {
 pub fn number_value(v: &Value) -> Option<f64> {
     match v {
         Value::Number(n) => n.as_f64(),
-        Value::String(s) => {
-            let s = s.trim();
-            if s.is_empty() {
-                return Some(0.0);
-            }
-            s.parse::<f64>().ok()
-        }
+        // a blank string is no value: parsing it fails, as the chart script skips it
+        Value::String(s) => s.trim().parse::<f64>().ok(),
         _ => None,
     }
     .filter(|n| n.is_finite())
@@ -234,6 +229,55 @@ const fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
     era * 146_097 + doe - 719_468
 }
 
+/// Null or a blank string: the row has no value there, and the chart skips it.
+fn blank(v: &Value) -> bool {
+    v.is_null() || v.as_str().is_some_and(|s| s.trim().is_empty())
+}
+
+/// The checks of row `number` (from 1); true when it has both values and both read.
+fn row_usable(chart: &Chart, row: &Row, number: usize, say: &mut impl FnMut(&str, String)) -> bool {
+    let x_type = chart.x_type();
+    let mut fields = vec![chart.x.field.as_str(), chart.y.field.as_str()];
+    fields.extend(chart.series.as_deref());
+    for field in fields {
+        match row.get(field) {
+            None => say("rows", format!("row {number} has no field {field:?}")),
+            Some(Value::Bool(_) | Value::Array(_) | Value::Object(_)) => say(
+                "rows",
+                format!("row {number}: {field:?} must be a string, a number or null"),
+            ),
+            Some(_) => {}
+        }
+    }
+    // a blank category is still a category: only null leaves that axis without a value
+    let x = row.get(&chart.x.field).filter(|v| {
+        if x_type == AxisType::Category {
+            !v.is_null()
+        } else {
+            !blank(v)
+        }
+    });
+    let y = row.get(&chart.y.field).filter(|v| !blank(v));
+    let y_ok = y.is_none_or(|v| number_value(v).is_some());
+    if !y_ok {
+        say("rows", format!("row {number}: {:?} is not a number", chart.y.field));
+    }
+    let x_ok = x.is_none_or(|v| match x_type {
+        AxisType::Category => true,
+        AxisType::Number => number_value(v).is_some(),
+        AxisType::Time => time_value(v).is_some(),
+    });
+    if !x_ok {
+        let want = if x_type == AxisType::Time {
+            "a date (2026-11-02) or an instant with a zone (2026-11-02T10:00Z)"
+        } else {
+            "a number"
+        };
+        say("rows", format!("row {number}: {:?} is not {want}", chart.x.field));
+    }
+    x.is_some() && y.is_some() && x_ok && y_ok
+}
+
 /// The checks of one `chart` block.
 pub(crate) fn chart_findings(chart: &Chart, langs: &[&str], at: &str, out: &mut Vec<Finding>) {
     let at = format!("{at}.chart");
@@ -296,38 +340,7 @@ pub(crate) fn chart_findings(chart: &Chart, langs: &[&str], at: &str, out: &mut 
     }
     let mut usable = 0_usize;
     for (i, row) in rows.iter().enumerate() {
-        let mut fields = vec![chart.x.field.as_str(), chart.y.field.as_str()];
-        fields.extend(chart.series.as_deref());
-        for field in fields {
-            match row.get(field) {
-                None => say("rows", format!("row {} has no field {field:?}", i + 1)),
-                Some(Value::Bool(_) | Value::Array(_) | Value::Object(_)) => say(
-                    "rows",
-                    format!("row {}: {field:?} must be a string, a number or null", i + 1),
-                ),
-                Some(_) => {}
-            }
-        }
-        let x = row.get(&chart.x.field).filter(|v| !v.is_null());
-        let y = row.get(&chart.y.field).filter(|v| !v.is_null());
-        let y_ok = y.is_none_or(|v| number_value(v).is_some());
-        if !y_ok {
-            say("rows", format!("row {}: {:?} is not a number", i + 1, chart.y.field));
-        }
-        let x_ok = x.is_none_or(|v| match x_type {
-            AxisType::Category => true,
-            AxisType::Number => number_value(v).is_some(),
-            AxisType::Time => time_value(v).is_some(),
-        });
-        if !x_ok {
-            let want = if x_type == AxisType::Time {
-                "a date (2026-11-02) or an instant with a zone (2026-11-02T10:00Z)"
-            } else {
-                "a number"
-            };
-            say("rows", format!("row {}: {:?} is not {want}", i + 1, chart.x.field));
-        }
-        usable += usize::from(x.is_some() && y.is_some() && x_ok && y_ok);
+        usable += usize::from(row_usable(chart, row, i + 1, &mut say));
     }
     if !rows.is_empty() && usable == 0 {
         say("rows", "no row has both an x and a y value".to_owned());

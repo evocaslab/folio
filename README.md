@@ -33,7 +33,7 @@ wrote my-overview/OVERVIEW.md
 wrote my-overview/overview.html (48 KB)
 ok: my-overview/overview.html is current
 ok: my-overview passes every check
-built by folio 0.1.0, ui v0.68.0, no commit, time not recorded
+built by folio 0.1.0, ui v0.83.1, no commit, time not recorded
 ```
 
 `folio init` writes a starter folder, builds its page and checks it. The install above gives `folio` and
@@ -96,7 +96,7 @@ Every page says what built it: `<meta name="generator" content="folio X.Y.Z">` a
 `<script type="application/json" id="folio-page">`:
 
 ```json
-{"schema":"folio.page/1","folio":"0.1.0","ui":"v0.68.0","spec":"docs/overview.yaml","spec_sha256":"…",
+{"schema":"folio.page/1","folio":"0.1.0","ui":"v0.83.1","spec":"docs/overview.yaml","spec_sha256":"…",
  "repo":"github.com/owner/name","commit":"…","dirty":false,"built":"2026-12-16T09:00:00Z"}
 ```
 
@@ -111,12 +111,13 @@ Folio skips Git status when a filter is configured or Git cannot list the config
 stays false even if local sources have changed.
 
 The footer has an About button (the mark, the language, the theme and "copy diagnostics"), the header a Light / Dark /
-System choice that the browser remembers. Both come from the shared UI kit's framework-free layer, vendored in
-`crates/folio-render/assets/ui/` with a `MANIFEST` of hashes that a test checks. Without script the theme follows the
-system and About shows as plain text. To move to another kit tag:
+System choice and an Appearance fold (contrast, font size, reduced motion, reset) that the browser remembers. All come
+from the shared UI kit's framework-free layer, vendored in `crates/folio-render/assets/ui/` with a `MANIFEST` of hashes
+that a test checks. Without script the theme follows the system and About shows as plain text. To move to another kit
+tag:
 
 ```bash
-scripts/ui-vendor.sh v0.68.0
+scripts/ui-vendor.sh v0.83.1
 ```
 
 The content security policy lists one `sha256-…` per inline script and `<style>` element (`script-src` and

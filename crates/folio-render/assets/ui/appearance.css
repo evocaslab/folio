@@ -1,0 +1,62 @@
+/* `<ui-appearance>` and what it sets (docs/static-layer.md). Tokens fall back to system colours. */
+/* A control does nothing without script, so it stays hidden until the element is defined. */
+ui-appearance:not(:defined) {
+  display: none;
+}
+ui-appearance {
+  display: block;
+}
+ui-appearance fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+ui-appearance label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: 2.75rem;
+  margin-inline-end: 1rem;
+}
+ui-appearance input {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  accent-color: var(--ui-primary, auto);
+}
+ui-appearance select,
+ui-appearance button {
+  min-block-size: 2.75rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--ui-border-strong, GrayText);
+  border-radius: var(--ui-control-radius, 0.5rem);
+  background: Canvas;
+  color: CanvasText;
+  font: inherit;
+}
+ui-appearance :focus-visible {
+  outline: 2px solid var(--ui-primary, Highlight);
+  outline-offset: 2px;
+}
+@media print {
+  ui-appearance {
+    display: none;
+  }
+}
+/* The chosen font, font size and reduced motion (theme-init.js sets them before the first paint). */
+html[data-font],
+html[data-font] body {
+  font-family: var(--ui-font-user);
+}
+html[data-font-size] {
+  font-size: calc(var(--ui-font-scale, 1) * 100%);
+}
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+}
