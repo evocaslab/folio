@@ -20,9 +20,10 @@ the [Developer Certificate of Origin 1.1](https://developercertificate.org/). Th
   `assets/ui.{en,uk,ru}.yaml`; `ui:` in `overview.yaml` may override a key, and a content language without a map
   falls back to English.
 - `crates/folio-load`: the only crate that reads files (bounded reads, no paths outside the folder).
+- `crates/folio-units`: the translation-unit file format and its staleness hash, published for other tools.
 - `crates/folio`: the `folio` command.
 
-The packages are named `evocaslab-folio`, `evocaslab-folio-core`, `evocaslab-folio-render` and
+The packages are named `evocaslab-folio`, `evocaslab-folio-units`, `evocaslab-folio-core`, `evocaslab-folio-render` and
 `evocaslab-folio-load` (`cargo test -p evocaslab-folio-core`); the Rust imports keep the short names (`folio_core`, ...).
 - The first fixture (schema 2) has an `oracle/overview.html` (the Python generator's page, kept as the
   reference for the outline test). `fixtures/minimal` is the smallest page, the one to copy.

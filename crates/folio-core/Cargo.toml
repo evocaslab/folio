@@ -15,6 +15,7 @@ categories = ["text-processing"]
 name = "folio_core"
 
 [dependencies]
+evocaslab-folio-units.workspace = true
 fancy-regex.workspace = true
 roxmltree.workspace = true
 html5ever.workspace = true

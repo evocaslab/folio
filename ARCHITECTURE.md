@@ -22,7 +22,7 @@ flowchart LR
 
 ## Containers
 
-One binary, four crates (HQ `practices/rust-service.md`):
+One binary, five crates (HQ `practices/rust-service.md`):
 
 ```mermaid
 flowchart LR
@@ -31,12 +31,15 @@ flowchart LR
     cli --> core["folio-core<br/>(model, rules, pure)"]
     load --> core
     render --> core
+    core --> units["folio-units<br/>(unit files, pure)"]
 ```
 
 - `crates/folio-core`: the model read from `overview.yaml` (`model.rs`), its JSON Schema (`schema.rs`), Markdown
   section splitting (`source.rs`), fragments (`fragment.rs`), translation units (`i18n.rs`), the spec contract
   (`check.rs`), a checker's `rule-catalogue/1` export (`catalogue.rs`) and the `folio check` rules (`rules.rs`,
   `items.rs`). No I/O.
+- `crates/folio-units`: the unit file format, the hash of the English text and the staleness test, published on their
+  own so that other tools can read unit files without the model; `folio-core` re-exports them. No I/O.
 - `crates/folio-load`: the only crate that reads or writes files. Bounded reads, every path stays inside the page
   folder, a fragment or font whose hash differs from its manifest fails the load.
 - `crates/folio-render`: HTML from a loaded `Input`: askama templates, `pulldown-cmark` (raw HTML escaped), embedded
@@ -61,7 +64,7 @@ included, becomes a finding, so the JSON stream is complete.
   `renders_the_same_bytes_twice`).
 - No network at build or run time: `deny.toml` bans HTTP client crates; the page holds no network reference outside a
   link (`network-ref` rule).
-- Only `folio-load` touches the file system; `folio-core` and `folio-render` stay pure.
+- Only `folio-load` touches the file system; `folio-units`, `folio-core` and `folio-render` stay pure.
 - The committed JSON Schema equals `folio schema` (`committed_schema_equals_folio_schema`).
 
 ## Where to start reading

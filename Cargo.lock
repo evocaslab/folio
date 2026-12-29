@@ -385,6 +385,7 @@ dependencies = [
 name = "evocaslab-folio-core"
 version = "0.1.0"
 dependencies = [
+ "evocaslab-folio-units",
  "fancy-regex",
  "html5ever",
  "markup5ever_rcdom",
@@ -418,6 +419,16 @@ dependencies = [
  "serde",
  "serde-saphyr",
  "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "evocaslab-folio-units"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde-saphyr",
  "sha2",
  "thiserror",
 ]

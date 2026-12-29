@@ -4,7 +4,8 @@
 //! beside the spec, one per document: `i18n/<lang>/spec.yaml` for the spec's texts and `i18n/<lang>/<stem>.yaml`
 //! for the Markdown source `<stem>.md`. A unit is `{id, src, text, state}`: `id` is the key of the English text, `src`
 //! the first 12 hex digits of the SHA-256 of the normalised English text it translates ([`src_hash`]), so an edit of
-//! the English makes the unit stale.
+//! the English makes the unit stale. The unit, its hash and the parsing of a unit file come from the
+//! `evocaslab-folio-units` crate, which other tools use to read these files; they are re-exported here.
 //!
 //! Keys: a spec text's key is its YAML path ([`spec_texts_mut`]): `title`, `ui.footer`, `tabs.<tab id>.label`,
 //! `tabs.<tab id>.<block>.<inner>.intro`, a decision's or question's texts under its own id (`D-1.why`), and a
@@ -18,9 +19,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
-use sha2::{Digest as _, Sha256};
+pub use folio_units::{ParseError, Unit, UnitState, is_src_hash, parse_units, src_hash};
+use serde::Serialize;
 
 use crate::check::Finding;
 use crate::model::{Block, LangStatus, SOURCE_LANG, Spec, Text};
@@ -46,32 +46,6 @@ pub const I18N_DIR: &str = "i18n";
 /// Unit document name of the spec's texts (`i18n/<lang>/spec.yaml`).
 pub const SPEC_DOC: &str = "spec";
 
-/// How far a translation has come (after XLIFF's states).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub enum UnitState {
-    /// Written by a person or a model.
-    #[default]
-    Translated,
-    /// Checked by a second reader.
-    Reviewed,
-}
-
-/// One translated text.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Unit {
-    /// Key of the English text.
-    pub id: String,
-    /// [`src_hash`] of the English text this translates.
-    pub src: String,
-    /// The translation.
-    pub text: String,
-    /// How far it has come.
-    #[serde(default)]
-    pub state: UnitState,
-}
-
 /// One English text to translate, with its key.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Source {
@@ -79,27 +53,6 @@ pub struct Source {
     pub id: String,
     /// The English text.
     pub text: String,
-}
-
-/// The first 12 lower-case hex digits of the SHA-256 of `english`, normalised: line ends as `\n`, trailing spaces
-/// of each line dropped, leading and trailing blank lines dropped.
-#[must_use]
-pub fn src_hash(english: &str) -> String {
-    use std::fmt::Write as _;
-    let norm: Vec<&str> = english.lines().map(str::trim_end).collect();
-    let joined = norm.join("\n");
-    let digest = Sha256::digest(joined.trim().as_bytes());
-    let mut out = String::with_capacity(12);
-    for b in digest.iter().take(6) {
-        let _ = write!(out, "{b:02x}");
-    }
-    out
-}
-
-/// True when `s` has the form of a [`src_hash`].
-#[must_use]
-pub fn is_src_hash(s: &str) -> bool {
-    s.len() == 12 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 /// Split Markdown into keyed blocks (see the module docs), in order.

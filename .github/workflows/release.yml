@@ -1,4 +1,4 @@
-# On a version tag (vX.Y.Z): check the tag equals the workspace version in Cargo.toml and is on main, publish the four
+# On a version tag (vX.Y.Z): check the tag equals the workspace version in Cargo.toml and is on main, publish the five
 # crates to crates.io, then create a GitHub release with generated notes.
 # Publishing uses crates.io trusted publishing (OIDC, no stored token). The one exception is the very first release: a
 # trusted publisher can only be added to an existing crate, so the environment `crates-io` holds CARGO_REGISTRY_TOKEN
@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CRATES: evocaslab-folio-core evocaslab-folio-render evocaslab-folio-load evocaslab-folio
+  CRATES: evocaslab-folio-units evocaslab-folio-core evocaslab-folio-render evocaslab-folio-load evocaslab-folio
 
 jobs:
   verify:

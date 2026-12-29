@@ -3,8 +3,9 @@
 #
 # Usage: scripts/boundaries.sh
 #
-#   deps   folio-core depends on no folio crate; folio-render and folio-load only on folio-core
-#   io     no std::fs, std::env or clock (SystemTime, Instant) in folio-core/src or folio-render/src
+#   deps   folio-units depends on no folio crate; folio-core only on folio-units; folio-render and folio-load only on
+#          folio-core
+#   io     no std::fs, std::env or clock (SystemTime, Instant) in the src of folio-units, folio-core or folio-render
 #
 # One line per problem, then exit 1; prints "ok: ..." and exits 0 when clean. Run by `dossier check` (boundaries)
 # and `just boundaries`. No network, no build: text matching over the manifests and sources.
@@ -28,11 +29,12 @@ check_deps() {
     done
 }
 
-check_deps folio-core ""
+check_deps folio-units ""
+check_deps folio-core folio-units
 check_deps folio-render folio-core
 check_deps folio-load folio-core
 
-for crate in folio-core folio-render; do
+for crate in folio-units folio-core folio-render; do
     if hits="$(grep -rnE 'std::fs|std::env|\bfs::|\benv::(var|args)|SystemTime|Instant::' "crates/${crate}/src")"; then
         while IFS= read -r line; do
             echo "io: ${line}"
@@ -45,4 +47,4 @@ if [ "$problems" -gt 0 ]; then
     echo "${problems} boundary problem(s)" >&2
     exit 1
 fi
-echo "ok: folio-core and folio-render are pure; only folio-load touches files"
+echo "ok: folio-units, folio-core and folio-render are pure; only folio-load touches files"

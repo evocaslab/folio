@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New library crate `evocaslab-folio-units`: read a translation unit file and tell which translations are stale,
+  without the rest of folio. `folio_core::i18n` re-exports it.
 - Fixed: a fragment whose `<img>` holds its picture in the address (`data:image/…`, as brandforge writes logos) was
   refused as an unsafe URL. Links and other elements still refuse `data:`.
 - Fixed: a write that was stopped or failed (a full disk) could leave `overview.yaml`, a translation file or a built

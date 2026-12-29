@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/folio-core", "crates/folio-render", "crates/folio-load", "crates/folio"]
+members = ["crates/folio-units", "crates/folio-core","crates/folio-render", "crates/folio-load", "crates/folio"]
 resolver = "3"
 
 [workspace.package]
@@ -12,6 +12,7 @@ publish = true
 
 [workspace.dependencies]
 # Packages are named `evocaslab-*`; each `[lib] name` keeps the short import name (`folio_core`, ...).
+evocaslab-folio-units = { version = "0.1.0", path = "crates/folio-units" }
 evocaslab-folio-core = { version = "0.1.0", path = "crates/folio-core" }
 evocaslab-folio-render = { version = "0.1.0", path = "crates/folio-render" }
 evocaslab-folio-load = { version = "0.1.0", path = "crates/folio-load" }

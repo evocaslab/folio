@@ -543,7 +543,7 @@ pub fn read_units(dir: &Path, lang: &str, doc: &str) -> Result<UnitFile, LoadErr
     let path = inside(dir, &rel)?;
     let units = match read_page(&path)? {
         None => Vec::new(),
-        Some(text) => serde_saphyr::from_str(&text).map_err(|e| LoadError::Parse {
+        Some(text) => i18n::parse_units(&text).map_err(|e| LoadError::Parse {
             path: path.clone(),
             message: e.to_string(),
         })?,

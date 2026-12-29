@@ -21,7 +21,7 @@ Conformance: dev-flow
 
 - A red T4 blocks the next release tag, never a landing.
 - Environments: none. The docs site deploys on push to main (`pages.yml`). Release = an annotated tag `vX.Y.Z` equal to
-  the `Cargo.toml` version, which `release.yml` checks, publishes to crates.io (the four crates, trusted publishing) and
+  the `Cargo.toml` version, which `release.yml` checks, publishes to crates.io (the five crates, trusted publishing) and
   turns into a GitHub release. Publishing is public and permanent: the tag is pushed only on the maintainer's word. The
   smoke is `folio build --check` and `folio check` on the fixtures, already in `just check`. `just release <version>`
   runs the release checks and `just check`, then tags locally; it never pushes, so it publishes nothing.
@@ -34,7 +34,8 @@ Conformance: dev-flow
 
 ## Rules
 
-- Rust workspace by HQ `practices/rust-service.md`: crates `folio-core` (model, pure), `folio-render` (HTML, pure),
+- Rust workspace by HQ `practices/rust-service.md`: crates `folio-units` (translation-unit files, pure; used by other
+  repos, so keep its surface and dependencies small), `folio-core` (model, pure), `folio-render` (HTML, pure),
   `folio-load` (the only crate that touches the file system), `folio` (CLI wiring only). Package names carry the
   `evocaslab-` prefix (`evocaslab-folio-core`, ...); each `[lib] name` keeps the short import name (`folio_core`).
 - Deterministic output: same input, same bytes. No `HashMap` in output, sorted walks, LF endings. No time and no env,
