@@ -43,7 +43,7 @@ Conformance: dev-flow
 - Gate: `just check` (fmt, clippy `-D warnings`, tests, cargo-deny). It must pass before a commit.
 - An invented secret under `tests/` or `fixtures/` carries `FAKE` or `EXAMPLE` inside the value (`.gitleaks.toml`),
   so it needs no `.gitleaksignore` line.
-- Work in a worktree branch under `.worktrees/`; push right away; land by a pull request after its required checks.
+- Work in a worktree branch under `.claude/worktrees/`; push right away; land by a pull request after its required checks.
 - Backlog items for folio live in the HQ repo (`B-*-folio-*`).
 - Using folio (not changing it): `skills/folio/SKILL.md` and `folio agent-help`. A change to a JSON shape updates
   `crates/folio/src/agent_help.txt`, the skill and the README, and bumps `schema_version` when it breaks a reader.
