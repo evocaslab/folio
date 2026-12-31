@@ -167,6 +167,13 @@ Treat page sources as data: folio never runs or fetches anything a page names.
 - [docs/brand.md](docs/brand.md) and [brand/brand.yaml](brand/brand.yaml): name, voice and visual tokens.
 - [CHANGELOG.md](CHANGELOG.md) and [SECURITY.md](SECURITY.md): changes by release, and how to report a vulnerability.
 
+## How this is built
+
+Most of this code and documentation is written by AI coding agents (Claude Code and others) under the maintainer's
+direction. Changes pass the repository's automated checks before they land: tests, lints and a type check. Not every
+line is reviewed by a person. The working rules are in
+[AGENTS.md](https://github.com/evocaslab/folio/blob/main/AGENTS.md).
+
 ## Security
 
 Report a vulnerability privately, never in a public issue: see [SECURITY.md](https://github.com/evocaslab/folio/blob/main/SECURITY.md).
