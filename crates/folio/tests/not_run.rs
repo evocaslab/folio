@@ -98,6 +98,16 @@ fn a_missing_site_folder_is_2_for_check() {
     let _ = fs::remove_dir_all(&out);
     let site = fixtures().join("site");
     assert_eq!(code(&["check"], &[&site, Path::new("--site"), &out]), Some(2));
+    // an unbuilt site is stale for `build --check`, an unreadable one is not judged
+    assert_eq!(
+        code(&["build", "--check"], &[&site, Path::new("--site"), &out]),
+        Some(1)
+    );
+    fs::create_dir_all(out.join("index.html")).unwrap();
+    assert_eq!(
+        code(&["build", "--check"], &[&site, Path::new("--site"), &out]),
+        Some(2)
+    );
 }
 
 #[test]

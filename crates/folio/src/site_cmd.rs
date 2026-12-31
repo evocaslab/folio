@@ -92,7 +92,15 @@ pub fn build(dir: &Path, input: &Input, out: &Path, check: bool) -> Result<ExitC
     }
     let mut stdout = std::io::stdout();
     if check {
-        let (disk, _) = on_disk(out);
+        let (disk, unread, not_run) = on_disk(out);
+        // a site that was never built is stale; one that is there and cannot be read was not checked
+        if not_run && !matches!(out.try_exists(), Ok(false)) {
+            for f in &unread {
+                let _ = writeln!(stderr, "{f}");
+            }
+            let _ = writeln!(stderr, "could not check {}", out.display());
+            return Ok(ExitCode::from(super::NOT_RUN));
+        }
         let stale: Vec<&str> = fresh
             .iter()
             .filter(|(name, text)| disk.iter().find(|(n, _)| n == *name).is_none_or(|(_, d)| d != *text))
