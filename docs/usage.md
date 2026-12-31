@@ -12,6 +12,10 @@ and `message`, `"schema_version": 1` (bumped on a breaking change), plus `"warni
 nothing else on stdout; no finding means empty output and exit 0. Warnings (only a `draft` language's open translations so far) are printed but do not fail the
 check. A load error is a `load` finding, so the stream is always complete.
 
+Exit 2 means the page was not checked: the folder or `overview.yaml` is missing, a file cannot be read, or the
+`--site` folder is missing. `build --check` exits 2 for an unreadable input too, and `check --reader` for a page or
+baseline it cannot use. A file that only the spec names and that does not exist is a finding (exit 1).
+
 ```json
 {"code":"link-unresolved","message":"link to #nowhere, which no element of the page has as its id","path":"overview.html:41","schema_version":1}
 ```

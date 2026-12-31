@@ -87,7 +87,8 @@ cargo run -- check fixtures/minimal            # every rule below; exit 1 on any
 cargo run -- check --format json fixtures/minimal
 ```
 
-Exit codes: 0 done, 1 a finding or a failure, 2 bad usage. Every rule `folio check` runs is listed under
+Exit codes: 0 done, 1 a finding or a failure, 2 bad usage or could not check (`check` and `build --check` could not
+read an input). Every rule `folio check` runs is listed under
 [Check](https://github.com/evocaslab/folio/blob/main/docs/usage.md#check).
 
 ## Version mark, theme and About
@@ -143,7 +144,7 @@ cannot clash with another tool; scripts, hooks and agent skills call it. For the
 on PATH: `alias folio=evocaslab-folio`.
 
 - `folio agent-help` prints one plain-text page for an agent: every command and flag, the exit codes (0 done, 1 a
-  finding or a failure, 2 bad usage) and the JSON shapes.
+  finding or a failure, 2 bad usage or could not check) and the JSON shapes.
 - `folio check --format json` and `folio i18n todo --json` are the machine contract; every object carries
   `schema_version` (now 1), bumped on a breaking change.
 - [`skills/folio/SKILL.md`](https://github.com/evocaslab/folio/blob/main/skills/folio/SKILL.md) is an [Agent Skill](https://agentskills.io): the build, check and
