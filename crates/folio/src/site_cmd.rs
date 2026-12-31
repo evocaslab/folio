@@ -24,31 +24,40 @@ fn rules_over(spec: &Spec, files: &[(String, String)]) -> Vec<Finding> {
     out
 }
 
-/// The files of the site folder `dir` as found on disk, and a `load` finding for each that cannot be read.
-fn on_disk(dir: &Path) -> (Vec<(String, String)>, Vec<Finding>) {
+/// The files of the site folder `dir` as found on disk, a `load` finding for each that cannot be read, and whether
+/// that means the folder could not be checked (it is missing, or reading in it failed).
+fn on_disk(dir: &Path) -> (Vec<(String, String)>, Vec<Finding>, bool) {
     let mut files = Vec::new();
     let mut found = Vec::new();
+    let mut not_run = false;
     for name in SITE_FILES {
         match folio_load::inside(dir, name).and_then(|path| folio_load::read_page(&path)) {
             Ok(Some(text)) => files.push((name.to_owned(), text)),
             Ok(None) => {}
-            Err(e) => found.push(Finding::new(rules::LOAD, name, format!("{:#}", anyhow::Error::from(e)))),
+            Err(e) => {
+                not_run |= super::unreadable(&e, &[dir]);
+                found.push(Finding::new(rules::LOAD, name, format!("{:#}", anyhow::Error::from(e))));
+            }
         }
     }
-    (files, found)
+    (files, found, not_run)
 }
 
 /// `folio check --site <out>`: the findings of the files in `out` (not of a fresh render, so a changed file is seen),
-/// and `output-stale` for each file that differs from what the sources build.
-pub fn check_findings(input: &Input, out: &Path) -> Vec<Finding> {
+/// and `output-stale` for each file that differs from what the sources build. The second value is true when `out`
+/// could not be read.
+pub fn check_findings(input: &Input, out: &Path) -> (Vec<Finding>, bool) {
     if input.spec.site.is_none() {
-        return vec![Finding::new(rules::LOAD, "site", "the spec has no site: key")];
+        return (
+            vec![Finding::new(rules::LOAD, "site", "the spec has no site: key")],
+            false,
+        );
     }
     let (fresh, mut found) = match render(input) {
         Ok(done) => done,
-        Err(e) => return vec![Finding::new(rules::LOAD, out.display().to_string(), e)],
+        Err(e) => return (vec![Finding::new(rules::LOAD, out.display().to_string(), e)], false),
     };
-    let (files, mut unread) = on_disk(out);
+    let (files, mut unread, not_run) = on_disk(out);
     found.append(&mut unread);
     found.extend(rules_over(&input.spec, &files));
     for (name, text) in &fresh {
@@ -61,7 +70,7 @@ pub fn check_findings(input: &Input, out: &Path) -> Vec<Finding> {
             _ => {}
         }
     }
-    found
+    (found, not_run)
 }
 
 /// `folio build --site <out>`: write the files, or with `check` only compare them. Refuses to write a site that
@@ -83,7 +92,15 @@ pub fn build(dir: &Path, input: &Input, out: &Path, check: bool) -> Result<ExitC
     }
     let mut stdout = std::io::stdout();
     if check {
-        let (disk, _) = on_disk(out);
+        let (disk, unread, not_run) = on_disk(out);
+        // a site that was never built is stale; one that is there and cannot be read was not checked
+        if not_run && !matches!(out.try_exists(), Ok(false)) {
+            for f in &unread {
+                let _ = writeln!(stderr, "{f}");
+            }
+            let _ = writeln!(stderr, "could not check {}", out.display());
+            return Ok(ExitCode::from(super::NOT_RUN));
+        }
         let stale: Vec<&str> = fresh
             .iter()
             .filter(|(name, text)| disk.iter().find(|(n, _)| n == *name).is_none_or(|(_, d)| d != *text))

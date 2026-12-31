@@ -102,7 +102,8 @@ cargo run -- build --check fixtures/minimal    # exit 1 when the committed page 
 cargo run -- check fixtures/minimal            # every rule below; exit 1 on any finding
 cargo run -- check --format json fixtures/minimal
 </code></pre>
-<p>Exit codes: 0 done, 1 a finding or a failure, 2 bad usage. Every rule <code>folio check</code> runs is listed under
+<p>Exit codes: 0 done, 1 a finding or a failure, 2 bad usage or could not check (<code>check</code> and <code>build --check</code> could not
+read an input). Every rule <code>folio check</code> runs is listed under
 <a href="https://github.com/evocaslab/folio/blob/main/docs/usage.md#check">Check</a>.</p>
 </details><a class="anchor" href="#sec-5-en" aria-label="Link to this section" title="Link to this section"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></a><details class="fold" id="sec-5-en" open><summary><h3>Version mark, theme and About</h3></summary>
 <p>Every page says what built it: <code>&lt;meta name="generator" content="folio X.Y.Z"&gt;</code> and a JSON block
