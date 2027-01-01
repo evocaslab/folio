@@ -198,8 +198,11 @@ fn pair(file: &str, scheme: &str, vars: &BTreeMap<&str, (&str, bool)>, fg: &str,
 
 /// WCAG relative luminance of an opaque colour value, following `var(--name)`.
 fn luminance(vars: &BTreeMap<&str, (&str, bool)>, value: &str, depth: u8) -> Option<f64> {
-    let value = value.trim().to_ascii_lowercase();
-    if let Some(name) = value.strip_prefix("var(--").and_then(|v| v.strip_suffix(')')) {
+    let raw = value.trim();
+    let value = raw.to_ascii_lowercase();
+    if value.starts_with("var(--") && value.ends_with(')') {
+        // a custom property name keeps its case, so it is read from the text as written
+        let name = raw.get("var(--".len()..raw.len() - 1)?;
         return (depth < 4)
             .then(|| luminance(vars, vars.get(name)?.0, depth + 1))
             .flatten();
@@ -390,6 +393,12 @@ mod tests {
         let found = theme_findings("t.css", &DEFAULT_THEME.replace("--ink:#1C1D20", "--ink:black"));
         assert_ne!(found, []);
         assert!(found.iter().all(|f| f.warning), "{found:?}");
+    }
+
+    #[test]
+    fn a_var_name_keeps_its_case() {
+        let css = DEFAULT_THEME.replace("--ink:#1C1D20", "--brandInk:#1C1D20;--ink:VAR(--brandInk)");
+        assert_eq!(messages(&css), Vec::<String>::new());
     }
 
     #[test]

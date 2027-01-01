@@ -177,6 +177,23 @@ fn a_single_axis_bound_beyond_the_data_is_refused() {
 }
 
 #[test]
+fn a_row_with_a_blank_number_x_does_not_carry_the_axis_to_its_bound() {
+    // the drawing skips the first row, so nothing it plots reaches y = 60
+    let dir = edited("blank-x", "charts", "overview.yaml", |t| {
+        t.replacen("{size: 10, ms: 4}", "{size: \"\", ms: 100}", 1)
+            .replacen("unit: KB}", "unit: KB, type: number}", 1)
+            .replacen("unit: ms}", "unit: ms, min: 60}", 1)
+    });
+    let found = findings(&dir);
+    assert!(
+        found
+            .iter()
+            .any(|f| f["code"] == "contract" && f["message"].as_str().unwrap().contains("beyond the data")),
+        "{found:?}"
+    );
+}
+
+#[test]
 fn a_level_block_cannot_hold_another() {
     let dir = variant(
         "nested-level",

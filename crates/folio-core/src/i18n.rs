@@ -444,11 +444,16 @@ fn section_moves(sources: &[Source], units: &[Unit]) -> BTreeMap<String, String>
 }
 
 /// `units` with each key moved to its section's new place ([`section_moves`]). A heading whose number alone changed
-/// takes the new number in its translation and the hash of its new English, so it stays current.
+/// takes the new number in its translation and the hash of its new English, so it stays current. The units of a
+/// section that went nowhere and whose place another section takes are left out: they must not pass as its old text.
 fn follow_sections(sources: &[Source], units: &[Unit]) -> Vec<Unit> {
     let moves = section_moves(sources, units);
     units
         .iter()
+        .filter(|u| {
+            let old = section_of(&u.id);
+            moves.contains_key(old) || !moves.values().any(|new| new == old)
+        })
         .map(|u| {
             let old = section_of(&u.id);
             let Some(new) = moves.get(old) else {
@@ -477,7 +482,9 @@ fn follow_sections(sources: &[Source], units: &[Unit]) -> Vec<Unit> {
 /// English order, with the number of dropped units.
 #[must_use]
 pub fn update(sources: &[Source], units: &[Unit]) -> (Vec<Unit>, usize) {
-    let units = &follow_sections(sources, units)[..];
+    let followed = follow_sections(sources, units);
+    let mut dropped = units.len() - followed.len();
+    let units = &followed[..];
     let current = |u: &Unit| sources.iter().any(|s| s.id == u.id && src_hash(&s.text) == u.src);
     let mut placed: BTreeMap<String, Unit> = BTreeMap::new();
     for u in units.iter().filter(|u| current(u)) {
@@ -508,7 +515,6 @@ pub fn update(sources: &[Source], units: &[Unit]) -> (Vec<Unit>, usize) {
             None => left.push(u),
         }
     }
-    let mut dropped = 0;
     for u in left {
         if sources.iter().any(|s| s.id == u.id) && !placed.contains_key(&u.id) {
             // still the same key: kept, stale, so `todo` shows the old translation
@@ -761,6 +767,27 @@ mod tests {
         let sources = [src("title", "Acme Overview"), src("tabs.summary.label", "Overview")];
         let units = [unit("title", "Overview", "Огляд")];
         assert_eq!(update(&sources, &units), (units.to_vec(), 0));
+    }
+
+    #[test]
+    fn update_drops_the_units_of_a_deleted_section_whose_number_another_takes() {
+        // section 2 was deleted, 3 took its number and its paragraph was edited
+        let sources = [src("s2.h", "## 2. Kept"), src("s2.b1", "Edited.")];
+        let units = [
+            unit("s2.h", "## 2. Gone", "## 2. Зник"),
+            unit("s2.b1", "Deleted.", "Видалений."),
+            unit("s3.h", "## 3. Kept", "## 3. Лишився"),
+            unit("s3.b1", "Before.", "Був."),
+        ];
+        let (out, dropped) = update(&sources, &units);
+        assert_eq!(
+            out,
+            [
+                unit("s2.h", "## 2. Kept", "## 2. Лишився"),
+                unit("s2.b1", "Before.", "Був."),
+            ]
+        );
+        assert_eq!(dropped, 2);
     }
 
     #[test]
