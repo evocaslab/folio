@@ -196,8 +196,9 @@ for (const fx of pages) {
 
     test('page search finds text in a hidden tab, jumps to it, keyboard works', async ({ page }) => {
       await open(page, url(fx.file));
-      if ((await page.locator('#q').count()) === 0) {
+      if (!/^search:\s*true\b/m.test(readFileSync(join(FIXTURES, fx.name, 'overview.yaml'), 'utf8'))) {
         // Search is opt-in (`search: true`): without it there is no box and no key handler.
+        await expect(page.locator('#q')).toHaveCount(0);
         await page.keyboard.press('/');
         expect(consoleErrors(page)).toEqual([]);
         return;

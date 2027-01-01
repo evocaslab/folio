@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed: a raw-text end tag with an attribute holding another raw-text tag (such as `</style x="<textarea>">`) no
+  longer hides following markup from HTML tag scanning, and site-mode footer links (`<nav class="site-links">`) now
+  carry an accessible `aria-label` (new interface key `footer-links` in en, uk, ru).
 - The `diagram` block takes pictures rendered by Atlas v0.2.0, and its refusal names that release. Render
   pictures made by an older Atlas again.
 - The spec reference gives the schema numbers and the default page size as values, and `agent-help` and the skill no
