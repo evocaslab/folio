@@ -364,7 +364,7 @@ It reads: `rules.json`.
 
 ## Icons
 
-A tab's `icon` is one of these names (an unknown name draws no icon). The standard tabs use `info`, `palette`, `list` and `help`; `print`, `sun`, `moon` and `auto` are the page chrome's own.
+A tab's `icon` is one of these names (an unknown name fails validation). The standard tabs use `info`, `palette`, `list` and `help`; `print`, `sun`, `moon` and `auto` are the page chrome's own.
 
 `auto`, `book`, `check`, `code`, `download`, `external`, `file`, `help`, `home`, `info`, `link`, `list`, `moon`, `palette`, `play`, `print`, `shield`, `sun`, `terminal`, `wrench`
 

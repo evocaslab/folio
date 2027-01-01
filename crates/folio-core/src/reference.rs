@@ -422,7 +422,7 @@ pub fn reference_markdown(icons: &[&str]) -> String {
             None => out.push_str("No example yet.\n\n"),
         }
     }
-    out.push_str("## Icons\n\nA tab's `icon` is one of these names (an unknown name draws no icon). The standard tabs use `info`, `palette`, `list` and `help`; `print`, `sun`, `moon` and `auto` are the page chrome's own.\n\n");
+    out.push_str("## Icons\n\nA tab's `icon` is one of these names (an unknown name fails validation). The standard tabs use `info`, `palette`, `list` and `help`; `print`, `sun`, `moon` and `auto` are the page chrome's own.\n\n");
     let _ = writeln!(
         out,
         "{}\n",
