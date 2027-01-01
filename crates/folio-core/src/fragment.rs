@@ -683,7 +683,7 @@ mod tests {
 
     #[test]
     fn manifest_rejects_unsafe_lang_attr() {
-        for bad in ["lang", "data-", "data-Lang", "data-x]{}body{color:red}"] {
+        for bad in ["lang", "data-", "data-Lang", "data-x], body *"] {
             let mut f = frag(GOOD);
             f.manifest.lang_attr = bad.to_owned();
             let problems = fragment_problems("brand", &f, &["en"]);
