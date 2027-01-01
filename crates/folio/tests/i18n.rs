@@ -392,6 +392,28 @@ fn import_refuses_a_schema_2_page_and_keeps_its_units() {
 }
 
 #[test]
+fn set_refuses_an_unknown_doc_and_keeps_the_units() {
+    let dir = variant("unknown-doc", "OVERVIEW.md", PARA, "Edited.");
+    let units = dir.join("i18n/uk/OVERVIEW.yaml");
+    let before = fs::read_to_string(&units).unwrap();
+    let answers = dir.join("answers.json");
+    fs::write(&answers, r#"[{"doc":"nope","id":"title","text":"x"}]"#).unwrap();
+    let out = folio(&[
+        "i18n",
+        "set",
+        dir.to_str().unwrap(),
+        "--lang",
+        "uk",
+        "--from",
+        answers.to_str().unwrap(),
+    ]);
+    let said = String::from_utf8_lossy(&out.stderr);
+    assert!(!out.status.success(), "{said}");
+    assert!(said.contains("is not a unit document of this page"), "{said}");
+    assert_eq!(fs::read_to_string(&units).unwrap(), before);
+}
+
+#[test]
 fn set_limits_the_answers_file() {
     let dir = variant("large-set", "OVERVIEW.md", PARA, "Edited.");
     let answers = dir.join("answers.json");
