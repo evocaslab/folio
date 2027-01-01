@@ -357,7 +357,12 @@ fn crossing_bounds(chart: &Chart) -> Vec<(&'static str, String)> {
     let number_x = chart.x_type() == AxisType::Number;
     let (x_min, x_max) = (bound(&chart.x.min), bound(&chart.x.max));
     let value = |row: &Row, field: &str| row.get(field).filter(|v| !v.is_null()).and_then(number_value);
-    let rows = chart.data_rows();
+    // only rows the drawing plots: one without an x or a y is skipped there
+    let rows: Vec<&Row> = chart
+        .data_rows()
+        .iter()
+        .filter(|r| r.get(&chart.x.field).is_some_and(|v| !v.is_null()) && value(r, &chart.y.field).is_some())
+        .collect();
     let xs: Vec<f64> = if number_x {
         rows.iter().filter_map(|r| value(r, &chart.x.field)).collect()
     } else {
