@@ -110,7 +110,29 @@ mod tests {
 
     use serde_json::json;
 
-    use super::csv;
+    use super::{csv, read};
+    use crate::LoadError;
+
+    #[test]
+    fn a_data_file_of_an_unsupported_kind_is_refused() {
+        let dir = std::env::temp_dir().join(format!("folio-chart-kind-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        // valid CSV and valid YAML are both refused by the name alone
+        for (name, text) in [
+            ("rows.txt", "name,n\nzorblat,1\n"),
+            ("rows", "- {name: zorblat, n: 1}\n"),
+        ] {
+            std::fs::write(dir.join(name), text).unwrap();
+            let res = read(&dir, name);
+            assert!(
+                matches!(&res, Err(LoadError::Parse { message, .. })
+                    if message == "a chart data file is .csv, .yaml, .yml or .json"),
+                "{name}: {res:?}"
+            );
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn csv_keeps_text_that_is_not_a_plain_number() {

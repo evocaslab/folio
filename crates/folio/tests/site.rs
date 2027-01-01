@@ -120,6 +120,45 @@ fn build_writes_nothing_when_the_rendered_site_breaks_a_rule() {
     assert!(!out.exists(), "the refused build left {}", out.display());
 }
 
+/// A fixture whose spec has no `site:` key, and an out folder that does not exist.
+fn without_a_site_key(name: &str) -> (PathBuf, PathBuf) {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/composite");
+    let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("site-{name}"));
+    let _ = fs::remove_dir_all(&out);
+    (dir, out)
+}
+
+#[test]
+fn check_site_refuses_a_spec_without_a_site_key() {
+    let (dir, out) = without_a_site_key("no-key-check");
+    let run = Command::new(env!("CARGO_BIN_EXE_folio"))
+        .args(["check", "--format", "json"])
+        .arg(&dir)
+        .arg("--site")
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert!(!run.status.success());
+    let said = String::from_utf8_lossy(&run.stdout);
+    assert!(said.contains("the spec has no site: key"), "{said}");
+}
+
+#[test]
+fn build_site_refuses_a_spec_without_a_site_key() {
+    let (dir, out) = without_a_site_key("no-key-build");
+    let run = Command::new(env!("CARGO_BIN_EXE_folio"))
+        .arg("build")
+        .arg(&dir)
+        .arg("--site")
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert!(!run.status.success());
+    let said = String::from_utf8_lossy(&run.stderr);
+    assert!(said.contains("has no site: key"), "{said}");
+    assert!(!out.exists(), "the refused build left {}", out.display());
+}
+
 #[test]
 fn site_writes_the_file_set_with_a_strict_csp() {
     let dir = scratch("files", None);
