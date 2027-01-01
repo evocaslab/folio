@@ -139,8 +139,11 @@ fn check_site_refuses_a_spec_without_a_site_key() {
         .output()
         .unwrap();
     assert!(!run.status.success());
+    // the renderer refuses such a spec too, with the same words, so the whole finding is compared
     let said = String::from_utf8_lossy(&run.stdout);
-    assert!(said.contains("the spec has no site: key"), "{said}");
+    let found: Value = serde_json::from_str(said.trim()).unwrap();
+    assert_eq!(found["path"], "site", "{said}");
+    assert_eq!(found["message"], "the spec has no site: key", "{said}");
 }
 
 #[test]
@@ -155,7 +158,8 @@ fn build_site_refuses_a_spec_without_a_site_key() {
         .unwrap();
     assert!(!run.status.success());
     let said = String::from_utf8_lossy(&run.stderr);
-    assert!(said.contains("has no site: key"), "{said}");
+    let refusal = format!("the spec in {} has no site: key", dir.display());
+    assert!(said.contains(&refusal), "{said}");
     assert!(!out.exists(), "the refused build left {}", out.display());
 }
 
