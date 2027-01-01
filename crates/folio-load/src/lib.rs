@@ -478,7 +478,7 @@ fn split(path: &Path, md: &str) -> Result<MdSource, LoadError> {
 /// The English Markdown file of a schema-2 spec.
 fn english_md(spec: &Spec) -> Result<&str, LoadError> {
     match (spec.sources.get(SOURCE_LANG), spec.sources.len()) {
-        (Some(name), 1) => Ok(name),
+        (Some(name), _) => Ok(name),
         _ => Err(LoadError::Schema2Sources),
     }
 }
