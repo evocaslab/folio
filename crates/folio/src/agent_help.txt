@@ -76,7 +76,7 @@ SITE MODE
   footer: [{label, href, icon?}], analytics: {cloudflare_token: <hex>}}. The optional beacon adds script-src https://static.cloudflareinsights.com
   and connect-src https://cloudflareinsights.com, and the footer says what is counted; no other host is allowed.
   A README with unnumbered `##` headings is a source (numbered by position). A heading, section or tab takes
-  icon: <name> (see the schema). Charts and diagrams carry inline style and are refused in a site.
+  icon: <name> (see the schema). On a site a chart is static (no zoom or hover).
 
 OVERVIEW.YAML
   Required: name, languages, title, sources, tabs. Optional, with a default: schema (1), wordmark (the name), tagline

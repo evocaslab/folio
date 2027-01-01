@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The spec reference gives the schema numbers and the default page size as values, and `agent-help` and the skill no
+  longer say that a site refuses charts and diagrams.
 - `check` and `build --check` now exit 2, not 1, when they could not check: the page folder or `overview.yaml` is
   missing, a file cannot be read, or the `--site` folder of `check` is missing; so does `check --reader` without a
   usable page and baseline. Findings stay exit 1. `check` prints "could not check" for it; the `load` line stays.

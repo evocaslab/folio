@@ -14,7 +14,7 @@ string (`{en: Overview, uk: Огляд}`). Every example below builds: a test wr
 | `check` | CheckConfig | no | Settings of `folio check`. Optional: every key has a default. |
 | `languages` | list of Language | yes | Content languages, in switch order; the first is the page default. |
 | `name` | string | yes | Product name, for accessible labels. |
-| `schema` | integer | no | Schema number: `SCHEMA` (the default) or `SCHEMA_I18N`. |
+| `schema` | integer | no | Schema number: `1` (the default) or `2` (English texts, translations in i18n units). |
 | `search` | boolean | no | Show a search box in the header that finds text in every tab (needs script; `/` focuses it). Default off. |
 | `site` | Site | no | Site mode (`folio build <dir> --site <out>`): where the page is published and what its head, menu and footer say. Optional; the offline `overview.html` ignores it. |
 | `sources` | Text | yes | Markdown source file per language, relative to the spec; in schema 2 the one English file. |
@@ -62,7 +62,7 @@ string (`{en: Overview, uk: Огляд}`). Every example below builds: a test wr
 | Key | Type | Required | What it is |
 | --- | --- | --- | --- |
 | `deny_patterns` | list of DenyPattern | no | Text patterns the repo forbids in its sources (spelling, terms, internal ids): each a regular expression (look-around allowed) with the reason shown in the finding. |
-| `max_bytes` | integer | no | Largest allowed page in bytes; `DEFAULT_MAX_BYTES` when absent. |
+| `max_bytes` | integer | no | Largest allowed page in bytes; `409600` (400 KiB) when absent. |
 
 ## Blocks
 

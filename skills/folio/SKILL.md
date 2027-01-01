@@ -90,7 +90,7 @@ tabs:
   the export with the tool, never edit it by hand, then rebuild the page.
 - A docs site is `folio build <dir> --site <out>` with a `site:` key (url, description, optional `home` breadcrumb, menu, footer, optional
   `analytics.cloudflare_token`); check it with `folio check <dir> --site <out>` and fix by the `site-*` codes. Never
-  put `<style>`, `<script>`, `style=` or an outside host in it; no charts or diagrams in a site. A README with
+  put `<style>`, `<script>`, `style=` or an outside host in it; a chart is static on a site (no zoom or hover). A README with
   unnumbered `##` headings is a valid source. `icon: <name>` (names in `folio schema`) goes on menu entries, headings
   and tabs. `schema_version` stays 1: the new keys are additive.
 - Keep the page offline: no `http(s)://` outside a link's `href` (`network-ref`), no scripts in fragments.
