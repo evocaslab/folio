@@ -38,4 +38,5 @@ position, so adding or moving a section means updating the spec.
 
 - A `##` line inside a fenced code block is never a heading (a shell comment in a command block stays text).
 - The spec's `sources:` stay inside the page folder.
-- Charts and diagrams carry inline `style=` and are refused in a site (documented limit).
+- Charts and diagrams carry inline `style=` and are refused in a site (documented limit). Since lifted: their styles
+  go to `site.css` and charts are static there.

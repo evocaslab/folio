@@ -775,7 +775,7 @@ pub struct Site {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Spec {
-    /// Schema number: [`SCHEMA`] (the default) or [`SCHEMA_I18N`].
+    /// Schema number: `1` (the default) or `2` (English texts, translations in i18n units).
     #[serde(default = "default_schema")]
     pub schema: u32,
     /// Product name, for accessible labels.
@@ -828,7 +828,7 @@ pub struct CheckConfig {
     /// (look-around allowed) with the reason shown in the finding.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub deny_patterns: Vec<DenyPattern>,
-    /// Largest allowed page in bytes; [`DEFAULT_MAX_BYTES`] when absent.
+    /// Largest allowed page in bytes; `409600` (400 KiB) when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_bytes: Option<u64>,
 }
