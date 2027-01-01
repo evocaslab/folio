@@ -843,7 +843,7 @@
           "$ref": "#/$defs/Text"
         },
         "svg": {
-          "description": "The SVG file, inside the page folder: `atlas render <view> --format svg --interactive --id-prefix <name>`.",
+          "description": "The SVG file, inside the page folder: `evocaslab-atlas render <view> --format svg --interactive --id-prefix <name>`, with Atlas v0.2.0.",
           "type": "string"
         },
         "title": {

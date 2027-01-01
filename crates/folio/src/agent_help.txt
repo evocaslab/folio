@@ -57,7 +57,7 @@ CHART
 
 DIAGRAM
   A tab block: diagram: {svg: diagrams/x.svg, title, summary}. The SVG is an Atlas interactive picture, rendered before
-  the build: evocaslab-atlas render <view> <atlas-dir> --format svg --interactive --id-prefix <view> -o x.svg. Any
+  the build with Atlas v0.2.0: evocaslab-atlas render <view> <atlas-dir> --format svg --interactive --id-prefix <view> -o x.svg. Any
   script but the vendored Atlas one fails the build; other active or outside content is dropped.
 
 RULES

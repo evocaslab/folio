@@ -332,7 +332,7 @@ A picture Atlas rendered as SVG, cleaned and written into the page (see `Diagram
 | Key | Type | Required | What it is |
 | --- | --- | --- | --- |
 | `summary` | Text | yes | One sentence saying what the picture shows, for those who do not see it. |
-| `svg` | string | yes | The SVG file, inside the page folder: `atlas render <view> --format svg --interactive --id-prefix <name>`. |
+| `svg` | string | yes | The SVG file, inside the page folder: `evocaslab-atlas render <view> --format svg --interactive --id-prefix <name>`, with Atlas v0.2.0. |
 | `title` | Text | yes | The diagram's name, the start of its caption. |
 
 Minimal example, directly in a tab's `blocks`:

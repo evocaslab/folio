@@ -169,7 +169,8 @@ script draws no such line.
 A `diagram` block (a tab block, not inside `lang_split`) puts an [Atlas](https://github.com/evocaslab/atlas)
 interactive picture on the page: hover or click lights the path through a box, the arrow keys move along the arrows,
 a flow plays step by step. folio reads the SVG and does not run Atlas: the repository that owns the model renders it
-first, then builds the page. `fixtures/diagrams` shows a C4 view and a flow.
+first, with Atlas v0.2.0 (another release may carry a script folio refuses), then builds the page.
+`fixtures/diagrams` shows a C4 view and a flow.
 
 ```bash
 evocaslab-atlas render containers docs/atlas --format svg --interactive --id-prefix containers \

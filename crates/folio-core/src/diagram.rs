@@ -21,6 +21,9 @@ pub const ATLAS_SCRIPT: &str = include_str!("../assets/atlas/interactive.js");
 /// Atlas's style of an interactive SVG (vendored); one copy serves a page.
 pub const ATLAS_STYLE: &str = include_str!("../assets/atlas/interactive.css");
 
+/// The Atlas release the script and style come from: pictures rendered by another release may be refused.
+const ATLAS_RELEASE: &str = "v0.2.0";
+
 /// How [`ATLAS_SCRIPT`] starts: it takes the SVG that holds it.
 const OWN_SVG: &str = "(function () {\n  var sc = document.currentScript;\n  var svg = sc && sc.ownerSVGElement;\n  if (!svg || svg.__atlas) return;\n";
 /// How the page run starts instead: every marked SVG of the page that is not started yet.
@@ -40,7 +43,7 @@ pub static ATLAS_PAGE_SCRIPT: LazyLock<String> = LazyLock::new(|| {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Diagram {
-    /// The SVG file, inside the page folder: `atlas render <view> --format svg --interactive --id-prefix <name>`.
+    /// The SVG file, inside the page folder: `evocaslab-atlas render <view> --format svg --interactive --id-prefix <name>`, with Atlas v0.2.0.
     pub svg: String,
     /// The diagram's name, the start of its caption.
     pub title: Text,
@@ -234,11 +237,10 @@ pub fn clean_svg_linked(text: &str, views: &BTreeSet<String>) -> Result<CleanDia
         }
         match node.tag_name().name() {
             "script" if node.attributes().len() != 0 || text_of(node) != ATLAS_SCRIPT => {
-                return Err(
-                    "it holds a script that is not Atlas's interactive script of this folio (render it with the matching \
-                     Atlas, or remove the script)"
-                        .to_owned(),
-                );
+                return Err(format!(
+                    "it holds a script that is not Atlas's interactive script of this folio (render it with Atlas \
+                     {ATLAS_RELEASE}, or remove the script)"
+                ));
             }
             "style" => {
                 let css = text_of(node);
@@ -636,6 +638,18 @@ mod tests {
         assert!(ATLAS_PAGE_SCRIPT.contains(EVERY_SVG));
         assert!(!ATLAS_PAGE_SCRIPT.contains("currentScript"));
         assert!(ATLAS_PAGE_SCRIPT.ends_with("});\n"));
+    }
+
+    #[test]
+    fn fixture_pictures_are_rendered_by_the_named_atlas_release() {
+        let manifest = include_str!("../assets/atlas/MANIFEST");
+        assert!(manifest.contains(&format!("release {ATLAS_RELEASE}\n")));
+        for svg in [
+            include_str!("../../../fixtures/diagrams/diagrams/containers.svg"),
+            include_str!("../../../fixtures/diagrams/diagrams/pickup.svg"),
+        ] {
+            clean_svg(svg).unwrap();
+        }
     }
 
     #[test]
