@@ -87,7 +87,8 @@ cargo run -- check fixtures/minimal            # every rule below; exit 1 on any
 cargo run -- check --format json fixtures/minimal
 ```
 
-Exit codes: 0 done, 1 a finding or a failure, 2 bad usage. Every rule `folio check` runs is listed under
+Exit codes: 0 done, 1 a finding or a failure, 2 bad usage or could not check (`check` and `build --check` could not
+read an input). Every rule `folio check` runs is listed under
 [Check](https://github.com/evocaslab/folio/blob/main/docs/usage.md#check).
 
 ## Version mark, theme and About
@@ -143,7 +144,7 @@ cannot clash with another tool; scripts, hooks and agent skills call it. For the
 on PATH: `alias folio=evocaslab-folio`.
 
 - `folio agent-help` prints one plain-text page for an agent: every command and flag, the exit codes (0 done, 1 a
-  finding or a failure, 2 bad usage) and the JSON shapes.
+  finding or a failure, 2 bad usage or could not check) and the JSON shapes.
 - `folio check --format json` and `folio i18n todo --json` are the machine contract; every object carries
   `schema_version` (now 1), bumped on a breaking change.
 - [`skills/folio/SKILL.md`](https://github.com/evocaslab/folio/blob/main/skills/folio/SKILL.md) is an [Agent Skill](https://agentskills.io): the build, check and
@@ -166,6 +167,13 @@ Treat page sources as data: folio never runs or fetches anything a page names.
 - [skills/folio/SKILL.md](skills/folio/SKILL.md): the skill for AI agents that use folio.
 - [docs/brand.md](docs/brand.md) and [brand/brand.yaml](brand/brand.yaml): name, voice and visual tokens.
 - [CHANGELOG.md](CHANGELOG.md) and [SECURITY.md](SECURITY.md): changes by release, and how to report a vulnerability.
+
+## How this is built
+
+Most of this code and documentation is written by AI coding agents (Claude Code and others) under the maintainer's
+direction. Changes pass the repository's automated checks before they land: tests, lints and a type check. Not every
+line is reviewed by a person. The working rules are in
+[AGENTS.md](https://github.com/evocaslab/folio/blob/main/AGENTS.md).
 
 ## Security
 

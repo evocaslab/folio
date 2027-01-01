@@ -23,7 +23,7 @@ enum Command {
     Build {
         /// Folder with `overview.yaml` and the files it names.
         dir: PathBuf,
-        /// Write nothing; exit 1 when the committed page is stale.
+        /// Write nothing; exit 1 when the committed page is stale, 2 when an input cannot be read.
         #[arg(long)]
         check: bool,
         /// Leave the build time out of the page, so the same sources give the same bytes. Setting
@@ -36,7 +36,7 @@ enum Command {
         site: Option<PathBuf>,
     },
     /// Check a page folder: the spec contract and the page rules (ids, links, network, size, deny list, current
-    /// output). Exit 1 when anything is found.
+    /// output). Exit 1 when anything is found, 2 when an input cannot be read.
     Check {
         /// Folder with `overview.yaml` and the files it names.
         dir: PathBuf,
@@ -108,6 +108,34 @@ const VERSION: &str = concat!(
     ")"
 );
 
+/// Exit code of a checking command that could not read an input, so it did not judge it (findings are exit 1; bad
+/// usage, which clap reports, is 2 as well).
+const NOT_RUN: u8 = 2;
+
+/// Whether `err` means an input could not be read: a `requested` path (named on the command line, or the spec of the
+/// page folder) is missing, or a file is there and reading it failed. A missing file that only the spec names is a
+/// fault of the page, so a finding.
+fn unreadable(err: &folio_load::LoadError, requested: &[&std::path::Path]) -> bool {
+    match err {
+        folio_load::LoadError::Read { path, source } => {
+            source.kind() != std::io::ErrorKind::NotFound || requested.contains(&path.as_path())
+        }
+        _ => false,
+    }
+}
+
+/// Whether the failure of `command` is a "could not check" (exit [`NOT_RUN`]).
+fn not_run(command: &Command, err: &anyhow::Error) -> bool {
+    match command {
+        // a changed text is not an error: every error here is a page or a baseline that could not be used
+        Command::Check { reader: Some(_), .. } => true,
+        Command::Build { dir, check: true, .. } => err
+            .downcast_ref::<folio_load::LoadError>()
+            .is_some_and(|e| unreadable(e, &[dir, &dir.join(folio_load::SPEC_FILE)])),
+        _ => false,
+    }
+}
+
 /// The `folio agent-help` page.
 const AGENT_HELP: &str = include_str!("agent_help.txt");
 
@@ -127,7 +155,11 @@ pub fn main() -> ExitCode {
         Ok(code) => code,
         Err(err) => {
             let _ = writeln!(std::io::stderr(), "folio: {err:#}");
-            ExitCode::FAILURE
+            if not_run(&cli.command, &err) {
+                ExitCode::from(NOT_RUN)
+            } else {
+                ExitCode::FAILURE
+            }
         }
     }
 }
@@ -209,7 +241,7 @@ fn reader(page: &std::path::Path, write: Option<&std::path::Path>) -> Result<Exi
     Ok(ExitCode::SUCCESS)
 }
 
-/// `folio check --reader`: exit 1 with a diff when the reading text differs from the baseline.
+/// `folio check --reader`: exit 1 with a diff when the reading text differs from the baseline; an error is exit 2.
 fn reader_check(page: &std::path::Path, baseline: &std::path::Path) -> Result<ExitCode> {
     let view = page_view(page)?;
     let text = folio_load::read_page(baseline)?.with_context(|| format!("{} does not exist", baseline.display()))?;
@@ -257,13 +289,18 @@ fn init(dir: &std::path::Path, langs: &[String], name: Option<&str>) -> Result<E
 }
 
 /// Every finding of `folio check` for `dir`: a load or render failure is one `load` finding, not an error exit, so
-/// the JSON stream is always complete.
-fn findings(dir: &std::path::Path, site: Option<&std::path::Path>) -> Vec<Finding> {
+/// the JSON stream is always complete. The second value is true when an input could not be read (see [`unreadable`]).
+fn findings(dir: &std::path::Path, site: Option<&std::path::Path>) -> (Vec<Finding>, bool) {
     let load = |e: &dyn std::fmt::Display| vec![Finding::new(rules::LOAD, dir.display().to_string(), e.to_string())];
+    let spec_path = dir.join(folio_load::SPEC_FILE);
+    let failed = |e: folio_load::LoadError| {
+        let not_run = unreadable(&e, &[dir, &spec_path]);
+        (load(&format!("{:#}", anyhow::Error::from(e))), not_run)
+    };
     let (mut input, i18n) = match folio_load::load_page(dir) {
         Ok(page) => (page.input, page.i18n),
-        Err(folio_load::LoadError::Fields { findings, .. }) => return findings,
-        Err(e) => return load(&format!("{:#}", anyhow::Error::from(e))),
+        Err(folio_load::LoadError::Fields { findings, .. }) => return (findings, false),
+        Err(e) => return failed(e),
     };
     let read = folio_load::source_texts(dir, &input.spec)
         .and_then(|texts| folio_load::rule_texts(dir, &input.spec).map(|rules| (texts, rules)));
@@ -281,19 +318,20 @@ fn findings(dir: &std::path::Path, site: Option<&std::path::Path>) -> Vec<Findin
             }
             found
         }
-        Err(e) => return load(&format!("{:#}", anyhow::Error::from(e))),
+        Err(e) => return failed(e),
     };
     if let Err(contract) = folio_core::validate(&input) {
         // the page rules need a valid spec to render; the contract findings come first
         let mut all = contract;
         all.append(&mut out);
-        return all;
+        return (all, false);
     }
     if let Some(site_dir) = site {
-        out.extend(site_cmd::check_findings(&input, site_dir));
+        let (found, not_run) = site_cmd::check_findings(&input, site_dir);
+        out.extend(found);
         let theme = input.spec.theme.as_deref().unwrap_or("theme");
         out.extend(folio_core::theme_findings(theme, &input.theme_css));
-        return out;
+        return (out, not_run);
     }
     let committed = folio_load::inside(dir, OUTPUT).and_then(|path| folio_load::read_page(&path));
     let mark = committed
@@ -306,12 +344,13 @@ fn findings(dir: &std::path::Path, site: Option<&std::path::Path>) -> Vec<Findin
     }
     let (html, linking) = match folio_render::render_report(&input) {
         Ok(done) => done,
-        Err(e) => return load(&format!("rendering the page: {e}")),
+        Err(e) => return (load(&format!("rendering the page: {e}")), false),
     };
     out.extend(linking);
     out.extend(folio_core::page_findings(OUTPUT, &html, &input.spec));
     let theme = input.spec.theme.as_deref().unwrap_or("theme");
     out.extend(folio_core::theme_findings(theme, &input.theme_css));
+    let mut not_run = false;
     match committed {
         Ok(Some(committed)) if committed == html => {}
         Ok(Some(_)) => out.push(Finding::new(
@@ -327,13 +366,16 @@ fn findings(dir: &std::path::Path, site: Option<&std::path::Path>) -> Vec<Findin
             OUTPUT,
             "is missing (run `folio build`)",
         )),
-        Err(e) => out.push(Finding::new(
-            rules::LOAD,
-            OUTPUT,
-            format!("{:#}", anyhow::Error::from(e)),
-        )),
+        Err(e) => {
+            not_run = unreadable(&e, &[]);
+            out.push(Finding::new(
+                rules::LOAD,
+                OUTPUT,
+                format!("{:#}", anyhow::Error::from(e)),
+            ));
+        }
     }
-    out
+    (out, not_run)
 }
 
 /// What the committed page's version mark says against this folio and these sources; empty when it agrees.
@@ -373,7 +415,7 @@ fn mark_summary(dir: &std::path::Path) -> Option<String> {
 }
 
 fn check(dir: &std::path::Path, format: Format, site: Option<&std::path::Path>) -> ExitCode {
-    let found = findings(dir, site);
+    let (found, not_run) = findings(dir, site);
     let mut stdout = std::io::stdout();
     for f in &found {
         let line = match format {
@@ -396,7 +438,9 @@ fn check(dir: &std::path::Path, format: Format, site: Option<&std::path::Path>) 
     }
     let errors = found.iter().filter(|f| !f.warning).count();
     if format == Format::Text {
-        if errors == 0 {
+        if not_run {
+            let _ = writeln!(std::io::stderr(), "could not check {}", dir.display());
+        } else if errors == 0 {
             let warned = found.len();
             let note = if warned == 0 {
                 String::new()
@@ -411,7 +455,9 @@ fn check(dir: &std::path::Path, format: Format, site: Option<&std::path::Path>) 
             let _ = writeln!(std::io::stderr(), "{errors} finding(s) in {}", dir.display());
         }
     }
-    if errors == 0 {
+    if not_run {
+        ExitCode::from(NOT_RUN)
+    } else if errors == 0 {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE

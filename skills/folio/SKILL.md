@@ -58,7 +58,8 @@ tabs:
    byte. Exit 1 with findings on stderr when the spec contract fails.
 3. `folio check --format json <dir>`: JSON Lines, one `{code, message, path, schema_version}` object per finding
    (`"warning": true` on a warning). Empty output and exit 0 means clean. Fix each finding by its `code`; the table in
-   folio's `docs/usage.md` names the rule behind every code.
+   folio's `docs/usage.md` names the rule behind every code. Exit 2 means it could not check (bad path or an input
+   that cannot be read): fix the call, not the page.
 4. Commit `overview.html` together with its sources: `folio build --check <dir>` (exit 1 on a stale page) runs in CI.
 
 ## Translations (schema 2)
