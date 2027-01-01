@@ -1019,6 +1019,21 @@ mod tests {
     }
 
     #[test]
+    fn a_file_that_is_not_utf8_is_refused() {
+        let dir = std::env::temp_dir().join(format!("folio-not-utf8-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("overview.yaml");
+        std::fs::write(&path, b"name: zorblat \xff\n").unwrap();
+        let res = read_text(&path);
+        assert!(
+            matches!(&res, Err(LoadError::NotUtf8 { path: named }) if *named == path),
+            "{res:?}"
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
     fn sha256_of_abc() {
         assert_eq!(
             sha256_hex(b"abc"),
