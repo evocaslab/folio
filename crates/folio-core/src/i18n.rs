@@ -444,11 +444,16 @@ fn section_moves(sources: &[Source], units: &[Unit]) -> BTreeMap<String, String>
 }
 
 /// `units` with each key moved to its section's new place ([`section_moves`]). A heading whose number alone changed
-/// takes the new number in its translation and the hash of its new English, so it stays current.
+/// takes the new number in its translation and the hash of its new English, so it stays current. The units of a
+/// section that went nowhere and whose place another section takes are left out: they must not pass as its old text.
 fn follow_sections(sources: &[Source], units: &[Unit]) -> Vec<Unit> {
     let moves = section_moves(sources, units);
     units
         .iter()
+        .filter(|u| {
+            let old = section_of(&u.id);
+            moves.contains_key(old) || !moves.values().any(|new| new == old)
+        })
         .map(|u| {
             let old = section_of(&u.id);
             let Some(new) = moves.get(old) else {
@@ -477,7 +482,9 @@ fn follow_sections(sources: &[Source], units: &[Unit]) -> Vec<Unit> {
 /// English order, with the number of dropped units.
 #[must_use]
 pub fn update(sources: &[Source], units: &[Unit]) -> (Vec<Unit>, usize) {
-    let units = &follow_sections(sources, units)[..];
+    let followed = follow_sections(sources, units);
+    let mut dropped = units.len() - followed.len();
+    let units = &followed[..];
     let current = |u: &Unit| sources.iter().any(|s| s.id == u.id && src_hash(&s.text) == u.src);
     let mut placed: BTreeMap<String, Unit> = BTreeMap::new();
     for u in units.iter().filter(|u| current(u)) {
@@ -508,7 +515,6 @@ pub fn update(sources: &[Source], units: &[Unit]) -> (Vec<Unit>, usize) {
             None => left.push(u),
         }
     }
-    let mut dropped = 0;
     for u in left {
         if sources.iter().any(|s| s.id == u.id) && !placed.contains_key(&u.id) {
             // still the same key: kept, stale, so `todo` shows the old translation

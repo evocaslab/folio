@@ -198,8 +198,11 @@ fn pair(file: &str, scheme: &str, vars: &BTreeMap<&str, (&str, bool)>, fg: &str,
 
 /// WCAG relative luminance of an opaque colour value, following `var(--name)`.
 fn luminance(vars: &BTreeMap<&str, (&str, bool)>, value: &str, depth: u8) -> Option<f64> {
-    let value = value.trim().to_ascii_lowercase();
-    if let Some(name) = value.strip_prefix("var(--").and_then(|v| v.strip_suffix(')')) {
+    let raw = value.trim();
+    let value = raw.to_ascii_lowercase();
+    if value.starts_with("var(--") && value.ends_with(')') {
+        // a custom property name keeps its case, so it is read from the text as written
+        let name = raw.get("var(--".len()..raw.len() - 1)?;
         return (depth < 4)
             .then(|| luminance(vars, vars.get(name)?.0, depth + 1))
             .flatten();
