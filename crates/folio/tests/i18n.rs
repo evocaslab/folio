@@ -310,6 +310,28 @@ fn a_missing_features_file_or_another_schema_fails_the_check() {
 }
 
 #[test]
+fn a_schema_2_spec_with_per_language_sources_is_refused() {
+    let dir = variant(
+        "per-language-sources",
+        "overview.yaml",
+        "sources: OVERVIEW.md",
+        "sources: {en: OVERVIEW.md, uk: OVERVIEW.uk.md}",
+    );
+    let out = folio(&["check", "--format", "json", dir.to_str().unwrap()]);
+    assert!(!out.status.success(), "the check passed");
+    let stdout = String::from_utf8(out.stdout).unwrap();
+    let load: Value = serde_json::from_str(stdout.lines().next().unwrap()).unwrap();
+    assert_eq!(load["code"], "load", "{stdout}");
+    assert!(
+        load["message"]
+            .as_str()
+            .unwrap()
+            .contains("the one English Markdown file"),
+        "{stdout}"
+    );
+}
+
+#[test]
 fn an_orphan_unit_is_reported_and_its_heading_shows_english() {
     let dir = variant("orphan", "i18n/uk/OVERVIEW.yaml", "- id: s1.h\n", "- id: s99.h\n");
     let found = i18n_findings(&dir);
