@@ -1,6 +1,7 @@
 # The repo dossier: which documents explain this repo. Checked by `dossier check` (evocaslab/dossier).
 schema: 1
 kind: cli
+readme_shape: {max_lines: 100, strict: true}
 parts:
   identity:
     present: [brand/brand.yaml, docs/brand.md]
