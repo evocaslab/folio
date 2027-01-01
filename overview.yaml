@@ -37,18 +37,16 @@ tabs:
           - section: {n: 1, level: 3, icon: terminal}
           - section: {n: 2, level: 3, icon: play}
           - intro: {en: What it does}
-          - section: {n: 3, level: 3}
   - id: use
     icon: wrench
     label: {en: Reference}
     blocks:
       - lang_split:
-          - section: {n: 4, level: 3, icon: terminal}
-          - section: {n: 5, level: 3}
+          - section: {n: 3, level: 3, icon: terminal}
   - id: agents
     icon: code
     label: {en: AI agents}
     blocks:
       - lang_split:
-          - section: {n: 6, level: 3}
-          - section: {n: 8, level: 3}
+          - section: {n: 4, level: 3}
+          - section: {n: 5, level: 3}

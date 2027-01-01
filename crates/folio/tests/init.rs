@@ -125,7 +125,7 @@ fn the_skill_agent_help_and_readme_point_to_init_and_the_reference() {
         "the skill points to both"
     );
     let readme = fs::read_to_string(root().join("README.md")).unwrap();
-    let use_section = readme.split("\n## Use\n").nth(1).unwrap();
+    let use_section = readme.split("\n## Use 🚀\n").nth(1).unwrap();
     let first_command = use_section
         .lines()
         .find(|l| l.contains("folio") || l.contains("cargo run"))
