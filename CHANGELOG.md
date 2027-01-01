@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The `diagram` block takes pictures rendered by Atlas v0.2.0, and its refusal names that release. Render
+  pictures made by an older Atlas again.
 - The spec reference gives the schema numbers and the default page size as values, and `agent-help` and the skill no
   longer say that a site refuses charts and diagrams.
 - `check` and `build --check` now exit 2, not 1, when they could not check: the page folder or `overview.yaml` is

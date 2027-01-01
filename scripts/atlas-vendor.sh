@@ -28,6 +28,8 @@ for file in LICENSE-APACHE LICENSE-MIT; do
 done
 {
     echo "commit $commit"
+    # The revision as asked for: a release tag, which folio-core's ATLAS_RELEASE must name.
+    echo "release $1"
     for file in LICENSE-APACHE LICENSE-MIT interactive.css interactive.js; do
         echo "$(sha "$dest/$file")  $file"
     done

@@ -59,6 +59,10 @@ test('arrow keys move between boxes and Escape clears', async ({ page }) => {
 test('a flow plays step by step', async ({ page }) => {
   await page.goto(`${FILE}#pickup`);
   const svg = picture(page, 'pickup');
+  // Until asked for, the controls are one button: it opens the bar and starts playing.
+  await expect(svg.locator('[data-ctl="next"]')).toHaveCount(0);
+  await svg.locator('[data-ctl="main"]').click();
+  await svg.locator('[data-ctl="reset"]').click();
   await svg.locator('[data-ctl="next"]').click();
   await expect(node(page, 'pickup/api.start')).toHaveClass(/atlas-on/);
   await svg.locator('[data-ctl="main"]').click();
