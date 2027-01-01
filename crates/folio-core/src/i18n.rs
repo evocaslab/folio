@@ -488,7 +488,13 @@ pub fn update(sources: &[Source], units: &[Unit]) -> (Vec<Unit>, usize) {
     for u in units.iter().filter(|u| !current(u)) {
         let moved = sources
             .iter()
-            .find(|s| !placed.contains_key(&s.id) && section(&s.id) == section(&u.id) && src_hash(&s.text) == u.src);
+            // a key without a dot (`title`) is in no section and never moves
+            .find(|s| {
+                !section(&u.id).is_empty()
+                    && !placed.contains_key(&s.id)
+                    && section(&s.id) == section(&u.id)
+                    && src_hash(&s.text) == u.src
+            });
         match moved {
             Some(s) => {
                 placed.insert(
@@ -754,6 +760,13 @@ mod tests {
     fn update_keeps_a_top_level_text_another_section_now_holds() {
         let sources = [src("title", "Acme Overview"), src("tabs.summary.label", "Overview")];
         let units = [unit("title", "Overview", "Огляд")];
+        assert_eq!(update(&sources, &units), (units.to_vec(), 0));
+    }
+
+    #[test]
+    fn update_does_not_move_a_title_onto_the_tagline() {
+        let sources = [src("title", "Acme Docs"), src("tagline", "Acme")];
+        let units = [unit("title", "Acme", "Акме")];
         assert_eq!(update(&sources, &units), (units.to_vec(), 0));
     }
 }

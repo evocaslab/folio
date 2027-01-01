@@ -139,7 +139,7 @@ Every page says what built it: `<meta name="generator" content="folio X.Y.Z">` a
 `<script type="application/json" id="folio-page">`:
 
 ```json
-{"schema":"folio.page/1","folio":"0.1.0","ui":"v0.83.1","spec":"docs/overview.yaml","spec_sha256":"…",
+{"schema":"folio.page/1","folio":"0.1.0","ui":"v0.83.1","spec":"overview.yaml","spec_sha256":"…",
  "repo":"github.com/owner/name","commit":"…","dirty":false,"built":"2026-12-16T09:00:00Z"}
 ```
 

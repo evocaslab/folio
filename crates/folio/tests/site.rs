@@ -335,6 +335,10 @@ fn a_site_with_a_chart_and_a_diagram_builds_and_passes_the_site_rules() {
         !index.contains("application/json"),
         "the static chart needs no data block"
     );
+    assert!(
+        !read(&dir, "site.js").contains("chart-print"),
+        "no script copies the static drawing for print"
+    );
     for value in ["fill:var(--ui-chart-1, #0072b2)", "fill:none"] {
         assert!(index.contains(&format!(r#"data-sx="{value}""#)), "{value}");
         assert!(

@@ -220,7 +220,8 @@ fn chart_assets(panes: &str) -> (String, String, Vec<&'static str>) {
         css.push_str(CHART_PAGE_CSS);
     }
     // order matters: folio's script copies the static drawings before the kit's replaces them
-    let scripts: Vec<&'static str> = if live {
+    // a site keeps no data block: there the scripts would only add a second copy of each drawing to the print
+    let scripts: Vec<&'static str> = if live && panes.contains(r#"</details><script type="application/json">"#) {
         vec![CHART_PAGE_JS, kit::CHART_JS]
     } else {
         Vec::new()

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: printing a `--site` page drew every chart twice; a lone axis `min` or `max` beyond every plotted row is now
+  refused also when skipped rows reach it; `i18n update` no longer moves the translation of `title` onto `tagline`.
 - Fixed: a raw-text end tag with an attribute holding another raw-text tag (such as `</style x="<textarea>">`) no
   longer hides following markup from HTML tag scanning, and site-mode footer links (`<nav class="site-links">`) now
   carry an accessible `aria-label` (new interface key `footer-links` in en, uk, ru).
