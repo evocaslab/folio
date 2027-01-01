@@ -18,6 +18,7 @@ pub(crate) const CSS: &str = include_str!("../assets/site.css");
 /// Interface words the site parts need, in every language.
 pub(crate) struct Words {
     pub menu: Text,
+    pub footer_links: Text,
     pub breadcrumb: Text,
     pub share: Text,
     pub copied: Text,
@@ -31,6 +32,7 @@ impl Words {
         let word = |key: &str| ui.text(key, None, langs);
         Self {
             menu: word("menu"),
+            footer_links: word("footer-links"),
             analytics: word("analytics"),
             breadcrumb: word("breadcrumb"),
             share: word("share"),
@@ -286,7 +288,12 @@ pub(crate) fn footer(site: &Site, words: &Words, langs: &[Language]) -> String {
     let mut out = String::new();
     if !site.footer.is_empty() {
         let items: Vec<String> = site.footer.iter().map(|l| link(l, langs)).collect();
-        let _ = write!(out, "\n<nav class=\"site-links\">{}</nav>", items.join(""));
+        let _ = write!(
+            out,
+            "\n<nav class=\"site-links\" aria-label=\"{}\">{}</nav>",
+            slash(&words.footer_links, langs),
+            items.join("")
+        );
     }
     if site.analytics.is_some() {
         let _ = write!(out, "\n<p class=\"analytics\">{}</p>", spans(&words.analytics, langs));
@@ -392,12 +399,41 @@ mod tests {
         let t = |s: &str| Text::from([("en".to_owned(), s.to_owned())]);
         Words {
             menu: t("Menu"),
+            footer_links: t("Footer links"),
             analytics: t("A"),
             breadcrumb: t("Breadcrumb"),
             share: t("Share"),
             copied: t("Copied"),
             section_link: t("Link"),
         }
+    }
+
+    #[test]
+    fn footer_links_nav_has_an_accessible_label() {
+        let langs = [Language {
+            code: "en".to_owned(),
+            label: "EN".to_owned(),
+            name: "English".to_owned(),
+            status: folio_core::LangStatus::Required,
+        }];
+        let site = Site {
+            url: "https://example.org/".to_owned(),
+            description: Text::english("Desc"),
+            home: None,
+            source: None,
+            menu: vec![],
+            footer: vec![SiteLink {
+                label: Text::english("Repo"),
+                href: "https://example.org/repo".to_owned(),
+                icon: None,
+            }],
+            analytics: None,
+        };
+        let out = footer(&site, &words(), &langs);
+        assert!(
+            out.contains(r#"<nav class="site-links" aria-label="Footer links">"#),
+            "{out}"
+        );
     }
 
     #[test]

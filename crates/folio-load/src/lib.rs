@@ -939,8 +939,10 @@ mod tests {
 
     #[test]
     fn rejects_parent_and_absolute_paths() {
-        assert!(inside(Path::new("/x"), "../a").is_err());
-        assert!(inside(Path::new("/x"), "/etc/passwd").is_err());
+        for bad in ["../a", "/etc/passwd", "missing/../../etc/passwd"] {
+            let res = inside(Path::new("."), bad);
+            assert!(matches!(res, Err(LoadError::PathEscapes(_))), "{bad}: {res:?}");
+        }
         assert!(inside(Path::new("."), "a/b.md").is_ok());
     }
 

@@ -228,7 +228,12 @@ fn tags(html: &str) -> Vec<(bool, Tag)> {
         }
         let (tag, end) = parse_tag(html, start, &mut Vec::new());
         i = if is_raw_text(&tag.name) {
-            raw_text_end(html, end, &tag.name)
+            let close = raw_text_end(html, end, &tag.name);
+            if close < html.len() {
+                parse_tag(html, close - tag.name.len() - 1, &mut Vec::new()).1
+            } else {
+                close
+            }
         } else {
             end
         };
@@ -661,6 +666,28 @@ mod tests {
             assert_eq!(tags[1].name, "img");
             let problems = fragment_problems("brand", &frag(&html), &["en"]);
             assert!(problems.iter().any(|p| p.contains("onerror")));
+        }
+    }
+
+    #[test]
+    fn raw_text_end_tag_attribute_cannot_hide_following_markup() {
+        for name in ["textarea", "title", "style", "script", "xmp", "noembed", "noframes"] {
+            let html = format!(r#"<{name}></{name} x="<textarea>"><img onerror=x>"#);
+            let tags = start_tags(&html);
+            assert_eq!(tags.len(), 2, "{name}");
+            assert_eq!(tags[1].name, "img");
+            let problems = fragment_problems("brand", &frag(&html), &["en"]);
+            assert!(problems.iter().any(|p| p.contains("onerror")), "{name}");
+        }
+    }
+
+    #[test]
+    fn manifest_rejects_unsafe_lang_attr() {
+        for bad in ["lang", "data-", "data-Lang", "data-x]{}body{color:red}"] {
+            let mut f = frag(GOOD);
+            f.manifest.lang_attr = bad.to_owned();
+            let problems = fragment_problems("brand", &f, &["en"]);
+            assert!(problems.iter().any(|p| p.contains("lang_attr")), "{bad}");
         }
     }
 

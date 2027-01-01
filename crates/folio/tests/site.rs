@@ -137,7 +137,11 @@ fn menu_headings_and_tabs_carry_named_icons() {
     // an unknown icon name is refused by `folio check`
     let bad = scratch("icons-bad", Some(("icon: terminal}", "icon: nope}")));
     let run = folio(&["check"], &bad);
-    assert!(!run.status.success());
+    let out = String::from_utf8_lossy(&run.stdout);
+    assert!(
+        !run.status.success() && out.contains(r#"contract site.menu[0]: icon "nope" is not built in"#),
+        "{out}"
+    );
 }
 
 #[test]
@@ -178,6 +182,30 @@ fn check_passes_on_the_output_and_fails_on_inline_style_or_script() {
     fs::write(&index, &good).unwrap();
     fs::write(dir.join("out/site.css"), "p{}").unwrap();
     assert!(site_codes(&dir).iter().any(|c| c == "output-stale"));
+}
+
+#[test]
+fn check_fails_with_site_csp_when_policy_is_weakened_or_missing() {
+    let dir = scratch("csp", None);
+    build(&dir);
+    let index = dir.join("out/index.html");
+    let good = fs::read_to_string(&index).unwrap();
+
+    let weakened = good.replacen("script-src 'self'", "script-src 'self' 'unsafe-inline'", 1);
+    assert_ne!(weakened, good);
+    fs::write(&index, weakened).unwrap();
+    let found = site_codes(&dir);
+    assert!(found.iter().any(|c| c == "site-csp"), "weakened CSP: {found:?}");
+
+    let without = good
+        .lines()
+        .filter(|l| !l.contains("Content-Security-Policy"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert_ne!(without, good);
+    fs::write(&index, without).unwrap();
+    let found = site_codes(&dir);
+    assert!(found.iter().any(|c| c == "site-csp"), "missing CSP: {found:?}");
 }
 
 #[test]
