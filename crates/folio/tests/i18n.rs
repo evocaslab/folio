@@ -358,6 +358,18 @@ fn import_does_not_take_the_english_of_a_features_file_as_a_translation() {
 }
 
 #[test]
+fn import_refuses_a_schema_2_page_and_keeps_its_units() {
+    let dir = variant("import-twice", "overview.yaml", "schema: 2\n", "schema: 2\n");
+    let units = dir.join("i18n/uk/spec.yaml");
+    let before = fs::read_to_string(&units).unwrap();
+    let out = folio(&["i18n", "import", dir.to_str().unwrap()]);
+    assert!(!out.status.success());
+    let said = String::from_utf8_lossy(&out.stderr);
+    assert!(said.contains("is schema 2, not 1"), "{said}");
+    assert_eq!(fs::read_to_string(&units).unwrap(), before);
+}
+
+#[test]
 fn set_limits_the_answers_file() {
     let dir = variant("large-set", "OVERVIEW.md", PARA, "Edited.");
     let answers = dir.join("answers.json");

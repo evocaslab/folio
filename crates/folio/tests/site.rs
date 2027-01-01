@@ -98,6 +98,29 @@ fn read(dir: &Path, file: &str) -> String {
 }
 
 #[test]
+fn build_writes_nothing_when_the_rendered_site_breaks_a_rule() {
+    let dir = scratch(
+        "refused",
+        Some(("name: Folio Site\n", "name: Folio Site\ncheck: {max_bytes: 1000}\n")),
+    );
+    let out = dir.join("out");
+    let run = Command::new(env!("CARGO_BIN_EXE_folio"))
+        .arg("build")
+        .arg(&dir)
+        .arg("--site")
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert!(!run.status.success());
+    let said = String::from_utf8_lossy(&run.stderr);
+    assert!(
+        said.contains("size-budget") && said.contains("nothing written"),
+        "{said}"
+    );
+    assert!(!out.exists(), "the refused build left {}", out.display());
+}
+
+#[test]
 fn site_writes_the_file_set_with_a_strict_csp() {
     let dir = scratch("files", None);
     let out = build(&dir);

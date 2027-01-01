@@ -965,6 +965,27 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
+    #[test]
+    fn write_file_does_not_replace_a_read_only_file() {
+        let dir = std::env::temp_dir().join(format!("folio-locked-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("overview.yaml");
+        std::fs::write(&path, "old").unwrap();
+        let writable = std::fs::metadata(&path).unwrap().permissions();
+        let mut locked = writable.clone();
+        locked.set_readonly(true);
+        std::fs::set_permissions(&path, locked).unwrap();
+        let refused = write_file(&path, b"new").unwrap_err();
+        // Windows does not remove a read-only file, so the mode goes back before the folder is removed.
+        std::fs::set_permissions(&path, writable).unwrap();
+        assert_eq!(refused.kind(), std::io::ErrorKind::PermissionDenied);
+        assert!(refused.to_string().contains("read-only"), "{refused}");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "old");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     #[cfg(unix)]
     #[test]
     fn write_file_through_a_link_replaces_the_linked_file() {
