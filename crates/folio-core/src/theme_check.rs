@@ -393,6 +393,12 @@ mod tests {
     }
 
     #[test]
+    fn a_var_name_keeps_its_case() {
+        let css = DEFAULT_THEME.replace("--ink:#1C1D20", "--brandInk:#1C1D20;--ink:VAR(--brandInk)");
+        assert_eq!(messages(&css), Vec::<String>::new());
+    }
+
+    #[test]
     fn comments_palettes_and_print_rules_are_not_read() {
         let css = format!(
             "{DEFAULT_THEME}/* :root{{--ink:#FFFFFF}} */\n:root[data-palette=\"a\"]{{--ink:#FFFFFF}}\n\

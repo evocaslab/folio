@@ -764,6 +764,27 @@ mod tests {
     }
 
     #[test]
+    fn update_drops_the_units_of_a_deleted_section_whose_number_another_takes() {
+        // section 2 was deleted, 3 took its number and its paragraph was edited
+        let sources = [src("s2.h", "## 2. Kept"), src("s2.b1", "Edited.")];
+        let units = [
+            unit("s2.h", "## 2. Gone", "## 2. Зник"),
+            unit("s2.b1", "Deleted.", "Видалений."),
+            unit("s3.h", "## 3. Kept", "## 3. Лишився"),
+            unit("s3.b1", "Before.", "Був."),
+        ];
+        let (out, dropped) = update(&sources, &units);
+        assert_eq!(
+            out,
+            [
+                unit("s2.h", "## 2. Kept", "## 2. Лишився"),
+                unit("s2.b1", "Before.", "Був."),
+            ]
+        );
+        assert_eq!(dropped, 2);
+    }
+
+    #[test]
     fn update_does_not_move_a_title_onto_the_tagline() {
         let sources = [src("title", "Acme Docs"), src("tagline", "Acme")];
         let units = [unit("title", "Acme", "Акме")];
