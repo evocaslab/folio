@@ -103,6 +103,17 @@ jobs:
         run: cargo run -q -- build --check fixtures/diagrams
       - name: folds fixture page is current
         run: cargo run -q -- build --check fixtures/folds
+      # The release binary, checked against the digest in the release's SHA256SUMS; the script refuses other versions.
+      - name: install Atlas
+        run: |
+          name=evocaslab-atlas-x86_64-unknown-linux-gnu-v0.2.0
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -O "https://github.com/evocaslab/atlas/releases/download/v0.2.0/$name.tar.gz"
+          echo "2c2e6d67d4b9bf1165a7336661f32eab1b13a8dbbb8a3036bbfe2f0aed72a35b  $name.tar.gz" | sha256sum -c -
+          tar -xzf "$name.tar.gz"
+          echo "ATLAS=$RUNNER_TEMP/$name/evocaslab-atlas" >>"$GITHUB_ENV"
+      - name: fixture diagrams are current
+        run: scripts/diagrams-current.sh
       - name: folio check on the fixtures
         run: |
           cargo run -q -- check fixtures/zorblat

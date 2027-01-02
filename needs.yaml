@@ -1,0 +1,19 @@
+# needs.yaml: what this repo needs, by context. Convention: HQ practices/needs-by-context.md (v1).
+# contexts: run | develop | test | ci | release.  level: required | optional.  Never a secret value.
+version: 1
+needs:
+  - {kind: tool, name: cargo, pinned_by: rust-toolchain.toml, contexts: [develop, test, ci, release],
+     level: required, why: builds every crate, check: command, fix: install rustup}
+  - {kind: tool, name: just, contexts: [develop, ci, release], level: required, why: the gate is `just check`,
+     check: command}
+  - {kind: tool, name: cargo-deny, contexts: [develop, ci, release], level: required,
+     why: the gate checks licences and advisories, check: command}
+  - {kind: tool, name: uv, contexts: [develop, ci, release], level: required,
+     why: "the gate runs reuse lint with uvx", check: command}
+  - {kind: tool, name: evocaslab-atlas, contexts: [develop, ci, release], level: required,
+     why: "the gate renders the fixture diagrams again (v0.2.0, scripts/diagrams-current.sh)", check: command,
+     fix: "cargo install --locked --git https://github.com/evocaslab/atlas --tag v0.2.0 evocaslab-atlas"}
+  - {kind: tool, name: node, contexts: [develop, test, ci], part: browser, level: required,
+     why: the browser tests (`just browser`), check: command}
+  - {kind: tool, name: pnpm, contexts: [develop, test, ci], part: browser, level: required,
+     why: installs the browser tests, check: command}
