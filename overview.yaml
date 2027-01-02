@@ -20,6 +20,7 @@ site:
   menu:
     - {label: {en: Install}, href: "#pan-start", icon: terminal}
     - {label: {en: Reference}, href: "#pan-use", icon: list}
+    - {label: {en: Dev flow}, href: "#pan-flow", icon: info}
     - {label: {en: Source}, href: "https://github.com/evocaslab/folio", icon: code}
   footer:
     - {label: {en: Licence}, href: "https://github.com/evocaslab/folio/blob/main/LICENSE", icon: link}
@@ -43,6 +44,21 @@ tabs:
     blocks:
       - lang_split:
           - section: {n: 3, level: 3, icon: terminal}
+  # The dev flow as a picture: the Atlas model in docs/architecture/dev-flow. After a change there, render it again
+  # (Atlas v0.2.0), then build the site:
+  #   evocaslab-atlas render dev-flow docs/architecture/dev-flow --format svg --interactive --id-prefix dev-flow \
+  #     -o docs/diagrams/dev-flow.svg
+  - id: flow
+    icon: info
+    label: {en: Dev flow}
+    blocks:
+      - diagram:
+          svg: docs/diagrams/dev-flow.svg
+          title: {en: "How a change reaches a release."}
+          summary:
+            en: >-
+              A commit passes the hooks, then the full local gate; a pull request lands on main only with its required
+              checks green. Main deploys this site; a release tag needs a green main and a green nightly run.
   - id: agents
     icon: code
     label: {en: AI agents}
