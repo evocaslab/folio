@@ -6,7 +6,7 @@ yanked = "deny"
 ignore = [
     # basic-toml is unmaintained; it is only askama's compile-time (proc-macro) parser for `askama.toml`, never part
     # of the binary. Re-check when askama drops it.
-    { id = "RUSTSEC-2026-0374", reason = "build-time only dependency of askama_derive; no runtime code" },
+    { id = "RUSTSEC-2026-0374", reason = "build-time only dependency of askama_derive; no runtime code" }, # expires: 2027-04-02
 ]
 
 [licenses]
