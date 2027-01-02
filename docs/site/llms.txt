@@ -8,6 +8,7 @@ One overview page from YAML and Markdown, offline, same bytes every run.
 
 - [Start](https://docs.evocaslab.com/folio/#pan-start)
 - [Reference](https://docs.evocaslab.com/folio/#pan-use)
+- [Dev flow](https://docs.evocaslab.com/folio/#pan-flow)
 - [AI agents](https://docs.evocaslab.com/folio/#pan-agents)
 
 ## Links
