@@ -32,6 +32,8 @@ check:
     # folio's own docs site (docs/site/, published by pages.yml) stays current with README.md
     cargo run -q -- build --check . --site docs/site
     cargo run -q -- check . --site docs/site
+    # committed fixture diagrams equal a fresh Atlas render (needs Atlas, see needs.yaml)
+    scripts/diagrams-current.sh
     scripts/boundaries.sh
     uvx reuse@6.2.0 lint
 
