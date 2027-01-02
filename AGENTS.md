@@ -12,8 +12,8 @@ Repo kind: **tooling** (a Rust CLI, installed from a tag with `cargo install --g
 | Tier | Where | What runs |
 | --- | --- | --- |
 | T0 commit | prek hooks (`.pre-commit-config.yaml`; `prek install` once per clone) | file checks, gitleaks on the staged changes, `cargo fmt --check`, `dev-flow` (`tierline check`) |
-| T1 before hand-back | `just check`, `just browser` (by hand; no hook runs them) | fmt, clippy, docs, tests, cargo-deny, fixtures, boundaries; Playwright |
-| T2 landing | `ci.yml` on a pull request, required checks `gate` and `browser` | `dev-flow`, fmt, clippy, docs, tests, cargo-deny, generated fixture current, fixture checks, budgets; Playwright. About 2.5 min |
+| T1 before hand-back | `just check`, `just browser` (by hand; no hook runs them) | fmt, clippy, docs, tests, cargo-deny, fixtures, diagrams current, boundaries; Playwright |
+| T2 landing | `ci.yml` on a pull request, required checks `gate` and `browser` | `dev-flow`, fmt, clippy, docs, tests, cargo-deny, generated fixture current, diagrams current, fixture checks, budgets; Playwright. About 2.5 min |
 | T3 main | `ci.yml` on push | the same jobs |
 | T4 nightly | `nightly.yml`, daily at 02:56 UTC and by hand | the `ci.yml` jobs, the hooks, `gitleaks-history` over the whole git history |
 
